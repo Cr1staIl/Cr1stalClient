@@ -115,6 +115,7 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	// the page is taller than the window, so it scrolls
 	constexpr float TopRowHeight = 140.0f;
 	constexpr float PlaytimeHeight = 158.0f;
+	constexpr float KogHeight = 150.0f;
 	constexpr float MarkersHeight = 72.0f;
 	constexpr float CountryHeight = 190.0f;
 	constexpr float PageGap = 10.0f;
@@ -124,14 +125,16 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	s_ScrollRegion.Begin(&MainView, &ScrollParams);
 	{
 		CUIRect ContentRect = MainView;
-		ContentRect.h = TopRowHeight + PageGap + PlaytimeHeight + PageGap + MarkersHeight + PageGap + CountryHeight;
+		ContentRect.h = TopRowHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + CountryHeight;
 		s_ScrollRegion.AddRect(ContentRect);
 	}
 
-	CUIRect TopRow, PlaytimeCard, MarkersCard, CountryCard;
+	CUIRect TopRow, PlaytimeCard, KogCard, MarkersCard, CountryCard;
 	MainView.HSplitTop(TopRowHeight, &TopRow, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(PlaytimeHeight, &PlaytimeCard, &MainView);
+	MainView.HSplitTop(PageGap, nullptr, &MainView);
+	MainView.HSplitTop(KogHeight, &KogCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(MarkersHeight, &MarkersCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
@@ -494,6 +497,126 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 				SLabelProperties TimeProps;
 				TimeProps.SetColor(CCStyle::ACCENT_TEXT.WithAlpha(RowIntro));
 				Ui()->DoLabel(&Time, aTime, 9.5f, TEXTALIGN_MR, TimeProps);
+			}
+		}
+	}
+
+	// ---- KoG: who you play with and your maps ----
+	{
+		static char s_KogGlowKey;
+		CCStyle::DrawCard(KogCard, CCStyle::CARD_ROUNDING, CCStyle::CARD, 0.25f * Ui()->StateAnim(&s_KogGlowKey, Ui()->MouseHovered(&KogCard), 8.0f));
+		const CCKogStats &Kog = GameClient()->m_CKogStats;
+		const bool Known = Kog.KnownForName(g_Config.m_PlayerName);
+		const CCKogParse::SDetails &Details = Kog.Details();
+		CUIRect Content, Mates, Maps;
+		KogCard.Margin(12.0f, &Content);
+		Content.VSplitMid(&Mates, &Maps, 24.0f);
+
+		const auto Empty = [&](CUIRect Rect, const char *pText) {
+			Rect.HSplitTop(18.0f, &Rect, nullptr);
+			SLabelProperties Props;
+			Props.SetColor(CCStyle::TEXT_DIM);
+			Props.m_MaxWidth = Rect.w;
+			Props.m_EllipsisAtEnd = true;
+			Ui()->DoLabel(&Rect, pText, 10.0f, TEXTALIGN_ML, Props);
+		};
+		const char *pNoData = Kog.Loading() ? Localize("Loading...") : Kog.NotFound() ? Localize("No such nickname on KoG") : Localize("No answer from the KoG site yet");
+
+		// teammates as chips that wrap into rows, they grow in one after another
+		Mates.HSplitTop(16.0f, &Label, &Mates);
+		DrawSmallTitle(Ui(), &Label, Localize("Favourite teammates"), 11.0f);
+		Mates.HSplitTop(8.0f, nullptr, &Mates);
+		if(!Known || Details.m_vTeammates.empty())
+			Empty(Mates, Known ? Localize("No team finishes on KoG yet") : pNoData);
+		else
+		{
+			static char s_aMateKeys[10];
+			const float ChipH = 24.0f, Gap = 6.0f, FontSize = 11.0f;
+			float X = Mates.x, Y = Mates.y;
+			for(size_t i = 0; i < Details.m_vTeammates.size() && i < 10; i++)
+			{
+				const CCKogParse::STeammate &Mate = Details.m_vTeammates[i];
+				char aTimes[16];
+				str_format(aTimes, sizeof(aTimes), "×%d", Mate.m_Times);
+				const float NameW = TextRender()->TextWidth(FontSize, Mate.m_Name.c_str());
+				const float TimesW = TextRender()->TextWidth(FontSize - 1.5f, aTimes);
+				const float W = std::min(Mates.w, NameW + TimesW + 26.0f);
+				if(X + W > Mates.x + Mates.w && X > Mates.x)
+				{
+					X = Mates.x;
+					Y += ChipH + Gap;
+				}
+				if(Y + ChipH > Mates.y + Mates.h)
+					break;
+				CUIRect Chip = {X, Y, W, ChipH};
+				X += W + Gap;
+				// each chip fades in a moment after the one before it
+				const float Appear = std::clamp(Intro * 1.6f - i * 0.08f, 0.0f, 1.0f);
+				const float HoverA = Ui()->StateAnim(&s_aMateKeys[i], Ui()->MouseHovered(&Chip), 12.0f);
+				Chip.y += (1.0f - Appear) * 6.0f;
+				// the one you play with most is lit in the client colour
+				const ColorRGBA Base = i == 0 ? CCStyle::ACCENT_SOFT : CCStyle::BUTTON;
+				Chip.Draw(CCStyle::Mix(Base, CCStyle::ACCENT, 0.35f * HoverA).WithMultipliedAlpha(Appear), IGraphics::CORNER_ALL, ChipH / 2.0f);
+				CUIRect Name, Times;
+				Chip.VMargin(10.0f, &Chip);
+				Chip.VSplitRight(TimesW + 4.0f, &Name, &Times);
+				SLabelProperties Props;
+				Props.m_MaxWidth = Name.w;
+				Props.m_EllipsisAtEnd = true;
+				Props.SetColor(CCStyle::TEXT.WithMultipliedAlpha(Appear));
+				Ui()->DoLabel(&Name, Mate.m_Name.c_str(), FontSize, TEXTALIGN_ML, Props);
+				SLabelProperties TimesProps;
+				TimesProps.SetColor((i == 0 ? CCStyle::ACCENT_TEXT : CCStyle::TEXT_DIM).WithMultipliedAlpha(Appear));
+				Ui()->DoLabel(&Times, aTimes, FontSize - 1.5f, TEXTALIGN_MR, TimesProps);
+			}
+		}
+
+		// maps: the one played most, then the best placements
+		CUIRect Divider = Maps;
+		Divider.x -= 12.0f;
+		Divider.w = 0.6f;
+		Divider.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.07f), IGraphics::CORNER_NONE, 0.0f);
+		Maps.HSplitTop(16.0f, &Label, &Maps);
+		DrawSmallTitle(Ui(), &Label, Localize("Favourite maps on KoG"), 11.0f);
+		Maps.HSplitTop(6.0f, nullptr, &Maps);
+		if(!Known || (Details.m_MostPlayed.empty() && Details.m_vBestMaps.empty()))
+			Empty(Maps, Known ? Localize("Finish a map on KoG and it shows up here") : pNoData);
+		else
+		{
+			static char s_aMapKeys[5];
+			int Row = 0;
+			const auto MapRow = [&](const char *pLeft, const char *pRight, bool Lit) {
+				if(Maps.h < 18.0f || Row >= 5)
+					return;
+				CUIRect Line, Left, Right;
+				Maps.HSplitTop(19.0f, &Line, &Maps);
+				Maps.HSplitTop(3.0f, nullptr, &Maps);
+				const float HoverA = Ui()->StateAnim(&s_aMapKeys[Row], Ui()->MouseHovered(&Line), 12.0f);
+				const float Appear = std::clamp(Intro * 1.6f - Row * 0.1f, 0.0f, 1.0f);
+				Line.Draw((Lit ? CCStyle::ACCENT_SOFT : CCStyle::HOVER).WithMultipliedAlpha(Appear * (0.6f + 0.4f * HoverA)), IGraphics::CORNER_ALL, 6.0f);
+				Line.VMargin(8.0f, &Line);
+				Line.VSplitRight(std::min(Line.w * 0.45f, TextRender()->TextWidth(10.0f, pRight) + 6.0f), &Left, &Right);
+				SLabelProperties Props;
+				Props.m_MaxWidth = Left.w;
+				Props.m_EllipsisAtEnd = true;
+				Props.SetColor(CCStyle::TEXT.WithMultipliedAlpha(Appear));
+				Ui()->DoLabel(&Left, pLeft, 10.5f, TEXTALIGN_ML, Props);
+				SLabelProperties RightProps;
+				RightProps.SetColor((Lit ? CCStyle::ACCENT_TEXT : CCStyle::TEXT_DIM).WithMultipliedAlpha(Appear));
+				Ui()->DoLabel(&Right, pRight, 10.0f, TEXTALIGN_MR, RightProps);
+				Row++;
+			};
+			char aLeft[160], aRight[64];
+			if(!Details.m_MostPlayed.empty())
+			{
+				str_format(aRight, sizeof(aRight), Localize("played %d times"), Details.m_MostPlayedTimes);
+				MapRow(Details.m_MostPlayed.c_str(), aRight, true);
+			}
+			for(const CCKogParse::SBestMap &Map : Details.m_vBestMaps)
+			{
+				str_format(aLeft, sizeof(aLeft), "#%d  %s", Map.m_Place, Map.m_Map.c_str());
+				str_format(aRight, sizeof(aRight), "%s / %d", Map.m_Time.c_str(), Map.m_Of);
+				MapRow(aLeft, aRight, false);
 			}
 		}
 	}

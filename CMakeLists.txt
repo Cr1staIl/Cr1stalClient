@@ -3036,6 +3036,7 @@ if(CLIENT)
     components/cclient_deathmap.h
     components/cclient_markers.cpp
     components/cclient_markers.h
+    components/cclient_kogparse.h
     components/cclient_kogstats.cpp
     components/cclient_kogstats.h
     components/cclient_playtime.cpp

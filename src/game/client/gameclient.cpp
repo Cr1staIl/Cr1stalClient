@@ -3984,6 +3984,9 @@ void CGameClient::CClientData::Reset()
 	m_RenderPos = vec2(0.0f, 0.0f);
 	m_IsPredicted = false;
 	m_IsPredictedLocal = false;
+	m_GlideOffset = vec2(0.0f, 0.0f);
+	m_GlideValid = false;
+	m_GlideTick = -1;
 	std::fill(std::begin(m_aSmoothStart), std::end(m_aSmoothStart), 0);
 	std::fill(std::begin(m_aSmoothLen), std::end(m_aSmoothLen), 0);
 	std::fill(std::begin(m_aPredPos), std::end(m_aPredPos), vec2(0.0f, 0.0f));
@@ -4767,7 +4770,10 @@ void CGameClient::UpdateRenderedCharacters()
 		// bestclient
 		const bool IsPracticeParticipant = PracticeActive && m_FastPractice.IsPracticeParticipant(i);
 		if(!m_Snap.m_aCharacters[i].m_Active && !IsPracticeParticipant)
+		{
+			m_aClients[i].m_GlideValid = false;
 			continue;
+		}
 		if(m_Snap.m_aCharacters[i].m_Active)
 		{
 			m_aClients[i].m_RenderCur = m_Snap.m_aCharacters[i].m_Cur;
@@ -4908,6 +4914,12 @@ void CGameClient::UpdateRenderedCharacters()
 				else if(HasFastInputOthers && FastInputOthers && !g_Config.m_TcAntiPingImproved)
 					Pos = GetFastInputPos(i);
 				// bestclient
+
+				// Cr1stal Client: a correction of the server glides in instead of a jump
+				if(g_Config.m_CcAntiPingGlide && !(g_Config.m_TcRemoveAnti && m_pClient->m_IsLocalFrozen))
+					Pos = GlidePos(i, Pos);
+				else
+					m_aClients[i].m_GlideValid = false;
 
 				if(g_Config.m_TcShowOthersGhosts && g_Config.m_TcSwapGhosts && !(m_aClients[i].m_FreezeEnd > 0 && g_Config.m_TcHideFrozenGhosts))
 					Pos = UnpredPos;
@@ -5229,6 +5241,52 @@ vec2 CGameClient::GetFastInputPos(int ClientId)
 	return Pos;
 	// bestclient
 }
+// Cr1stal Client: antiping glide.
+// When a new snapshot arrives, the prediction of another player is started again from the real position, and
+// the tee jumps by the error of the old prediction. Instead, that jump is kept as an offset that fades out over
+// a few frames (cc_antiping_glide_time), so the tee slides to the right place. Only the drawing changes: the
+// prediction, hooks and collisions still use the real predicted position. Big jumps (respawn, teleport) are
+// not smoothed.
+vec2 CGameClient::GlidePos(int ClientId, vec2 Raw)
+{
+	CClientData &Data = m_aClients[ClientId];
+	const float FrameTime = std::clamp(Client()->RenderFrameTime(), 0.0f, 0.1f);
+	const int SnapTick = Client()->GameTick(g_Config.m_ClDummy);
+	const vec2 Vel = vec2(Data.m_RenderCur.m_X - Data.m_RenderPrev.m_X, Data.m_RenderCur.m_Y - Data.m_RenderPrev.m_Y);
+	if(!Data.m_GlideValid)
+	{
+		Data.m_GlideValid = true;
+		Data.m_GlideOffset = vec2(0.0f, 0.0f);
+		Data.m_GlidePrevRaw = Raw;
+		Data.m_GlideVel = Vel;
+		Data.m_GlideTick = SnapTick;
+		return Raw;
+	}
+
+	if(SnapTick != Data.m_GlideTick)
+	{
+		// where the old prediction would have put the tee now, against where the new one puts it
+		const vec2 Expected = Data.m_GlidePrevRaw + Data.m_GlideVel * (FrameTime * Client()->GameTickSpeed());
+		const vec2 Error = Expected - Raw;
+		constexpr float MaxGlide = 3.0f * 32.0f;
+		if(length(Error) > MaxGlide || length(Data.m_GlideOffset + Error) > MaxGlide)
+			Data.m_GlideOffset = vec2(0.0f, 0.0f);
+		else
+			Data.m_GlideOffset += Error;
+		Data.m_GlideTick = SnapTick;
+	}
+
+	// fade out the rest, the same speed at any fps
+	const float Time = std::max(g_Config.m_CcAntiPingGlideTime, 1) / 1000.0f;
+	Data.m_GlideOffset *= std::exp(-FrameTime / Time);
+	if(length(Data.m_GlideOffset) < 0.05f)
+		Data.m_GlideOffset = vec2(0.0f, 0.0f);
+
+	Data.m_GlidePrevRaw = Raw;
+	Data.m_GlideVel = Vel;
+	return Raw + Data.m_GlideOffset;
+}
+
 vec2 CGameClient::GetFreezePos(int ClientId)
 {
 	// bestclient

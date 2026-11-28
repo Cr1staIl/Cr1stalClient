@@ -3037,3 +3037,27 @@ The map has no picture
 
 Wheel: zoom   Left button: move the map   Key or Esc: close
 == Колёсико: масштаб   Левая кнопка: двигать карту   Кнопка карты или Esc: закрыть
+
+Favourite teammates
+== Любимые тиммейты
+
+Favourite maps on KoG
+== Любимые карты на KoG
+
+No answer from the KoG site yet
+== Сайт KoG пока не ответил
+
+No team finishes on KoG yet
+== На KoG пока нет командных финишей
+
+Finish a map on KoG and it shows up here
+== Пройди карту на KoG, и она появится здесь
+
+played %d times
+== заходов: %d
+
+Glide other tees to the corrected place (no jumps)
+== Плавно вести других игроков к исправленной позиции (без рывков)
+
+Glide time
+== Время плавной коррекции

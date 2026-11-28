@@ -2,6 +2,8 @@
 #ifndef GAME_CLIENT_COMPONENTS_CCLIENT_KOGSTATS_H
 #define GAME_CLIENT_COMPONENTS_CCLIENT_KOGSTATS_H
 
+#include "cclient_kogparse.h"
+
 #include <game/client/component.h>
 
 #include <cstdint>
@@ -41,6 +43,9 @@ public:
 	bool AskServer();
 	const char *LastReply() const { return m_aReply; }
 
+	// teammates, favourite and best maps of the last answer (empty while there is none)
+	const CCKogParse::SDetails &Details() const { return m_Details; }
+
 	// the numbers of a page of the site (used by the request, public to be easy to test)
 	static bool ParsePage(const char *pPage, int *pRank, int *pPoints);
 
@@ -58,10 +63,13 @@ private:
 	int64_t m_AskedAt = 0;
 	int64_t m_LastTryAt = 0;
 	bool m_Dirty = false;
+	CCKogParse::SDetails m_Details;
 
 	void StartAttempt(int Attempt);
 	void Load();
 	void Save();
+	void LoadDetails();
+	void SaveDetails();
 };
 
 #endif

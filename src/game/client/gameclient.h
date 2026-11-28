@@ -680,6 +680,13 @@ public:
 		vec2 m_ImprovedPredPos = vec2(0, 0);
 		vec2 m_PrevImprovedPredPos = vec2(0, 0);
 		bool m_ValidAntipingSmooth = false;
+
+		// Cr1stal Client: antiping glide, the jump of a correction that is still being smoothed out
+		vec2 m_GlideOffset = vec2(0, 0);
+		vec2 m_GlidePrevRaw = vec2(0, 0);
+		vec2 m_GlideVel = vec2(0, 0);
+		int m_GlideTick = -1;
+		bool m_GlideValid = false;
 		//vec2 m_DebugVector = vec2(0, 0);
 		//vec2 m_DebugVector2 = vec2(0, 0);
 		//vec2 m_DebugVector3 = vec2(0, 0);
@@ -1143,6 +1150,7 @@ public:
 	vec2 GetSmoothPos(int ClientId);
 	vec2 GetFreezePos(int ClientId);
 	vec2 GetFastInputPos(int ClientId);
+	vec2 GlidePos(int ClientId, vec2 Raw); // Cr1stal Client
 
 	int m_MultiViewTeam;
 	float m_MultiViewPersonalZoom;

@@ -19,6 +19,7 @@
 #include <string>
 
 static const char *const s_pKogFile = "cclient_kog.txt";
+static const char *const s_pKogDetailsFile = "cclient_kog_details.txt";
 // the page of a player on the KoG site: the new site first, then the main address
 // (the old kog.tw has no such pages, the new site is moving there)
 static const char *const s_apKogPlayerUrls[] = {
@@ -143,9 +144,94 @@ void CCKogStats::Save()
 	io_close(File);
 }
 
+// one line per thing, fields split by tabs:
+// F finished total / P times map / M times name / B place of time map
+void CCKogStats::SaveDetails()
+{
+	IOHANDLE File = Storage()->OpenFile(s_pKogDetailsFile, IOFLAG_WRITE, IStorage::TYPE_SAVE);
+	if(!File)
+		return;
+	const auto Clean = [](std::string Text) {
+		for(char &c : Text)
+			if(c == '\t' || c == '\n' || c == '\r')
+				c = ' ';
+		return Text;
+	};
+	std::string Out;
+	char aLine[512];
+	str_format(aLine, sizeof(aLine), "F\t%d\t%d\n", m_Details.m_MapsFinished, m_Details.m_MapsTotal);
+	Out += aLine;
+	if(!m_Details.m_MostPlayed.empty())
+	{
+		str_format(aLine, sizeof(aLine), "P\t%d\t%s\n", m_Details.m_MostPlayedTimes, Clean(m_Details.m_MostPlayed).c_str());
+		Out += aLine;
+	}
+	for(const CCKogParse::STeammate &Mate : m_Details.m_vTeammates)
+	{
+		str_format(aLine, sizeof(aLine), "M\t%d\t%s\n", Mate.m_Times, Clean(Mate.m_Name).c_str());
+		Out += aLine;
+	}
+	for(const CCKogParse::SBestMap &Map : m_Details.m_vBestMaps)
+	{
+		str_format(aLine, sizeof(aLine), "B\t%d\t%d\t%s\t%s\n", Map.m_Place, Map.m_Of, Clean(Map.m_Time).c_str(), Clean(Map.m_Map).c_str());
+		Out += aLine;
+	}
+	io_write(File, Out.c_str(), Out.size());
+	io_close(File);
+}
+
+void CCKogStats::LoadDetails()
+{
+	char *pFile = Storage()->ReadFileStr(s_pKogDetailsFile, IStorage::TYPE_SAVE);
+	if(!pFile)
+		return;
+	CCKogParse::SDetails Details;
+	char *pLine = pFile;
+	while(pLine && *pLine)
+	{
+		char *pNext = (char *)str_find(pLine, "\n");
+		if(pNext)
+			*pNext++ = '\0';
+		// split by tabs
+		char *apParts[5] = {pLine};
+		int Num = 1;
+		for(char *p = pLine; *p && Num < 5; p++)
+			if(*p == '\t')
+			{
+				*p = '\0';
+				apParts[Num++] = p + 1;
+			}
+		if(apParts[0][0] == 'F' && Num >= 3)
+		{
+			Details.m_MapsFinished = str_toint(apParts[1]);
+			Details.m_MapsTotal = str_toint(apParts[2]);
+		}
+		else if(apParts[0][0] == 'P' && Num >= 3)
+		{
+			Details.m_MostPlayedTimes = str_toint(apParts[1]);
+			Details.m_MostPlayed = apParts[2];
+		}
+		else if(apParts[0][0] == 'M' && Num >= 3 && Details.m_vTeammates.size() < 10)
+			Details.m_vTeammates.push_back({apParts[2], str_toint(apParts[1])});
+		else if(apParts[0][0] == 'B' && Num >= 5 && Details.m_vBestMaps.size() < 10)
+		{
+			CCKogParse::SBestMap Map;
+			Map.m_Place = str_toint(apParts[1]);
+			Map.m_Of = str_toint(apParts[2]);
+			Map.m_Time = apParts[3];
+			Map.m_Map = apParts[4];
+			Details.m_vBestMaps.push_back(Map);
+		}
+		pLine = pNext;
+	}
+	free(pFile);
+	m_Details = Details;
+}
+
 void CCKogStats::OnInit()
 {
 	Load();
+	LoadDetails();
 }
 
 void CCKogStats::OnShutdown()
@@ -212,6 +298,9 @@ void CCKogStats::OnUpdate()
 					str_copy(m_aName, m_aRequestedName);
 					Ok = true;
 					Save();
+					// teammates and maps come from the same page
+					m_Details = CCKogParse::Parse(Page);
+					SaveDetails();
 				}
 			}
 		}

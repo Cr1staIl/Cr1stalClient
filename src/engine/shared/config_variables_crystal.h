@@ -13,6 +13,10 @@ MACRO_CONFIG_INT(CcPerfReset, cc_perf_reset, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_S
 // Cr1stal Client: updater
 MACRO_CONFIG_INT(CcUpdateCheck, cc_update_check, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: check for a new version when the game starts")
 
+// Cr1stal Client: antiping
+MACRO_CONFIG_INT(CcAntiPingGlide, cc_antiping_glide, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: when the server corrects the antiping prediction of other players, glide them to the right place instead of jumping")
+MACRO_CONFIG_INT(CcAntiPingGlideTime, cc_antiping_glide_time, 70, 20, 250, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: how long such a correction is smoothed out, in milliseconds")
+
 // Cr1stal Client: presence and game packs
 MACRO_CONFIG_INT(CcClientBadge, cc_client_badge, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show the client avatar before the names of Cr1stal Client players")
 MACRO_CONFIG_INT(CcOthersPacks, cc_others_packs, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show other Cr1stal Client players with their own game texture pack")

@@ -685,6 +685,11 @@ void CMenus::RenderSettingsTClientSettings(CUIRect MainView)
 	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_TcAntiPingNegativeBuffer, TCLocalize("Remember instability for longer"), &g_Config.m_TcAntiPingNegativeBuffer, &Column, LineSize);
 	Column.HSplitTop(LineSize, &Button, &Column);
 	Ui()->DoScrollbarOption(&g_Config.m_TcAntiPingUncertaintyScale, &g_Config.m_TcAntiPingUncertaintyScale, &Button, TCLocalize("Uncertainty duration"), 50, 400, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_NOCLAMPVALUE, "%");
+	// Cr1stal Client: corrections of the server glide in instead of a jump
+	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcAntiPingGlide, Localize("Glide other tees to the corrected place (no jumps)"), &g_Config.m_CcAntiPingGlide, &Column, LineSize);
+	Column.HSplitTop(LineSize, &Button, &Column);
+	if(g_Config.m_CcAntiPingGlide)
+		Ui()->DoScrollbarOption(&g_Config.m_CcAntiPingGlideTime, &g_Config.m_CcAntiPingGlideTime, &Button, Localize("Glide time"), 20, 250, &CUi::ms_LinearScrollbarScale, 0, "ms");
 	s_SectionBoxes.back().h = Column.y - s_SectionBoxes.back().y;
 
 	// ***** Execute on join ***** //
