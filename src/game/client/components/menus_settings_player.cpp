@@ -116,6 +116,7 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	constexpr float TopRowHeight = 140.0f;
 	constexpr float PlaytimeHeight = 158.0f;
 	constexpr float KogHeight = 150.0f;
+	constexpr float LevelHeight = 92.0f;
 	constexpr float MarkersHeight = 72.0f;
 	constexpr float CountryHeight = 190.0f;
 	constexpr float PageGap = 10.0f;
@@ -125,12 +126,14 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	s_ScrollRegion.Begin(&MainView, &ScrollParams);
 	{
 		CUIRect ContentRect = MainView;
-		ContentRect.h = TopRowHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + CountryHeight;
+		ContentRect.h = TopRowHeight + PageGap + LevelHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + CountryHeight;
 		s_ScrollRegion.AddRect(ContentRect);
 	}
 
-	CUIRect TopRow, PlaytimeCard, KogCard, MarkersCard, CountryCard;
+	CUIRect TopRow, LevelCard, PlaytimeCard, KogCard, MarkersCard, CountryCard;
 	MainView.HSplitTop(TopRowHeight, &TopRow, &MainView);
+	MainView.HSplitTop(PageGap, nullptr, &MainView);
+	MainView.HSplitTop(LevelHeight, &LevelCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(PlaytimeHeight, &PlaytimeCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
@@ -356,6 +359,116 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 					HintProps.SetColor(CCStyle::TEXT_DIM);
 					Ui()->DoLabel(&Hint, pHint, 8.0f, TEXTALIGN_ML, HintProps);
 				}
+			}
+		}
+	}
+
+	// ---- client level: a ring that fills up to the next level, the title of your tier and where experience comes from ----
+	{
+		const CCDaily &Daily = GameClient()->m_CDaily;
+		const int64_t Xp = Daily.Xp();
+		const int Lv = CCDailyPick::LevelOfXp(Xp);
+		const CCDailyPick::STier &Tier = CCDailyPick::TierOf(Lv);
+		// the next title on the way up (the same one at the top)
+		int NextFrom = Lv + 1;
+		while(NextFrom < 999 && CCDailyPick::TierOf(NextFrom).m_pTitle == Tier.m_pTitle)
+			NextFrom++;
+		const CCDailyPick::STier &NextTier = CCDailyPick::TierOf(NextFrom);
+		const ColorRGBA TierColor = ColorRGBA(((Tier.m_Color >> 16) & 0xFF) / 255.0f, ((Tier.m_Color >> 8) & 0xFF) / 255.0f, (Tier.m_Color & 0xFF) / 255.0f, 1.0f);
+		const float Progress = Daily.LevelProgress() * Intro;
+
+		static char s_LevelGlowKey;
+		CCStyle::DrawCard(LevelCard, CCStyle::CARD_ROUNDING, CCStyle::CARD, 0.3f + 0.3f * Ui()->StateAnim(&s_LevelGlowKey, Ui()->MouseHovered(&LevelCard), 8.0f));
+		CUIRect Content, Ring, Info, Sources;
+		LevelCard.Margin(12.0f, &Content);
+		Content.VSplitLeft(Content.h, &Ring, &Content);
+		Content.VSplitLeft(14.0f, nullptr, &Content);
+		Content.VSplitRight(std::min(250.0f, Content.w * 0.42f), &Info, &Sources);
+
+		// the ring: grey track, the part you have in the colour of your tier, with a soft glow
+		{
+			const vec2 Center(Ring.x + Ring.w / 2.0f, Ring.y + Ring.h / 2.0f);
+			const float Outer = std::min(Ring.w, Ring.h) / 2.0f;
+			const float Inner = Outer * 0.8f;
+			Graphics()->TextureClear();
+			Graphics()->QuadsBegin();
+			DrawRingPart(Graphics(), Center, Inner, Outer, 0.0f, 2.0f * pi, ColorRGBA(1.0f, 1.0f, 1.0f, 0.06f));
+			DrawRingPart(Graphics(), Center, Outer, Outer + 3.0f, 0.0f, 2.0f * pi * Progress, TierColor.WithAlpha(0.18f));
+			DrawRingPart(Graphics(), Center, Inner, Outer, 0.0f, 2.0f * pi * Progress, TierColor);
+			Graphics()->QuadsEnd();
+			char aLv[16];
+			str_format(aLv, sizeof(aLv), "%d", Lv);
+			CUIRect Number, Caption;
+			Number.x = Center.x - Inner;
+			Number.w = Inner * 2.0f;
+			Number.y = Center.y - 13.0f;
+			Number.h = 20.0f;
+			Caption = Number;
+			Caption.y += 18.0f;
+			Caption.h = 9.0f;
+			Ui()->DoLabel(&Number, aLv, 20.0f, TEXTALIGN_MC);
+			SLabelProperties Props;
+			Props.SetColor(CCStyle::TEXT_DIM);
+			Ui()->DoLabel(&Caption, CCStyle::Upper(Localize("Level")).c_str(), 7.5f, TEXTALIGN_MC, Props);
+		}
+
+		// title, experience and the bar to the next level
+		{
+			CUIRect Line;
+			Info.HSplitTop(4.0f, nullptr, &Info);
+			Info.HSplitTop(14.0f, &Line, &Info);
+			DrawSmallTitle(Ui(), &Line, Localize("Client level"), 10.0f);
+			Info.HSplitTop(22.0f, &Line, &Info);
+			SLabelProperties TitleProps;
+			TitleProps.SetColor(TierColor);
+			TitleProps.m_MaxWidth = Line.w;
+			TitleProps.m_EllipsisAtEnd = true;
+			Ui()->DoLabel(&Line, Localize(Tier.m_pTitle, "Client level"), 18.0f, TEXTALIGN_ML, TitleProps);
+
+			const int64_t From = CCDailyPick::XpOfLevel(Lv), To = CCDailyPick::XpOfLevel(Lv + 1);
+			Info.HSplitTop(6.0f, nullptr, &Info);
+			CUIRect Bar;
+			Info.HSplitTop(6.0f, &Bar, &Info);
+			Bar.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.07f), IGraphics::CORNER_ALL, 3.0f);
+			CUIRect Fill = Bar;
+			Fill.w = std::max(6.0f, Bar.w * Progress);
+			Fill.Draw(TierColor.WithAlpha(0.25f), IGraphics::CORNER_ALL, 3.0f);
+			Fill.HMargin(1.0f, &Fill);
+			Fill.Draw(TierColor, IGraphics::CORNER_ALL, 2.0f);
+			Info.HSplitTop(4.0f, nullptr, &Info);
+			Info.HSplitTop(12.0f, &Line, &Info);
+			char aXp[128];
+			if(NextTier.m_From > Lv && NextTier.m_pTitle != Tier.m_pTitle)
+				str_format(aXp, sizeof(aXp), Localize("%lld / %lld XP · %s at level %d"), (long long)(Xp - From), (long long)(To - From), Localize(NextTier.m_pTitle, "Client level"), NextTier.m_From);
+			else
+				str_format(aXp, sizeof(aXp), Localize("%lld / %lld XP to the next level"), (long long)(Xp - From), (long long)(To - From));
+			SLabelProperties XpProps;
+			XpProps.SetColor(CCStyle::TEXT_DIM);
+			XpProps.m_MaxWidth = Line.w;
+			XpProps.m_EllipsisAtEnd = true;
+			Ui()->DoLabel(&Line, aXp, 9.0f, TEXTALIGN_ML, XpProps);
+		}
+
+		// where your experience comes from
+		{
+			CUIRect Divider = Sources;
+			Divider.w = 0.6f;
+			Divider.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.07f), IGraphics::CORNER_NONE, 0.0f);
+			Sources.VSplitLeft(12.0f, nullptr, &Sources);
+			const CCPlaytime &PT = GameClient()->m_CPlaytime;
+			char aaLines[3][96];
+			str_format(aaLines[0], sizeof(aaLines[0]), Localize("Minutes in game: +%lld"), (long long)(PT.Total() / 60));
+			str_format(aaLines[1], sizeof(aaLines[1]), Localize("Finished maps: +%lld"), (long long)(PT.NumFinished() * 30LL + PT.Points() * 4LL));
+			str_format(aaLines[2], sizeof(aaLines[2]), Localize("Maps of the day: +%lld"), (long long)Daily.DailyDays() * 150LL);
+			for(int i = 0; i < 3; i++)
+			{
+				CUIRect Line;
+				Sources.HSplitTop(17.0f, &Line, &Sources);
+				SLabelProperties Props;
+				Props.SetColor(i == 2 ? CCStyle::ACCENT_TEXT : CCStyle::TEXT);
+				Props.m_MaxWidth = Line.w;
+				Props.m_EllipsisAtEnd = true;
+				Ui()->DoLabel(&Line, aaLines[i], 10.0f, TEXTALIGN_ML, Props);
 			}
 		}
 	}

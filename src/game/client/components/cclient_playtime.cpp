@@ -211,6 +211,7 @@ void CCPlaytime::AddFinish(int TimeMs)
 	if(Client()->State() != IClient::STATE_ONLINE || !GameClient()->Map())
 		return;
 	const char *pMap = GameClient()->Map()->BaseName();
+	GameClient()->m_CDaily.OnFinish(pMap, TimeMs);
 	for(SFinish &Finish : m_vFinishes)
 	{
 		if(Finish.m_Map == pMap)

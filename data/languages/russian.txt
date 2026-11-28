@@ -3061,3 +3061,79 @@ Glide other tees to the corrected place (no jumps)
 
 Glide time
 == Время плавной коррекции
+
+Map of the day
+== Карта дня
+
+new in %d h
+== новая через %d ч
+
+new in %d min
+== новая через %d мин
+
+Yours:
+== Твой:
+
+pts
+== очк.
+
++150 XP on KoG
+== +150 опыта на KoG
+
+Nobody has finished it yet. Be the first!
+== Её ещё никто не прошёл. Будь первым!
+
+Find a server
+== Найти сервер
+
+LV
+== УР
+
+Level
+== Уровень
+
+Client level
+== Уровень клиента
+
+%lld / %lld XP · %s at level %d
+== %lld / %lld опыта · «%s» на %d уровне
+
+%lld / %lld XP to the next level
+== %lld / %lld опыта до следующего уровня
+
+Minutes in game: +%lld
+== Минуты в игре: +%lld
+
+Finished maps: +%lld
+== Пройденные карты: +%lld
+
+Maps of the day: +%lld
+== Карты дня: +%lld
+
+[Client level]
+Rookie
+== Новичок
+
+[Client level]
+Hooksman
+== Хукер
+
+[Client level]
+Freeze walker
+== Фризоход
+
+[Client level]
+Gores master
+== Мастер гора
+
+[Client level]
+Extremal
+== Экстремал
+
+[Client level]
+Legend
+== Легенда
+
+[Client level]
+Crystal
+== Кристалл

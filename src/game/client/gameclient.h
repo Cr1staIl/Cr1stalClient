@@ -30,6 +30,7 @@
 // components
 #include "components/background.h"
 #include "components/cclient_deathmap.h" // Cr1stal Client
+#include "components/cclient_daily.h" // Cr1stal Client
 #include "components/cclient_kogstats.h" // Cr1stal Client
 #include "components/cclient_markers.h" // Cr1stal Client
 #include "components/cclient_playtime.h" // Cr1stal Client
@@ -250,6 +251,7 @@ public:
 	CCPresence m_CPresence; // Cr1stal Client
 	CCPlaytime m_CPlaytime; // Cr1stal Client
 	CCKogStats m_CKogStats; // Cr1stal Client
+	CCDaily m_CDaily; // Cr1stal Client
 	CCDeathMap m_CDeathMap; // Cr1stal Client
 	CCMarkers m_CMarkers; // Cr1stal Client
 	CCUpdate m_CUpdate; // Cr1stal Client

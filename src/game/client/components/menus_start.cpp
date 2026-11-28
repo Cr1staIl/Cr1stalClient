@@ -607,6 +607,38 @@ void CMenusStart::RenderStartMenuNeon(CUIRect MainView)
 			CCNeon::DrawFramed(Card, Hot ? CCNeon::ELEVATED : CCNeon::CARD, Hot ? ColorRGBA(1.0f, 1.0f, 1.0f, 0.14f) : CCNeon::LINE, CCNeon::Scaled(8.0f, Card));
 			DrawCardTitle(Card, Localize("Profile"));
 
+			// the client level: a pill in the colour of its tier, and the way to the next level along the bottom
+			{
+				const CCDaily &Daily = GameClient()->m_CDaily;
+				const int Lv = Daily.Level();
+				const CCDailyPick::STier &Tier = CCDailyPick::TierOf(Lv);
+				const ColorRGBA TierColor = CCNeon::Rgb(Tier.m_Color);
+				char aLevel[96];
+				str_format(aLevel, sizeof(aLevel), "%s %d · %s", Localize("LV"), Lv, Localize(Tier.m_pTitle, "Client level"));
+				const float PillW = TextRender()->TextWidth(9.0f, aLevel) + 14.0f;
+				CUIRect Pill;
+				Pill.x = Card.x + Card.w - 8.0f - PillW;
+				Pill.y = Card.y + 6.0f;
+				Pill.w = PillW;
+				Pill.h = 14.0f;
+				CCNeon::Glow(Pill, Pill.h / 2.0f, TierColor, Hot ? 1.2f : 0.7f);
+				CCNeon::DrawFramed(Pill, TierColor.WithAlpha(0.16f), TierColor.WithAlpha(0.6f), Pill.h / 2.0f);
+				SetLabelColor(TierColor);
+				Ui()->DoLabel(&Pill, aLevel, 9.0f, TEXTALIGN_MC);
+				ResetLabelColor();
+
+				CUIRect Track;
+				Track.x = Card.x + 8.0f;
+				Track.w = Card.w - 16.0f;
+				Track.h = 2.5f;
+				Track.y = Card.y + Card.h - 6.0f;
+				CCNeon::DrawFramed(Track, CCNeon::TRACK, ColorRGBA(0, 0, 0, 0), Track.h / 2.0f);
+				CUIRect Fill = Track;
+				Fill.w = std::max(Track.h, Track.w * Daily.LevelProgress());
+				CCNeon::Glow(Fill, Fill.h / 2.0f, CCNeon::NEON, 0.9f, IGraphics::CORNER_ALL, 1.0f, 3);
+				CCNeon::DrawFramed(Fill, CCNeon::ACCENT_HI, ColorRGBA(0, 0, 0, 0), Fill.h / 2.0f);
+			}
+
 			CUIRect Body;
 			Card.Margin(8.0f, &Body);
 			Body.HSplitTop(16.0f, nullptr, &Body);
@@ -659,6 +691,165 @@ void CMenusStart::RenderStartMenuNeon(CUIRect MainView)
 				g_Config.m_UiSettingsPage = CMenus::SETTINGS_PLAYER;
 				NewPage = CMenus::PAGE_SETTINGS;
 			}
+			CardY += Card.h + 8.0f;
+		}
+	}
+
+	// ---- the map of the day ----
+	{
+		CCDaily &Daily = GameClient()->m_CDaily;
+		CUIRect Card;
+		Card.x = CardX;
+		Card.y = CardY;
+		Card.w = CardW;
+		Card.h = std::min(150.0f, std::max(0.0f, BottomLimit - CardY));
+		if(Card.h >= 74.0f)
+		{
+			Daily.RefreshTable();
+			const bool Full = Card.h >= 130.0f;
+			const bool Hot = Ui()->MouseHovered(&Card);
+			static float s_DailyHover = 0.0f;
+			s_DailyHover = std::clamp(s_DailyHover + (Hot ? 1.0f : -1.0f) * std::min(Client()->RenderFrameTime(), 0.05f) * 6.0f, 0.0f, 1.0f);
+			// a soft breathing neon edge, a little stronger under the mouse
+			const float Breath = 0.5f + 0.5f * std::sin((float)(time_get() % (time_freq() * 1000)) / time_freq() * 2.2f);
+			CCNeon::Glow(Card, CCNeon::Scaled(8.0f, Card), CCNeon::NEON, 0.55f + 0.35f * Breath + 0.6f * s_DailyHover);
+			CCNeon::DrawFramed(Card, CCNeon::Lerp(CCNeon::CARD, CCNeon::ELEVATED, s_DailyHover), CCNeon::Lerp(CCNeon::PRIMARY_EDGE.WithAlpha(0.35f), CCNeon::PRIMARY_EDGE, s_DailyHover), CCNeon::Scaled(8.0f, Card));
+			DrawCardTitle(Card, Localize("Map of the day"));
+
+			CUIRect Body;
+			Card.Margin(8.0f, &Body);
+
+			// difficulty chip and the time until the next map
+			{
+				CUIRect Top = Body;
+				Top.h = 12.0f;
+				char aLeft[64];
+				const int Left = Daily.SecondsLeft();
+				if(Left >= 3600)
+					str_format(aLeft, sizeof(aLeft), Localize("new in %d h"), Left / 3600);
+				else
+					str_format(aLeft, sizeof(aLeft), Localize("new in %d min"), std::max(1, Left / 60));
+				SetLabelColor(CCNeon::TEXT_DIM);
+				Ui()->DoLabel(&Top, aLeft, 9.0f, TEXTALIGN_MR);
+				ResetLabelColor();
+			}
+			Body.HSplitTop(16.0f, nullptr, &Body);
+
+			if(!Daily.HasMap())
+			{
+				CUIRect Line;
+				Body.HSplitTop(16.0f, &Line, &Body);
+				SetLabelColor(CCNeon::TEXT_SUB);
+				Ui()->DoLabel(&Line, Localize("Loading..."), 11.0f, TEXTALIGN_ML);
+				ResetLabelColor();
+			}
+			else
+			{
+				const CCDailyPick::SMap &Map = Daily.Map();
+				// the map name with its difficulty in front
+				{
+					CUIRect Line, Chip;
+					Body.HSplitTop(20.0f, &Line, &Body);
+					const float ChipW = TextRender()->TextWidth(8.5f, Map.m_Category.c_str()) + 12.0f;
+					Line.VSplitLeft(ChipW, &Chip, &Line);
+					Line.VSplitLeft(6.0f, nullptr, &Line);
+					Chip.HMargin(3.5f, &Chip);
+					CCNeon::DrawFramed(Chip, CCNeon::ACCENT.WithAlpha(0.18f), CCNeon::NEON.WithAlpha(0.55f), 4.0f);
+					SetLabelColor(CCNeon::ACCENT_TEXT);
+					Ui()->DoLabel(&Chip, Map.m_Category.c_str(), 8.5f, TEXTALIGN_MC);
+					SetLabelColor(CCNeon::TEXT);
+					SLabelProperties Props;
+					Props.m_MaxWidth = Line.w;
+					Props.m_EllipsisAtEnd = true;
+					Ui()->DoLabel(&Line, Map.m_Name.c_str(), 15.0f, TEXTALIGN_ML, Props);
+					ResetLabelColor();
+				}
+				// stars, points and your result
+				{
+					CUIRect Line;
+					Body.HSplitTop(13.0f, &Line, &Body);
+					char aInfo[128];
+					std::string Stars;
+					for(int i = 0; i < Map.m_Stars && i < 5; i++)
+						Stars += "★";
+					const int MyMs = Daily.MyBestMs();
+					if(MyMs > 0)
+					{
+						char aTime[32];
+						CCDaily::FormatMs(MyMs, aTime, sizeof(aTime));
+						const int Place = Daily.MyPlace();
+						if(Place > 0)
+							str_format(aInfo, sizeof(aInfo), "%s  %s · #%d", Localize("Yours:"), aTime, Place);
+						else
+							str_format(aInfo, sizeof(aInfo), "%s  %s", Localize("Yours:"), aTime);
+						SetLabelColor(CCNeon::ACCENT_TEXT);
+					}
+					else
+					{
+						str_format(aInfo, sizeof(aInfo), "%s  %d %s  ·  %s", Stars.c_str(), Map.m_Points, Localize("pts"), Localize("+150 XP on KoG"));
+						SetLabelColor(CCNeon::TEXT_SUB);
+					}
+					SLabelProperties Props;
+					Props.m_MaxWidth = Line.w;
+					Props.m_EllipsisAtEnd = true;
+					Ui()->DoLabel(&Line, aInfo, 9.5f, TEXTALIGN_ML, Props);
+					ResetLabelColor();
+				}
+
+				CUIRect ButtonRect;
+				Body.HSplitBottom(18.0f, &Body, &ButtonRect);
+				Body.HSplitBottom(4.0f, &Body, nullptr);
+
+				// the three fastest of today
+				if(Full)
+				{
+					Body.HSplitTop(3.0f, nullptr, &Body);
+					const std::vector<CCDaily::SEntry> &vTable = Daily.Table();
+					if(vTable.empty())
+					{
+						CUIRect Line;
+						Body.HSplitTop(12.0f, &Line, &Body);
+						SetLabelColor(CCNeon::TEXT_DIM);
+						Ui()->DoLabel(&Line, Daily.TableLoading() ? Localize("Loading...") : Localize("Nobody has finished it yet. Be the first!"), 9.0f, TEXTALIGN_ML);
+						ResetLabelColor();
+					}
+					for(size_t i = 0; i < vTable.size() && i < 3 && Body.h >= 11.0f; i++)
+					{
+						CUIRect Line, Place, Name, Time;
+						Body.HSplitTop(11.5f, &Line, &Body);
+						Line.VSplitLeft(16.0f, &Place, &Line);
+						Line.VSplitRight(56.0f, &Name, &Time);
+						char aPlace[8], aTime[32];
+						str_format(aPlace, sizeof(aPlace), "%d", (int)i + 1);
+						CCDaily::FormatMs(vTable[i].m_Ms, aTime, sizeof(aTime));
+						static const ColorRGBA s_aMedal[3] = {CCNeon::Rgb(0xFFC266), CCNeon::Rgb(0xD9D4E0), CCNeon::Rgb(0xE0905A)};
+						SetLabelColor(s_aMedal[i]);
+						Ui()->DoLabel(&Place, aPlace, 9.0f, TEXTALIGN_ML);
+						SetLabelColor(str_comp(vTable[i].m_Name.c_str(), g_Config.m_PlayerName) == 0 ? CCNeon::ACCENT_TEXT : CCNeon::TEXT);
+						SLabelProperties Props;
+						Props.m_MaxWidth = Name.w;
+						Props.m_EllipsisAtEnd = true;
+						Ui()->DoLabel(&Name, vTable[i].m_Name.c_str(), 9.0f, TEXTALIGN_ML, Props);
+						SetLabelColor(CCNeon::TEXT_SUB);
+						Ui()->DoLabel(&Time, aTime, 9.0f, TEXTALIGN_MR);
+						ResetLabelColor();
+					}
+				}
+
+				// finds servers with this map
+				static CButtonContainer s_FindButton;
+				CCNeon::DrawPrimary(ButtonRect, Ui()->HotItem() == &s_FindButton, Ui()->CheckActiveItem(&s_FindButton), IGraphics::CORNER_ALL, 5.0f);
+				SetLabelColor(CCNeon::TEXT);
+				Ui()->DoLabel(&ButtonRect, Localize("Find a server"), 11.0f, TEXTALIGN_MC);
+				ResetLabelColor();
+				if(Ui()->DoButtonLogic(&s_FindButton, 0, &ButtonRect, BUTTONFLAG_LEFT))
+				{
+					str_copy(g_Config.m_BrFilterString, Map.m_Name.c_str());
+					ServerBrowser()->Refresh(IServerBrowser::TYPE_INTERNET);
+					NewPage = CMenus::PAGE_INTERNET;
+				}
+			}
+			CardY += Card.h + 8.0f;
 		}
 	}
 

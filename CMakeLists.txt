@@ -3036,6 +3036,9 @@ if(CLIENT)
     components/cclient_deathmap.h
     components/cclient_markers.cpp
     components/cclient_markers.h
+    components/cclient_daily.cpp
+    components/cclient_daily.h
+    components/cclient_dailypick.h
     components/cclient_kogparse.h
     components/cclient_kogstats.cpp
     components/cclient_kogstats.h
