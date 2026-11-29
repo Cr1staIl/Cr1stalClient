@@ -257,6 +257,8 @@ void CMenusSettingsControls::Render(CUIRect MainView)
 	// Left column
 	RenderSettingsBlock(MeasureSettingsMouseHeight(), &LeftColumn,
 		Localize("Mouse"), nullptr, nullptr, std::bind_front(&CMenusSettingsControls::RenderSettingsMouse, this));
+	RenderSettingsBlock(MeasureSettingsCursorHeight(), &LeftColumn,
+		Localize("Cursor"), nullptr, nullptr, std::bind_front(&CMenusSettingsControls::RenderSettingsCursor, this)); // Cr1stal Client
 	RenderSettingsBlock(MeasureSettingsJoystickHeight(), &LeftColumn,
 		Localize("Controller"), nullptr, nullptr, std::bind_front(&CMenusSettingsControls::RenderSettingsJoystick, this));
 	RenderSettingsBindsBlock(EBindOptionGroup::MOVEMENT, &LeftColumn, Localize("Movement"));
@@ -654,6 +656,40 @@ void CMenusSettingsControls::RenderSettingsMouse(CUIRect View)
 	View.HSplitTop(BUTTON_HEIGHT, &Button, &View);
 	Ui()->DoScrollbarOption(&g_Config.m_UiMousesens, &g_Config.m_UiMousesens, &Button, Localize("UI mouse sens."), 1, 500,
 		&CUi::ms_LogarithmicScrollbarScale, CUi::SCROLLBAR_OPTION_NOCLAMPVALUE | CUi::SCROLLBAR_OPTION_DELAYUPDATE);
+}
+
+float CMenusSettingsControls::MeasureSettingsCursorHeight() const
+{
+	// size, length, trail on or off, and the length of the trail when it is on
+	const int NumRows = g_Config.m_BcCursorTrail ? 4 : 3;
+	return NumRows * BUTTON_HEIGHT + (NumRows - 1) * BUTTON_SPACING;
+}
+
+void CMenusSettingsControls::RenderSettingsCursor(CUIRect View)
+{
+	CUIRect Button;
+	View.HSplitTop(BUTTON_HEIGHT, &Button, &View);
+	Ui()->DoScrollbarOption(&g_Config.m_TcCursorScale, &g_Config.m_TcCursorScale, &Button, Localize("Cursor size"), 25, 400, &CUi::ms_LinearScrollbarScale, 0u, "%");
+
+	// how far the cursor can go from your tee
+	View.HSplitTop(BUTTON_SPACING, nullptr, &View);
+	View.HSplitTop(BUTTON_HEIGHT, &Button, &View);
+	if(g_Config.m_ClDyncam)
+		Ui()->DoScrollbarOption(&g_Config.m_ClDyncamMaxDistance, &g_Config.m_ClDyncamMaxDistance, &Button, Localize("Cursor length"), 1, 2000);
+	else
+		Ui()->DoScrollbarOption(&g_Config.m_ClMouseMaxDistance, &g_Config.m_ClMouseMaxDistance, &Button, Localize("Cursor length"), 1, 1000);
+
+	View.HSplitTop(BUTTON_SPACING, nullptr, &View);
+	View.HSplitTop(BUTTON_HEIGHT, &Button, &View);
+	if(GameClient()->m_Menus.DoButton_CheckBox(&g_Config.m_BcCursorTrail, Localize("Cursor trail"), g_Config.m_BcCursorTrail, &Button))
+		g_Config.m_BcCursorTrail ^= 1;
+
+	if(g_Config.m_BcCursorTrail)
+	{
+		View.HSplitTop(BUTTON_SPACING, nullptr, &View);
+		View.HSplitTop(BUTTON_HEIGHT, &Button, &View);
+		Ui()->DoScrollbarOption(&g_Config.m_BcCursorTrailNumberOfFrames, &g_Config.m_BcCursorTrailNumberOfFrames, &Button, Localize("Trail length"), 1, 10);
+	}
 }
 
 float CMenusSettingsControls::MeasureSettingsJoystickHeight() const

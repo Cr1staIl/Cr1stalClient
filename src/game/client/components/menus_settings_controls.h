@@ -92,6 +92,10 @@ private:
 	float MeasureSettingsMouseHeight() const;
 	void RenderSettingsMouse(CUIRect View);
 
+	// Cr1stal Client: size, length and trail of the cursor
+	float MeasureSettingsCursorHeight() const;
+	void RenderSettingsCursor(CUIRect View);
+
 	std::vector<CButtonContainer> m_vJoystickIngameModeButtonContainers = {{}, {}};
 	char m_aaJoystickAxisCheckboxIds[NUM_JOYSTICK_AXES][2]; // 2 for X and Y buttons
 	CScrollRegion m_JoystickDropDownScrollRegion;

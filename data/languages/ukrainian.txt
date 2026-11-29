@@ -2723,8 +2723,6 @@ Cursor trail
 Trail length
 == Довжина сліду
 
-Cursor length is how far the cursor can go from your tee.
-== Довжина курсора — як далеко курсор може відійти від вашого персонажа.
 
 Finished
 == Фініш
