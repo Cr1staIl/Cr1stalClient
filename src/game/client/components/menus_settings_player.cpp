@@ -119,6 +119,7 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	constexpr float LevelHeight = 92.0f;
 	constexpr float MarkersHeight = 72.0f;
 	constexpr float CursorHeight = 112.0f;
+	constexpr float HudHeightCard = 170.0f;
 	constexpr float CountryHeight = 190.0f;
 	constexpr float PageGap = 10.0f;
 	static CScrollRegion s_ScrollRegion;
@@ -127,11 +128,11 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	s_ScrollRegion.Begin(&MainView, &ScrollParams);
 	{
 		CUIRect ContentRect = MainView;
-		ContentRect.h = TopRowHeight + PageGap + LevelHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + CursorHeight + PageGap + CountryHeight;
+		ContentRect.h = TopRowHeight + PageGap + LevelHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + CursorHeight + PageGap + HudHeightCard + PageGap + CountryHeight;
 		s_ScrollRegion.AddRect(ContentRect);
 	}
 
-	CUIRect TopRow, LevelCard, PlaytimeCard, KogCard, MarkersCard, CursorCard, CountryCard;
+	CUIRect TopRow, LevelCard, PlaytimeCard, KogCard, MarkersCard, CursorCard, HudCard, CountryCard;
 	MainView.HSplitTop(TopRowHeight, &TopRow, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(LevelHeight, &LevelCard, &MainView);
@@ -143,6 +144,8 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	MainView.HSplitTop(MarkersHeight, &MarkersCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(CursorHeight, &CursorCard, &MainView);
+	MainView.HSplitTop(PageGap, nullptr, &MainView);
+	MainView.HSplitTop(HudHeightCard, &HudCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(CountryHeight, &CountryCard, nullptr);
 
@@ -794,6 +797,62 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 		Props.m_MaxWidth = Line.w;
 		Props.m_EllipsisAtEnd = true;
 		Ui()->DoLabel(&Line, Localize("Cursor length is how far the cursor can go from your tee."), 9.0f, TEXTALIGN_ML, Props);
+	}
+
+	// ---- HUD: the editor and the statistics of the run ----
+	{
+		CCStyle::DrawCard(HudCard);
+		CUIRect Content, Line, Left, Right;
+		HudCard.Margin(12.0f, &Content);
+		Content.HSplitTop(16.0f, &Label, &Content);
+		DrawSmallTitle(Ui(), &Label, Localize("HUD and run statistics"), 11.0f);
+		Content.HSplitTop(6.0f, nullptr, &Content);
+
+		// the editor moves and resizes the parts of the HUD, it opens on top of the game
+		Content.HSplitTop(22.0f, &Line, &Content);
+		Line.VSplitMid(&Left, &Right, 10.0f);
+		static CButtonContainer s_HudEditorButton;
+		const bool CanOpenHudEditor = Client()->State() == IClient::STATE_ONLINE || Client()->State() == IClient::STATE_DEMOPLAYBACK;
+		if(DoButton_Menu(&s_HudEditorButton, Localize("HUD editor"), CanOpenHudEditor ? 0 : -1, &Left) && CanOpenHudEditor)
+		{
+			SetActive(false);
+			GameClient()->m_HudEditor.Activate();
+		}
+		GameClient()->m_Tooltips.DoToolTip(&s_HudEditorButton, &Left, CanOpenHudEditor ? Localize("Move and resize the parts of the HUD, the run statistics too") : Localize("Join a game first"));
+		if(DoButton_CheckBox(&g_Config.m_CcRunStats, Localize("Run statistics"), g_Config.m_CcRunStats, &Right))
+			g_Config.m_CcRunStats ^= 1;
+
+		// what the statistics show
+		Content.HSplitTop(6.0f, nullptr, &Content);
+		Content.HSplitTop(20.0f, &Line, &Content);
+		CUIRect Third;
+		Line.VSplitLeft(Line.w / 3.0f, &Third, &Line);
+		if(DoButton_CheckBox(&g_Config.m_CcRunStatsFreeze, Localize("Time in freeze"), g_Config.m_CcRunStatsFreeze, &Third))
+			g_Config.m_CcRunStatsFreeze ^= 1;
+		Line.VSplitLeft(Line.w / 2.0f, &Third, &Line);
+		if(DoButton_CheckBox(&g_Config.m_CcRunStatsHooks, Localize("Hooks"), g_Config.m_CcRunStatsHooks, &Third))
+			g_Config.m_CcRunStatsHooks ^= 1;
+		if(DoButton_CheckBox(&g_Config.m_CcRunStatsJumps, Localize("Jumps"), g_Config.m_CcRunStatsJumps, &Line))
+			g_Config.m_CcRunStatsJumps ^= 1;
+
+		Content.HSplitTop(6.0f, nullptr, &Content);
+		Content.HSplitTop(20.0f, &Line, &Content);
+		Line.VSplitLeft(Line.w / 3.0f, &Third, &Line);
+		if(DoButton_CheckBox(&g_Config.m_CcRunStatsSpeed, Localize("Speed"), g_Config.m_CcRunStatsSpeed, &Third))
+			g_Config.m_CcRunStatsSpeed ^= 1;
+		Line.VSplitLeft(Line.w / 2.0f, &Third, &Line);
+		if(DoButton_CheckBox(&g_Config.m_CcRunStatsDistance, Localize("Way"), g_Config.m_CcRunStatsDistance, &Third))
+			g_Config.m_CcRunStatsDistance ^= 1;
+		if(DoButton_CheckBox(&g_Config.m_CcRunStatsChat, Localize("In chat"), g_Config.m_CcRunStatsChat, &Line))
+			g_Config.m_CcRunStatsChat ^= 1;
+
+		Content.HSplitTop(4.0f, nullptr, &Content);
+		Content.HSplitTop(14.0f, &Line, &Content);
+		SLabelProperties Props;
+		Props.SetColor(CCStyle::TEXT_DIM);
+		Props.m_MaxWidth = Line.w;
+		Props.m_EllipsisAtEnd = true;
+		Ui()->DoLabel(&Line, Localize("The numbers start when the time starts and stay for a few seconds after the finish. Console: cc_hud_editor."), 9.0f, TEXTALIGN_ML, Props);
 	}
 
 	// ---- country ----

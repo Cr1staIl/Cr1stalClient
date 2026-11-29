@@ -2576,3 +2576,69 @@ Trail length
 
 Cursor length is how far the cursor can go from your tee.
 == Длина курсора — как далеко курсор может уйти от вашего персонажа.
+
+Finished
+== Финиш
+
+Run time
+== Время забега
+
+In freeze
+== В заморозке
+
+Hooks (hit)
+== Хуки (попал)
+
+Jumps
+== Прыжки
+
+Speed avg / top
+== Скорость ср. / макс.
+
+Way, tiles
+== Путь, тайлов
+
+Run
+== Забег
+
+in freeze
+== в заморозке
+
+hooks
+== хуки
+
+hit
+== попал
+
+jumps
+== прыжки
+
+speed
+== скорость
+
+way
+== путь
+
+HUD and run statistics
+== HUD и статистика забега
+
+Move and resize the parts of the HUD, the run statistics too
+== Двигайте и меняйте размер частей HUD, в том числе статистики забега
+
+Run statistics
+== Статистика забега
+
+Time in freeze
+== Время в заморозке
+
+Hooks
+== Хуки
+
+Way
+== Путь
+
+In chat
+== В чат
+
+The numbers start when the time starts and stay for a few seconds after the finish. Console: cc_hud_editor.
+== Цифры идут с начала времени и остаются на несколько секунд после финиша. Консоль: cc_hud_editor.

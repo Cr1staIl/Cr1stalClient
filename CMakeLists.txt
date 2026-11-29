@@ -3034,6 +3034,8 @@ if(CLIENT)
     components/bestclient/clientindicator/client_indicator_sync.h
     components/cclient_deathmap.cpp
     components/cclient_deathmap.h
+    components/cclient_runstats.cpp
+    components/cclient_runstats.h
     components/cclient_markers.cpp
     components/cclient_markers.h
     components/cclient_daily.cpp

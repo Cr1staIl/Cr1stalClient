@@ -212,6 +212,7 @@ void CCPlaytime::AddFinish(int TimeMs)
 		return;
 	const char *pMap = GameClient()->Map()->BaseName();
 	GameClient()->m_CDaily.OnFinish(pMap, TimeMs);
+	GameClient()->m_CRunStats.OnFinish(TimeMs);
 	for(SFinish &Finish : m_vFinishes)
 	{
 		if(Finish.m_Map == pMap)

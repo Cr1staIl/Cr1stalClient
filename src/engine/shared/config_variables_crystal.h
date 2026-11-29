@@ -29,3 +29,12 @@ MACRO_CONFIG_INT(CcDeathMapRecord, cc_death_map_record, 1, 0, 1, CFGFLAG_CLIENT 
 MACRO_CONFIG_INT(CcDeathMapKeySet, cc_death_map_key_set, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the key G was given to the death map once (set by the client)")
 MACRO_CONFIG_INT(CcMarkers, cc_markers, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show the markers of your team and share yours (needs sharing with other Cr1stal Client players)")
 MACRO_CONFIG_INT(CcMarkerSound, cc_marker_sound, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: sound when a teammate puts a marker")
+
+// Cr1stal Client: run statistics
+MACRO_CONFIG_INT(CcRunStats, cc_run_stats, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show the statistics of your run (time in freeze, hooks, speed) on the HUD")
+MACRO_CONFIG_INT(CcRunStatsFreeze, cc_run_stats_freeze, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: run statistics, show the time in freeze")
+MACRO_CONFIG_INT(CcRunStatsHooks, cc_run_stats_hooks, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: run statistics, show how many times you threw the hook")
+MACRO_CONFIG_INT(CcRunStatsJumps, cc_run_stats_jumps, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: run statistics, show how many times you jumped")
+MACRO_CONFIG_INT(CcRunStatsSpeed, cc_run_stats_speed, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: run statistics, show the average and the top speed")
+MACRO_CONFIG_INT(CcRunStatsDistance, cc_run_stats_distance, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: run statistics, show the way you went")
+MACRO_CONFIG_INT(CcRunStatsChat, cc_run_stats_chat, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: write the statistics of the run in the chat (only for you) when you finish")

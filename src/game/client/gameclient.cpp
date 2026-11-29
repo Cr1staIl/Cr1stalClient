@@ -239,6 +239,7 @@ void CGameClient::OnConsoleInit()
 					      &m_TouchControls,
 					      &m_EdgeHelper, // bestclient
 					      &m_FinishPrediction, // bestclient
+					      &m_CRunStats, // Cr1stal Client
 					      &m_Keystrokes, // bestclient
 					      &m_Scoreboard,
 					      &m_CDeathMap, // Cr1stal Client
