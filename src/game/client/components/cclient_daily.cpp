@@ -21,6 +21,7 @@
 #include <cstdlib>
 
 static const char *const s_pListUrl = "https://cr1stal-client.web.app/assets/daily-maps.txt";
+static const char *const s_pBuiltInList = "cclient/daily-maps.txt";
 static const char *const s_pDailyFile = "cclient_daily.txt";
 
 void CCDaily::NameKey(char (&aOut)[17], const char *pName)
@@ -53,6 +54,20 @@ void CCDaily::FormatMs(int Ms, char *pBuf, int BufSize)
 void CCDaily::OnInit()
 {
 	Load();
+	LoadBuiltInList();
+	Choose();
+}
+
+// the same list as on the site comes with the client, so the map of the day is there even when the site cannot be reached
+void CCDaily::LoadBuiltInList()
+{
+	char *pFile = Storage()->ReadFileStr(s_pBuiltInList, IStorage::TYPE_ALL);
+	if(!pFile)
+		return;
+	std::vector<CCDailyPick::SCategory> vList = CCDailyPick::ParseList(std::string(pFile, std::min<size_t>(str_length(pFile), 1024 * 1024)));
+	free(pFile);
+	if(!vList.empty())
+		m_vList = std::move(vList);
 }
 
 int CCDaily::SecondsLeft() const
@@ -93,6 +108,7 @@ void CCDaily::ReadList()
 			if(!vList.empty())
 			{
 				m_vList = std::move(vList);
+				m_SiteList = true;
 				m_Day.clear();
 				Choose();
 			}
@@ -247,7 +263,7 @@ void CCDaily::OnUpdate()
 	ReadTable();
 
 	// the list: at the start, again every 6 hours, after a failure every 5 minutes
-	if(!m_pList && (m_ListTry == 0 || Now - m_ListTry > (m_vList.empty() ? 5 * 60 : 6 * 3600)))
+	if(!m_pList && (m_ListTry == 0 || Now - m_ListTry > (m_SiteList ? 6 * 3600 : 5 * 60)))
 	{
 		m_ListTry = Now;
 		m_pList = HttpGet(s_pListUrl);

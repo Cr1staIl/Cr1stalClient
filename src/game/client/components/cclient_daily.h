@@ -62,6 +62,8 @@ private:
 	std::vector<CCDailyPick::SCategory> m_vList;
 	std::shared_ptr<IHttpRequest> m_pList;
 	int64_t m_ListTry = 0;
+	// the list of the site was loaded at least once (before that the list that comes with the client is used)
+	bool m_SiteList = false;
 
 	bool m_HasMap = false;
 	CCDailyPick::SMap m_Map;
@@ -84,6 +86,7 @@ private:
 
 	void Choose();
 	void ReadList();
+	void LoadBuiltInList();
 	void ReadTable();
 	void Load();
 	void Save();
