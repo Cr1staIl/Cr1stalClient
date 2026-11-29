@@ -23,6 +23,7 @@ public:
 	void OnInit() override;
 	void OnMapLoad() override;
 	void OnReset() override;
+	void OnMessage(int MsgType, void *pRawMsg) override;
 	void OnUpdate() override;
 	void OnRender() override;
 	void OnShutdown() override;
@@ -37,6 +38,7 @@ public:
 
 private:
 	bool CanOpen() const;
+	void RecordDeath();
 	void Toggle();
 	bool OwnsKey(const IInput::CEvent &Event) const;
 	std::unordered_map<int64_t, int> m_Cells;
@@ -50,6 +52,7 @@ private:
 
 	// what the tee did on the last update
 	bool m_WasAlive = false;
+	int64_t m_LastDeathAt = 0;
 	vec2 m_LastPos = vec2(0.0f, 0.0f);
 
 	// the picture of the map, one pixel (or a few) for every tile

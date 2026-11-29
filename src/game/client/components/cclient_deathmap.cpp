@@ -336,6 +336,27 @@ void CCDeathMap::Record(vec2 Pos)
 	m_Dirty = true;
 }
 
+// one death is one place, even when the tee going away and the kill message both tell about it
+void CCDeathMap::RecordDeath()
+{
+	const int64_t Now = time_get();
+	if(m_LastDeathAt != 0 && Now - m_LastDeathAt < time_freq())
+		return;
+	m_LastDeathAt = Now;
+	Record(m_LastPos);
+}
+
+void CCDeathMap::OnMessage(int MsgType, void *pRawMsg)
+{
+	// the server tells about every death: this also catches the ones where the tee is back before the next frame
+	if(MsgType != NETMSGTYPE_SV_KILLMSG || !g_Config.m_CcDeathMapRecord || !m_WasAlive)
+		return;
+	const CNetMsg_Sv_KillMsg *pMsg = static_cast<const CNetMsg_Sv_KillMsg *>(pRawMsg);
+	const auto &Snap = GameClient()->m_Snap;
+	if(Client()->State() == IClient::STATE_ONLINE && Snap.m_LocalClientId >= 0 && pMsg->m_Victim == Snap.m_LocalClientId && !Snap.m_SpecInfo.m_Active)
+		RecordDeath();
+}
+
 void CCDeathMap::OnUpdate()
 {
 	// the key G is given to the map once, and only when it is free. Not before the first update: the config
@@ -364,10 +385,8 @@ void CCDeathMap::OnUpdate()
 	}
 	else if(m_WasAlive && Playing && g_Config.m_CcDeathMapRecord)
 	{
-		// the tee is gone but you are still playing: you died. A death you asked for with kill is not a place to learn
-		const bool ByKill = time_get() - GameClient()->m_LastKillRequest < time_freq() * 3 / 2;
-		if(!ByKill)
-			Record(m_LastPos);
+		// the tee is gone but you are still playing: you died (also when you used kill, that is a place worth knowing too)
+		RecordDeath();
 	}
 	m_WasAlive = Alive;
 
