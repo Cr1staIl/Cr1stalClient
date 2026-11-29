@@ -49,11 +49,31 @@ void CCDeathMap::OnInit()
 
 void CCDeathMap::ConToggle(IConsole::IResult *pResult, void *pUserData)
 {
-	CCDeathMap *pSelf = static_cast<CCDeathMap *>(pUserData);
-	if(pSelf->m_Open)
-		pSelf->SetOpen(false);
-	else if(pSelf->Client()->State() == IClient::STATE_ONLINE && !pSelf->GameClient()->m_Menus.IsActive() && !pSelf->GameClient()->m_GameConsole.IsActive())
-		pSelf->SetOpen(true);
+	static_cast<CCDeathMap *>(pUserData)->Toggle();
+}
+
+bool CCDeathMap::CanOpen() const
+{
+	return Client()->State() == IClient::STATE_ONLINE && !GameClient()->m_Menus.IsActive() && !GameClient()->m_GameConsole.IsActive();
+}
+
+void CCDeathMap::Toggle()
+{
+	if(m_Open)
+		SetOpen(false);
+	else if(CanOpen())
+		SetOpen(true);
+}
+
+// the key G belongs to the map as long as the player did not bind it to something else
+bool CCDeathMap::OwnsKey(const IInput::CEvent &Event) const
+{
+	if(Event.m_Key != KEY_G || CBinds::GetModifierMask(Input()) != 0)
+		return false;
+	if(!m_Open && !CanOpen())
+		return false;
+	const char *pBind = GameClient()->m_Binds.Get(KEY_G, 0);
+	return pBind[0] == '\0' || str_comp(pBind, "cc_deathmap") == 0;
 }
 
 void CCDeathMap::ConClear(IConsole::IResult *pResult, void *pUserData)
@@ -215,7 +235,7 @@ void CCDeathMap::BuildTexture()
 	const int W = pCollision->GetWidth();
 	const int H = pCollision->GetHeight();
 	const CTile *pGame = pCollision->GameLayer();
-	if(W <= 0 || H <= 0 || W > 8192 || H > 8192 || !pGame)
+	if(W <= 0 || H <= 0 || W > 4096 || H > 4096 || !pGame)
 		return;
 	const CTile *pFront = pCollision->FrontLayer();
 	const CTeleTile *pTele = pCollision->TeleLayer();
@@ -423,6 +443,13 @@ bool CCDeathMap::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 
 bool CCDeathMap::OnInput(const IInput::CEvent &Event)
 {
+	// the key is answered here, so the map opens even when the binds of the player were lost. The release goes on
+	if(OwnsKey(Event) && (Event.m_Flags & IInput::FLAG_PRESS))
+	{
+		if(!(Event.m_Flags & IInput::FLAG_REPEAT))
+			Toggle();
+		return true;
+	}
 	// the release of a button always goes on to the game: it may have been pressed before the map was opened
 	if(Event.m_Key == KEY_MOUSE_1 && (Event.m_Flags & IInput::FLAG_RELEASE))
 		m_Dragging = false;

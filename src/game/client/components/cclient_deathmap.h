@@ -36,6 +36,9 @@ public:
 	void Clear();
 
 private:
+	bool CanOpen() const;
+	void Toggle();
+	bool OwnsKey(const IInput::CEvent &Event) const;
 	std::unordered_map<int64_t, int> m_Cells;
 	int m_Total = 0;
 	int m_Session = 0;

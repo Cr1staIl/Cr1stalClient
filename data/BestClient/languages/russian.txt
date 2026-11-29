@@ -2562,3 +2562,17 @@ The map has no picture
 
 Wheel: zoom   Left button: move the map   Key or Esc: close
 == Колёсико: масштаб   Левая кнопка: двигать карту   Кнопка карты или Esc: закрыть
+Cursor size
+== Размер курсора
+
+Cursor length
+== Длина курсора
+
+Cursor trail
+== След курсора
+
+Trail length
+== Длина следа
+
+Cursor length is how far the cursor can go from your tee.
+== Длина курсора — как далеко курсор может уйти от вашего персонажа.

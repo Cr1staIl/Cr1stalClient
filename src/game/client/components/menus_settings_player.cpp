@@ -118,6 +118,7 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	constexpr float KogHeight = 150.0f;
 	constexpr float LevelHeight = 92.0f;
 	constexpr float MarkersHeight = 72.0f;
+	constexpr float CursorHeight = 112.0f;
 	constexpr float CountryHeight = 190.0f;
 	constexpr float PageGap = 10.0f;
 	static CScrollRegion s_ScrollRegion;
@@ -126,11 +127,11 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	s_ScrollRegion.Begin(&MainView, &ScrollParams);
 	{
 		CUIRect ContentRect = MainView;
-		ContentRect.h = TopRowHeight + PageGap + LevelHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + CountryHeight;
+		ContentRect.h = TopRowHeight + PageGap + LevelHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + CursorHeight + PageGap + CountryHeight;
 		s_ScrollRegion.AddRect(ContentRect);
 	}
 
-	CUIRect TopRow, LevelCard, PlaytimeCard, KogCard, MarkersCard, CountryCard;
+	CUIRect TopRow, LevelCard, PlaytimeCard, KogCard, MarkersCard, CursorCard, CountryCard;
 	MainView.HSplitTop(TopRowHeight, &TopRow, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(LevelHeight, &LevelCard, &MainView);
@@ -140,6 +141,8 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	MainView.HSplitTop(KogHeight, &KogCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(MarkersHeight, &MarkersCard, &MainView);
+	MainView.HSplitTop(PageGap, nullptr, &MainView);
+	MainView.HSplitTop(CursorHeight, &CursorCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(CountryHeight, &CountryCard, nullptr);
 
@@ -755,6 +758,42 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 		Props.m_MaxWidth = Line.w;
 		Props.m_EllipsisAtEnd = true;
 		Ui()->DoLabel(&Line, Localize("Set the keys in Controls. Your team sees a marker when someone there uses Cr1stal Client too."), 9.0f, TEXTALIGN_ML, Props);
+	}
+
+	// ---- cursor: size and length ----
+	{
+		CCStyle::DrawCard(CursorCard);
+		CUIRect Content, Line, Left;
+		CursorCard.Margin(12.0f, &Content);
+		Content.HSplitTop(16.0f, &Label, &Content);
+		DrawSmallTitle(Ui(), &Label, Localize("Cursor"), 11.0f);
+		Content.HSplitTop(6.0f, nullptr, &Content);
+
+		// size of the picture and how far from the tee it can go
+		Content.HSplitTop(20.0f, &Line, &Content);
+		Line.VSplitMid(&Left, &Line, 10.0f);
+		Ui()->DoScrollbarOption(&g_Config.m_TcCursorScale, &g_Config.m_TcCursorScale, &Left, Localize("Cursor size"), 25, 400, &CUi::ms_LinearScrollbarScale, 0u, "%");
+		if(g_Config.m_ClDyncam)
+			Ui()->DoScrollbarOption(&g_Config.m_ClDyncamMaxDistance, &g_Config.m_ClDyncamMaxDistance, &Line, Localize("Cursor length"), 1, 2000);
+		else
+			Ui()->DoScrollbarOption(&g_Config.m_ClMouseMaxDistance, &g_Config.m_ClMouseMaxDistance, &Line, Localize("Cursor length"), 1, 1000);
+
+		// trail behind the cursor
+		Content.HSplitTop(6.0f, nullptr, &Content);
+		Content.HSplitTop(20.0f, &Line, &Content);
+		Line.VSplitMid(&Left, &Line, 10.0f);
+		if(DoButton_CheckBox(&g_Config.m_BcCursorTrail, Localize("Cursor trail"), g_Config.m_BcCursorTrail, &Left))
+			g_Config.m_BcCursorTrail ^= 1;
+		if(g_Config.m_BcCursorTrail)
+			Ui()->DoScrollbarOption(&g_Config.m_BcCursorTrailNumberOfFrames, &g_Config.m_BcCursorTrailNumberOfFrames, &Line, Localize("Trail length"), 1, 10);
+
+		Content.HSplitTop(4.0f, nullptr, &Content);
+		Content.HSplitTop(14.0f, &Line, &Content);
+		SLabelProperties Props;
+		Props.SetColor(CCStyle::TEXT_DIM);
+		Props.m_MaxWidth = Line.w;
+		Props.m_EllipsisAtEnd = true;
+		Ui()->DoLabel(&Line, Localize("Cursor length is how far the cursor can go from your tee."), 9.0f, TEXTALIGN_ML, Props);
 	}
 
 	// ---- country ----

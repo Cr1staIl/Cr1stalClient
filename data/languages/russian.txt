@@ -3137,3 +3137,21 @@ Legend
 [Client level]
 Crystal
 == Кристалл
+
+Cursor
+== Курсор
+
+Cursor size
+== Размер курсора
+
+Cursor length
+== Длина курсора
+
+Cursor trail
+== След курсора
+
+Trail length
+== Длина следа
+
+Cursor length is how far the cursor can go from your tee.
+== Длина курсора — как далеко курсор может уйти от вашего персонажа.

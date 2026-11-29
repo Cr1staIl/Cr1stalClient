@@ -2708,3 +2708,20 @@ Join
 
 Press '%s' to show cursor.
 == 
+Cursor
+== Курсор
+
+Cursor size
+== Розмір курсора
+
+Cursor length
+== Довжина курсора
+
+Cursor trail
+== Слід курсора
+
+Trail length
+== Довжина сліду
+
+Cursor length is how far the cursor can go from your tee.
+== Довжина курсора — як далеко курсор може відійти від вашого персонажа.
