@@ -52,6 +52,11 @@ const char *CCPresence::DatabaseUrl()
 	return DATABASE_URL;
 }
 
+void CCPresence::NameKey(char (&aOut)[17], const char *pName)
+{
+	ShortHash(aOut, pName);
+}
+
 void CCPresence::OnInit()
 {
 	m_Badge = Graphics()->LoadTexture("cclient/badge.png", IStorage::TYPE_ALL);

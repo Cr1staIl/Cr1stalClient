@@ -821,9 +821,17 @@ public:
 		PAGE_GHOST,
 		PAGE_CHANGELOG, // bestclient
 		PAGE_CC_STATS, // Cr1stal Client: statistics of all Cr1stal Client players
+		PAGE_CC_LOBBY, // Cr1stal Client: lobby, play with friends in one team
 
 		PAGE_LENGTH,
 	};
+
+	// Cr1stal Client: lobby page
+	void RenderCcLobby(CUIRect MainView);
+	bool m_CcLobbyPicking = false;
+	bool m_CcLobbyPickAsked = false;
+	char m_aCcLobbyInvite[MAX_NAME_LENGTH] = "";
+	char m_aCcLobbyServerSearch[64] = "";
 
 	// Cr1stal Client: statistics page
 	void RenderCcStats(CUIRect MainView);

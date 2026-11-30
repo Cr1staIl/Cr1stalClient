@@ -38,3 +38,8 @@ MACRO_CONFIG_INT(CcRunStatsJumps, cc_run_stats_jumps, 1, 0, 1, CFGFLAG_CLIENT | 
 MACRO_CONFIG_INT(CcRunStatsSpeed, cc_run_stats_speed, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: run statistics, show the average and the top speed")
 MACRO_CONFIG_INT(CcRunStatsDistance, cc_run_stats_distance, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: run statistics, show the way you went")
 MACRO_CONFIG_INT(CcRunStatsChat, cc_run_stats_chat, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: write the statistics of the run in the chat (only for you) when you finish")
+
+// Cr1stal Client: lobby (play with friends, one locked team)
+MACRO_CONFIG_INT(CcLobby, cc_lobby, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: let friends invite you to a lobby and show the lobby in the main menu")
+MACRO_CONFIG_STR(CcLobbyServer, cc_lobby_server, 128, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the server where your lobby plays (address)")
+MACRO_CONFIG_STR(CcLobbyServerName, cc_lobby_server_name, 48, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the name of the server where your lobby plays")

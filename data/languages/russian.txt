@@ -3225,3 +3225,105 @@ In chat
 
 The numbers start when the time starts and stay for a few seconds after the finish. Console: cc_hud_editor.
 == Цифры идут с начала времени и остаются на несколько секунд после финиша. Консоль: cc_hud_editor.
+
+No invites right now
+== Сейчас нет приглашений
+
+%s invites you to a lobby (console: cc_lobby_accept)
+== %s приглашает тебя в лобби (консоль: cc_lobby_accept)
+
+Could not join the team of the lobby
+== Не удалось зайти в команду лобби
+
+Team of the lobby is locked
+== Команда лобби заблокирована
+
+The lobby was closed
+== Лобби закрыто
+
+The lobby started a game. Leave your server to join it
+== Лобби начало игру. Выйди с сервера, чтобы присоединиться
+
+Search a server
+== Поиск сервера
+
+Lobby
+== Лобби
+
+Leader
+== Лидер
+
+Member
+== Участник
+
+Leave
+== Выйти
+
+The lobby is off
+== Лобби выключено
+
+Connecting to the lobby service...
+== Соединение со службой лобби...
+
+Joining the server together...
+== Заходим на сервер вместе...
+
+Waiting for %s to press play
+== Ждём, пока %s нажмёт «Играть»
+
+%d players will join one locked team
+== %d игроков зайдут в одну закрытую команду
+
+Invite friends with a plus, then press play
+== Пригласи друзей через плюс и жми «Играть»
+
+Server
+== Сервер
+
+Choose a server
+== Выбери сервер
+
+The leader has not chosen yet
+== Лидер ещё не выбрал
+
+Joining...
+== Заходим...
+
+Waiting for the leader
+== Ждём лидера
+
+Loading servers...
+== Загрузка серверов...
+
+Turn it on to invite friends and start a game together. Your nickname is then shared with other Cr1stal Client players.
+== Включи, чтобы приглашать друзей и начинать игру вместе. Тогда твой ник будут видеть другие игроки Cr1stal Client.
+
+Turn on
+== Включить
+
+Invites
+== Приглашения
+
+invites you
+== приглашает тебя
+
+Invite a player
+== Пригласить игрока
+
+Online
+== Онлайн
+
+In lobby
+== В лобби
+
+Invited
+== Приглашён
+
+Nobody with this name is online. You can still send the invite.
+== Игрока с таким ником не видно онлайн. Приглашение всё равно можно отправить.
+
+Nobody else is online right now
+== Больше никого нет онлайн
+
+Connecting...
+== Соединение...

@@ -33,6 +33,8 @@ public:
 	void OnStateChange(int NewState, int OldState) override;
 	void OnShutdown() override;
 	static const char *DatabaseUrl();
+	// the 16 hex chars that stand for a nickname in the database (the same for every note about that player)
+	static void NameKey(char (&aOut)[17], const char *pName);
 
 	// hash of the server you are on, empty when you are on none
 	const char *ServerHash() const { return m_aServer; }

@@ -3044,6 +3044,8 @@ if(CLIENT)
     components/cclient_kogparse.h
     components/cclient_kogstats.cpp
     components/cclient_kogstats.h
+    components/cclient_lobby.cpp
+    components/cclient_lobby.h
     components/cclient_playtime.cpp
     components/cclient_playtime.h
     components/cclient_presence.cpp
@@ -3053,6 +3055,7 @@ if(CLIENT)
     components/cclient_neon.h
     components/cclient_style.cpp
     components/cclient_style.h
+    components/menus_cc_lobby.cpp
     components/menus_cc_stats.cpp
     components/bestclient/clientindicator/presence_cache.cpp
     components/bestclient/clientindicator/presence_cache.h

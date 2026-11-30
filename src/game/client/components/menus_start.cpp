@@ -96,6 +96,11 @@ void CMenusStart::RenderStartMenuClassic(CUIRect MainView)
 	ExtMenu.HSplitBottom(ExtMenuBottomOffset, &ExtMenu, nullptr);
 
 	ExtMenu.HSplitBottom(20.0f, &ExtMenu, &Button);
+	static CButtonContainer s_LobbyButton;
+	if(GameClient()->m_Menus.DoButton_Menu(&s_LobbyButton, Localize("Lobby"), 0, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f))) // Cr1stal Client
+		NewPage = CMenus::PAGE_CC_LOBBY;
+	ExtMenu.HSplitBottom(5.0f, &ExtMenu, nullptr);
+	ExtMenu.HSplitBottom(20.0f, &ExtMenu, &Button);
 	static CButtonContainer s_StatsButton;
 	if(GameClient()->m_Menus.DoButton_Menu(&s_StatsButton, Localize("Statistics"), 0, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f))) // Cr1stal Client
 		NewPage = CMenus::PAGE_CC_STATS;
@@ -423,6 +428,7 @@ void CMenusStart::RenderStartMenuNeon(CUIRect MainView)
 	const bool LocalServerRunning = GameClient()->m_LocalServer.IsServerRunning();
 	const SEntry aEntries[] = {
 		{Localize("Play", "Start menu"), FontIcon::PLAY, KEY_P, true, false},
+		{Localize("Lobby"), FontIcon::ICON_USERS, KEY_L, false, GameClient()->m_CLobby.InLobby()},
 		{Localize("Demos"), FontIcon::CLAPPERBOARD, KEY_D, false, false},
 		{Localize("Editor"), FontIcon::PEN_TO_SQUARE, KEY_E, false, GameClient()->Editor()->HasUnsavedData()},
 		{Localize("Statistics"), FontIcon::FLAG_CHECKERED, KEY_UNKNOWN, false, false},
@@ -528,16 +534,19 @@ void CMenusStart::RenderStartMenuNeon(CUIRect MainView)
 			NewPage = g_Config.m_UiPage >= CMenus::PAGE_INTERNET && g_Config.m_UiPage <= CMenus::PAGE_FAVORITE_COMMUNITY_5 ? g_Config.m_UiPage : CMenus::PAGE_INTERNET;
 			break;
 		case 1:
-			NewPage = CMenus::PAGE_DEMOS;
+			NewPage = CMenus::PAGE_CC_LOBBY;
 			break;
 		case 2:
+			NewPage = CMenus::PAGE_DEMOS;
+			break;
+		case 3:
 			g_Config.m_ClEditor = 1;
 			Input()->MouseModeRelative();
 			break;
-		case 3:
+		case 4:
 			NewPage = CMenus::PAGE_CC_STATS;
 			break;
-		case 4:
+		case 5:
 			if(LocalServerRunning)
 				GameClient()->m_LocalServer.KillServer();
 			else

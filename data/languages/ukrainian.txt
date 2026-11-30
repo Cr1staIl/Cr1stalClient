@@ -2795,3 +2795,108 @@ In chat
 
 The numbers start when the time starts and stay for a few seconds after the finish. Console: cc_hud_editor.
 == Цифри ідуть від старту часу й лишаються кілька секунд після фінішу. Консоль: cc_hud_editor.
+
+No invites right now
+== Зараз немає запрошень
+
+%s invites you to a lobby (console: cc_lobby_accept)
+== %s запрошує тебе в лобі (консоль: cc_lobby_accept)
+
+Could not join the team of the lobby
+== Не вдалося зайти в команду лобі
+
+Team of the lobby is locked
+== Команду лобі заблоковано
+
+The lobby was closed
+== Лобі закрито
+
+The lobby started a game. Leave your server to join it
+== Лобі почало гру. Вийди з сервера, щоб приєднатися
+
+Search a server
+== Пошук серверу
+
+Lobby
+== Лобі
+
+Leader
+== Лідер
+
+Member
+== Учасник
+
+Leave
+== Вийти
+
+Invite
+== Запросити
+
+The lobby is off
+== Лобі вимкнено
+
+Connecting to the lobby service...
+== З'єднання зі службою лобі...
+
+Joining the server together...
+== Заходимо на сервер разом...
+
+Waiting for %s to press play
+== Чекаємо, поки %s натисне «Грати»
+
+%d players will join one locked team
+== %d гравців зайдуть в одну закриту команду
+
+Invite friends with a plus, then press play
+== Запроси друзів через плюс і тисни «Грати»
+
+Server
+== Сервер
+
+Choose a server
+== Обери сервер
+
+The leader has not chosen yet
+== Лідер ще не обрав
+
+Joining...
+== Заходимо...
+
+Waiting for the leader
+== Чекаємо лідера
+
+Loading servers...
+== Завантаження серверів...
+
+Turn it on to invite friends and start a game together. Your nickname is then shared with other Cr1stal Client players.
+== Увімкни, щоб запрошувати друзів і починати гру разом. Тоді твій нікнейм бачитимуть інші гравці Cr1stal Client.
+
+Turn on
+== Увімкнути
+
+Invites
+== Запрошення
+
+invites you
+== запрошує тебе
+
+Invite a player
+== Запросити гравця
+
+Online
+== Онлайн
+
+In lobby
+== У лобі
+
+Invited
+== Запрошено
+
+Nobody with this name is online. You can still send the invite.
+== Гравця з таким ім'ям не видно онлайн. Запрошення все одно можна надіслати.
+
+Nobody else is online right now
+== Більше нікого немає онлайн
+
+Connecting...
+== З'єднання...

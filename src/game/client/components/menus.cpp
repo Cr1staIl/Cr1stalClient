@@ -1343,6 +1343,10 @@ void CMenus::Render()
 			{
 				RenderCcStats(MainView);
 			}
+			else if(m_MenuPage == PAGE_CC_LOBBY)
+			{
+				RenderCcLobby(MainView);
+			}
 			else
 			{
 				dbg_assert_failed("Invalid m_MenuPage: %d", m_MenuPage);

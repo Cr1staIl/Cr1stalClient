@@ -33,6 +33,7 @@
 #include "components/cclient_runstats.h" // Cr1stal Client
 #include "components/cclient_daily.h" // Cr1stal Client
 #include "components/cclient_kogstats.h" // Cr1stal Client
+#include "components/cclient_lobby.h" // Cr1stal Client
 #include "components/cclient_markers.h" // Cr1stal Client
 #include "components/cclient_playtime.h" // Cr1stal Client
 #include "components/cclient_presence.h" // Cr1stal Client
@@ -250,6 +251,7 @@ public:
 	CShowPoints m_ShowPoints; // bestclient
 	CClientIndicator m_ClientIndicator; // bestclient
 	CCPresence m_CPresence; // Cr1stal Client
+	CCLobby m_CLobby; // Cr1stal Client
 	CCPlaytime m_CPlaytime; // Cr1stal Client
 	CCKogStats m_CKogStats; // Cr1stal Client
 	CCDaily m_CDaily; // Cr1stal Client
