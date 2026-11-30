@@ -43,6 +43,7 @@ public:
 private:
 	EState m_State = EState::NONE;
 	int m_LatestBuild = 0;
+	int64_t m_LastCheck = 0; // when the version was asked for the last time
 	std::shared_ptr<IHttpRequest> m_pVersionRequest;
 	std::shared_ptr<IHttpRequest> m_pSetupRequest;
 	void Finish();

@@ -52,6 +52,7 @@ void CCUpdate::Check()
 		return;
 	char aUrl[256];
 	str_format(aUrl, sizeof(aUrl), "%sversion.json", UPDATE_BASE_URL);
+	m_LastCheck = time_get();
 	m_pVersionRequest = HttpGet(aUrl);
 	m_pVersionRequest->Timeout(CTimeout{10000, 0, 500, 10});
 	m_pVersionRequest->MaxResponseSize(16 * 1024);
@@ -83,6 +84,10 @@ float CCUpdate::Progress() const
 
 void CCUpdate::OnUpdate()
 {
+	// a game that runs for a long time asks again now and then, so a new version shows up without a restart
+	if(g_Config.m_CcUpdateCheck && CanSelfUpdate() && (m_State == EState::UP_TO_DATE || m_State == EState::NONE) && time_get() - m_LastCheck > 10 * 60 * time_freq())
+		Check();
+
 	if(m_State == EState::CHECKING && m_pVersionRequest && m_pVersionRequest->Done())
 	{
 		m_State = EState::FAILED;
