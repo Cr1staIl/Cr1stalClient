@@ -26,7 +26,12 @@ public:
 		CAT_HAT,
 		CAT_FACE,
 		CAT_ACC,
-		NUM_CATS,
+		CAT_FRAME, // the frame around your picture on the profile
+		CAT_BANNER, // the banner of your profile
+		NUM_CATS, // the things you can wear
+		// the things that only open the choice of a clan (the leader of the clan wears them in the clan, nobody wears them as a person)
+		CAT_CLAN_AVATAR = NUM_CATS,
+		CAT_CLAN_BANNER,
 	};
 	enum
 	{
@@ -47,8 +52,8 @@ public:
 		int m_ClanTrophies = 0; // tournament trophies of your clan that give it
 	};
 
-	static constexpr int NUM_TIERS = 40;
-	static constexpr int SP_PER_TIER = 250;
+	static constexpr int NUM_TIERS = 50;
+	static constexpr int SP_PER_TIER = 200;
 	static constexpr int NUM_QUESTS = 5;
 	static constexpr int NUM_WEEKLY = 3;
 
@@ -89,11 +94,14 @@ public:
 	static ColorRGBA RarityColor(int Rarity);
 	static const char *RarityName(int Rarity);
 	static const char *DefaultItem(int Cat);
+	// a preset picture of a clan (avatars 6..11, banners 3..5 are rewards of the pass, the others are free)
+	bool ClanAvatarOwned(int Preset) const;
+	bool ClanBannerOwned(int Preset) const;
 	// the items a tier gives (at most Max), returns how many
 	static int ItemsOfTier(int Tier, const SItem **ppOut, int Max);
 
 	bool Owned(const SItem &Item) const;
-	const char *Equipped(int Cat) const { return m_aaEquipped[Cat]; }
+	const char *Equipped(int Cat) const { return Cat >= 0 && Cat < NUM_CATS ? m_aaEquipped[Cat] : ""; }
 	void Equip(int Cat, const char *pId);
 	// takes off what is worn but not owned any more (clan items when you leave the clan)
 	void DropUnowned();

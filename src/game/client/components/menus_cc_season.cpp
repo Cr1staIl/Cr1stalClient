@@ -224,12 +224,17 @@ void CMenus::RenderCcBattlePass(CUIRect View)
 		const CCSeason::SItem *apShown[2];
 		const int NumShown = CCSeason::ItemsOfTier(ShownTier, apShown, 2);
 		int Best = 0;
-		bool AllOwned = NumShown > 0, AllWorn = NumShown > 0;
+		bool AllOwned = NumShown > 0, AllWorn = NumShown > 0, AnyWearable = false;
 		for(int i = 0; i < NumShown; i++)
 		{
 			Best = std::max(Best, apShown[i]->m_Rarity);
 			AllOwned = AllOwned && Season.Owned(*apShown[i]);
-			AllWorn = AllWorn && str_comp(Season.Equipped(apShown[i]->m_Cat), apShown[i]->m_pId) == 0;
+			// the pictures of a clan are chosen in the clan, they are not worn
+			if(apShown[i]->m_Cat < CCSeason::NUM_CATS)
+			{
+				AnyWearable = true;
+				AllWorn = AllWorn && str_comp(Season.Equipped(apShown[i]->m_Cat), apShown[i]->m_pId) == 0;
+			}
 		}
 		const ColorRGBA Rare = CCSeason::RarityColor(Best);
 		CCNeon::DrawGlass(Info, CCNeon::Scaled(8.0f, Info), Rare, 0.8f + 0.25f * std::sin(Time * 2.0f), 0.76f);
@@ -271,7 +276,9 @@ void CMenus::RenderCcBattlePass(CUIRect View)
 				str_copy(aSub, Localize(CCSeason::RarityName(Best)));
 			H.Label(Line, aSub, 6.5f, TEXTALIGN_MC, Rare);
 			Bottom.HSplitTop(2.0f, nullptr, &Bottom);
-			if(AllOwned)
+			if(AllOwned && !AnyWearable)
+				H.Label(Bottom, Localize("Choose it in your clan"), 7.0f, TEXTALIGN_MC, CCNeon::TEXT_DIM);
+			else if(AllOwned)
 			{
 				// wear the reward right here
 				CUIRect Button;

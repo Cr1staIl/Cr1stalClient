@@ -145,6 +145,44 @@ static const SItem s_aItems[] = {
 	{"a_orbit", CCSeason::CAT_ACC, Localizable("Crystal orbit"), CCSeason::RARITY_EPIC, 26, 0},
 	{"a_sprite", CCSeason::CAT_ACC, Localizable("Snow sprite"), CCSeason::RARITY_EPIC, 30, 0},
 	{"a_aura", CCSeason::CAT_ACC, Localizable("Neon aura"), CCSeason::RARITY_LEGENDARY, 37, 0},
+	// frames around the picture of the profile: they move
+	{"fr_none", CCSeason::CAT_FRAME, Localizable("No frame"), CCSeason::RARITY_COMMON, 0, 0},
+	{"fr_ring", CCSeason::CAT_FRAME, Localizable("Simple ring"), CCSeason::RARITY_COMMON, 0, 0},
+	{"fr_neon", CCSeason::CAT_FRAME, Localizable("Neon pulse"), CCSeason::RARITY_COMMON, 0, 3},
+	{"fr_spark", CCSeason::CAT_FRAME, Localizable("Spark orbit"), CCSeason::RARITY_RARE, 0, 7},
+	{"fr_ember", CCSeason::CAT_FRAME, Localizable("Ember ring"), CCSeason::RARITY_RARE, 0, 12},
+	{"fr_snowfall", CCSeason::CAT_FRAME, Localizable("Snowfall"), CCSeason::RARITY_RARE, 7, 0},
+	{"fr_candy", CCSeason::CAT_FRAME, Localizable("Candy ring"), CCSeason::RARITY_RARE, 41, 0},
+	{"fr_aurora", CCSeason::CAT_FRAME, Localizable("Aurora ring"), CCSeason::RARITY_EPIC, 42, 0},
+	{"fr_laurel", CCSeason::CAT_FRAME, Localizable("Golden laurel"), CCSeason::RARITY_EPIC, 43, 0},
+	{"fr_frostfire", CCSeason::CAT_FRAME, Localizable("Frostfire"), CCSeason::RARITY_EPIC, 44, 0},
+	{"fr_prism", CCSeason::CAT_FRAME, Localizable("Prism"), CCSeason::RARITY_EPIC, 45, 0},
+	{"fr_nova", CCSeason::CAT_FRAME, Localizable("Supernova"), CCSeason::RARITY_LEGENDARY, 46, 0},
+	{"fr_halo", CCSeason::CAT_FRAME, Localizable("Crystal halo"), CCSeason::RARITY_LEGENDARY, 47, 0},
+	{"fr_royal", CCSeason::CAT_FRAME, Localizable("Royal crown"), CCSeason::RARITY_LEGENDARY, 49, 0},
+	{"fr_champion", CCSeason::CAT_FRAME, Localizable("Champion's ring"), CCSeason::RARITY_LEGENDARY, 50, 0},
+	// banners of the profile: they move too
+	{"bn_dusk", CCSeason::CAT_BANNER, Localizable("Dusk"), CCSeason::RARITY_COMMON, 0, 0},
+	{"bn_mint", CCSeason::CAT_BANNER, Localizable("Mint waves"), CCSeason::RARITY_COMMON, 0, 3},
+	{"bn_ember", CCSeason::CAT_BANNER, Localizable("Ember glow"), CCSeason::RARITY_COMMON, 0, 6},
+	{"bn_ocean", CCSeason::CAT_BANNER, Localizable("Deep ocean"), CCSeason::RARITY_RARE, 0, 10},
+	{"bn_snowy", CCSeason::CAT_BANNER, Localizable("Snowy peaks"), CCSeason::RARITY_RARE, 9, 0},
+	{"bn_aurora", CCSeason::CAT_BANNER, Localizable("Northern lights"), CCSeason::RARITY_EPIC, 42, 0},
+	{"bn_cyber", CCSeason::CAT_BANNER, Localizable("Cyber grid"), CCSeason::RARITY_EPIC, 43, 0},
+	{"bn_fireworks", CCSeason::CAT_BANNER, Localizable("Fireworks night"), CCSeason::RARITY_LEGENDARY, 45, 0},
+	{"bn_galaxy", CCSeason::CAT_BANNER, Localizable("Crystal galaxy"), CCSeason::RARITY_LEGENDARY, 46, 0},
+	{"bn_crystal", CCSeason::CAT_BANNER, Localizable("Ice cave"), CCSeason::RARITY_EPIC, 48, 0},
+	{"bn_champion", CCSeason::CAT_BANNER, Localizable("Champion's sunburst"), CCSeason::RARITY_LEGENDARY, 50, 0},
+	// the pictures of a clan that the pass opens: the leader chooses them for the clan
+	{"ca_6", CCSeason::CAT_CLAN_AVATAR, Localizable("Clan emblem: shield"), CCSeason::RARITY_RARE, 32, 0},
+	{"ca_7", CCSeason::CAT_CLAN_AVATAR, Localizable("Clan emblem: heart"), CCSeason::RARITY_RARE, 34, 0},
+	{"ca_8", CCSeason::CAT_CLAN_AVATAR, Localizable("Clan emblem: hook"), CCSeason::RARITY_EPIC, 36, 0},
+	{"ca_9", CCSeason::CAT_CLAN_AVATAR, Localizable("Clan emblem: skull"), CCSeason::RARITY_EPIC, 37, 0},
+	{"ca_10", CCSeason::CAT_CLAN_AVATAR, Localizable("Clan emblem: cross"), CCSeason::RARITY_EPIC, 38, 0},
+	{"ca_11", CCSeason::CAT_CLAN_AVATAR, Localizable("Clan emblem: moon"), CCSeason::RARITY_LEGENDARY, 39, 0},
+	{"cb_3", CCSeason::CAT_CLAN_BANNER, Localizable("Clan banner: amber waves"), CCSeason::RARITY_RARE, 41, 0},
+	{"cb_4", CCSeason::CAT_CLAN_BANNER, Localizable("Clan banner: mint hexagons"), CCSeason::RARITY_EPIC, 44, 0},
+	{"cb_5", CCSeason::CAT_CLAN_BANNER, Localizable("Clan banner: pink beams"), CCSeason::RARITY_LEGENDARY, 47, 0},
 	// the wardrobe of the clans: they open with the level of your clan or with its tournament trophies
 	{"p_clan_bronze", CCSeason::CAT_PAD, Localizable("Clan hall: bronze"), CCSeason::RARITY_COMMON, 0, 0, 2},
 	{"p_clan_silver", CCSeason::CAT_PAD, Localizable("Clan hall: silver"), CCSeason::RARITY_RARE, 0, 0, 6},
@@ -187,6 +225,10 @@ const char *CCSeason::CategoryName(int Cat)
 	case CAT_HAT: return Localizable("Hats", "Locker");
 	case CAT_FACE: return Localizable("Faces", "Locker");
 	case CAT_ACC: return Localizable("Accessories", "Locker");
+	case CAT_FRAME: return Localizable("Frames", "Locker");
+	case CAT_BANNER: return Localizable("Banners", "Locker");
+	case CAT_CLAN_AVATAR: return Localizable("Clan avatars", "Locker");
+	case CAT_CLAN_BANNER: return Localizable("Clan banners", "Locker");
 	}
 	return "";
 }
@@ -223,8 +265,26 @@ const char *CCSeason::DefaultItem(int Cat)
 	case CAT_HAT: return "h_none";
 	case CAT_FACE: return "f_none";
 	case CAT_ACC: return "a_none";
+	case CAT_FRAME: return "fr_none";
+	case CAT_BANNER: return "bn_dusk";
 	}
 	return "t_none";
+}
+
+bool CCSeason::ClanAvatarOwned(int Preset) const
+{
+	char aId[16];
+	str_format(aId, sizeof(aId), "ca_%d", Preset);
+	const SItem *pItem = Find(aId);
+	return !pItem || Owned(*pItem); // a preset without an item is free
+}
+
+bool CCSeason::ClanBannerOwned(int Preset) const
+{
+	char aId[16];
+	str_format(aId, sizeof(aId), "cb_%d", Preset);
+	const SItem *pItem = Find(aId);
+	return !pItem || Owned(*pItem);
 }
 
 int CCSeason::ItemsOfTier(int Tier, const SItem **ppOut, int Max)

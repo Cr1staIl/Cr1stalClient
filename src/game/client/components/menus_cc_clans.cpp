@@ -151,6 +151,18 @@ bool ToggleRow(const SCtx &C, CButtonContainer *pId, const CUIRect &Row, const c
 
 // ---- pictures ----
 
+// a picture that is not yours yet: dark, with a lock
+void DrawLockedCell(const SCtx &C, const CUIRect &Cell, float Rounding)
+{
+	Cell.Draw(ColorRGBA(0.03f, 0.02f, 0.05f, 0.62f), IGraphics::CORNER_ALL, Rounding);
+	CUIRect Lock;
+	Lock.w = std::min(11.0f, Cell.h * 0.6f);
+	Lock.h = Lock.w;
+	Lock.x = Cell.x + (Cell.w - Lock.w) / 2.0f;
+	Lock.y = Cell.y + (Cell.h - Lock.h) / 2.0f;
+	C.H.Icon(Lock, FontIcon::LOCK, 7.0f, CCNeon::TEXT_SUB);
+}
+
 void DrawTextured(IGraphics *pGfx, IGraphics::CTextureHandle Texture, const CUIRect &Rect)
 {
 	pGfx->TextureSet(Texture);
@@ -420,12 +432,26 @@ void LookEditor(const SCtx &C, const CUIRect &View, SClan &Edit, bool &Dirty, bo
 						CCNeon::Glow(Button, 6.0f, CCNeon::NEON, Selected ? 0.9f : 0.4f * Hover, IGraphics::CORNER_ALL, 1.25f, 3);
 					if(Texture.IsValid() && !Texture.IsNullTexture())
 						DrawTextured(C.m_pGfx, Texture, Button);
+					// the last six pictures are rewards of the battle pass
+					const bool Locked = !C.m_pGame->m_CSeason.ClanAvatarOwned(Index);
+					if(Locked)
+						DrawLockedCell(C, Button, 6.0f);
 					if(Selected)
 						CCNeon::DrawTube(Button, 6.0f, CCNeon::ACCENT_HI, 1.0f);
-					if(C.m_pUi->DoButtonLogic(&s_aPreset[Index], 0, &Button, BUTTONFLAG_LEFT))
+					if(C.m_pUi->DoButtonLogic(&s_aPreset[Index], 0, &Button, BUTTONFLAG_LEFT) && !Locked)
 					{
 						Edit.m_AvatarPreset = Index;
 						Dirty = true;
+					}
+					if(Locked)
+					{
+						char aId[16], aUnlock[96];
+						str_format(aId, sizeof(aId), "ca_%d", Index);
+						if(const CCSeason::SItem *pItem = CCSeason::Find(aId))
+						{
+							C.m_pGame->m_CSeason.UnlockText(*pItem, aUnlock, sizeof(aUnlock));
+							C.m_pGame->m_Tooltips.DoToolTip(&s_aPreset[Index], &Button, aUnlock);
+						}
 					}
 				}
 			}
@@ -489,12 +515,26 @@ void LookEditor(const SCtx &C, const CUIRect &View, SClan &Edit, bool &Dirty, bo
 						CCNeon::Glow(Button, 5.0f, CCNeon::NEON, Selected ? 0.9f : 0.4f * Hover, IGraphics::CORNER_ALL, 1.25f, 3);
 					if(Texture.IsValid() && !Texture.IsNullTexture())
 						DrawTextured(C.m_pGfx, Texture, Button);
+					// the last three banners are rewards of the battle pass
+					const bool Locked = !C.m_pGame->m_CSeason.ClanBannerOwned(Index);
+					if(Locked)
+						DrawLockedCell(C, Button, 5.0f);
 					if(Selected)
 						CCNeon::DrawTube(Button, 5.0f, CCNeon::ACCENT_HI, 1.0f);
-					if(C.m_pUi->DoButtonLogic(&s_aPreset[Index], 0, &Button, BUTTONFLAG_LEFT))
+					if(C.m_pUi->DoButtonLogic(&s_aPreset[Index], 0, &Button, BUTTONFLAG_LEFT) && !Locked)
 					{
 						Edit.m_BannerPreset = Index;
 						Dirty = true;
+					}
+					if(Locked)
+					{
+						char aId[16], aUnlock[96];
+						str_format(aId, sizeof(aId), "cb_%d", Index);
+						if(const CCSeason::SItem *pItem = CCSeason::Find(aId))
+						{
+							C.m_pGame->m_CSeason.UnlockText(*pItem, aUnlock, sizeof(aUnlock));
+							C.m_pGame->m_Tooltips.DoToolTip(&s_aPreset[Index], &Button, aUnlock);
+						}
 					}
 				}
 			}

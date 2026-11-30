@@ -4368,3 +4368,136 @@ invited by %s
 %d XP to go
 == Ещё %d XP
 
+No frame
+== Без рамки
+
+Simple ring
+== Простое кольцо
+
+Neon pulse
+== Неоновый пульс
+
+Spark orbit
+== Орбита искр
+
+Ember ring
+== Кольцо углей
+
+Snowfall
+== Снегопад
+
+Candy ring
+== Леденцовое кольцо
+
+Aurora ring
+== Кольцо авроры
+
+Golden laurel
+== Золотой лавр
+
+Frostfire
+== Ледяное пламя
+
+Prism
+== Призма
+
+Supernova
+== Сверхновая
+
+Crystal halo
+== Кристальный нимб
+
+Royal crown
+== Королевская корона
+
+Champion's ring
+== Кольцо чемпиона
+
+Dusk
+== Сумерки
+
+Mint waves
+== Мятные волны
+
+Ember glow
+== Свет углей
+
+Deep ocean
+== Глубокий океан
+
+Snowy peaks
+== Снежные вершины
+
+Northern lights
+== Северное сияние
+
+Cyber grid
+== Кибер-сетка
+
+Fireworks night
+== Ночь салютов
+
+Crystal galaxy
+== Кристальная галактика
+
+Ice cave
+== Ледяная пещера
+
+Champion's sunburst
+== Лучи чемпиона
+
+Clan emblem: shield
+== Эмблема клана: щит
+
+Clan emblem: heart
+== Эмблема клана: сердце
+
+Clan emblem: hook
+== Эмблема клана: крюк
+
+Clan emblem: skull
+== Эмблема клана: череп
+
+Clan emblem: cross
+== Эмблема клана: крест
+
+Clan emblem: moon
+== Эмблема клана: луна
+
+Clan banner: amber waves
+== Баннер клана: янтарные волны
+
+Clan banner: mint hexagons
+== Баннер клана: мятные шестиугольники
+
+Clan banner: pink beams
+== Баннер клана: розовые лучи
+
+[Locker]
+Frames
+== Рамки
+
+[Locker]
+Banners
+== Баннеры
+
+[Locker]
+Clan avatars
+== Аватарки клана
+
+[Locker]
+Clan banners
+== Баннеры клана
+
+Choose it in your clan
+== Выбирается в вашем клане
+
+Click one to wear it. The locked ones open with your level and with the battle pass.
+== Нажмите, чтобы надеть. Закрытые открываются с уровнем и боевым пропуском.
+
+KoG statistics
+== Статистика KoG
+
+Profile look
+== Вид профиля
+

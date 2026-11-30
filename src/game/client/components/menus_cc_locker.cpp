@@ -1,7 +1,9 @@
 /* Cr1stal Client: the locker, where the look of your tee in the lobby is chosen. Based on DDNet, see licence.txt. */
+#include "cclient_clan.h"
 #include "cclient_cosmetics.h"
 #include "cclient_dress.h"
 #include "cclient_neon.h"
+#include "cclient_profile_art.h"
 #include "cclient_season.h"
 #include "cclient_style.h"
 #include "menus.h"
@@ -282,6 +284,72 @@ void CcDrawItemIcon(IGraphics *pGraphics, CGameClient *pGameClient, const CCHubU
 			CCCosmetics::DrawDiamond(pGraphics, C, S * 0.05f, S * 0.7f, pi / 4.0f, CCNeon::TEXT_DIM.WithAlpha(Fade));
 		break;
 	}
+	case CCSeason::CAT_FRAME:
+	{
+		// a round picture with the frame around it
+		const bool None = str_comp(pId, "fr_none") == 0;
+		const float Reach = CCProfileArt::FrameReach(pId);
+		const float R = S * 0.48f / Reach;
+		CCCosmetics::DrawEllipse(pGraphics, C, vec2(R, R), 0.0f, ColorRGBA(0.17f, 0.12f, 0.27f, Fade));
+		CCCosmetics::DrawEllipse(pGraphics, C + vec2(0.0f, R * 0.42f), vec2(R * 0.62f, R * 0.5f), 0.0f, ColorRGBA(0.3f, 0.23f, 0.43f, Fade));
+		CCCosmetics::DrawEllipse(pGraphics, C + vec2(0.0f, -R * 0.2f), vec2(R * 0.3f, R * 0.3f), 0.0f, ColorRGBA(0.42f, 0.34f, 0.58f, Fade));
+		if(None)
+		{
+			CCCosmetics::DrawEllipseRing(pGraphics, C, vec2(R, R), 1.0f, CCNeon::TEXT_DIM.WithAlpha(Fade));
+			CCCosmetics::DrawDiamond(pGraphics, C, S * 0.05f, S * 0.58f, pi / 4.0f, CCNeon::TEXT_DIM.WithAlpha(Fade));
+		}
+		else
+			CCProfileArt::DrawFrame(pGraphics, C, R, pId, Time, Fade);
+		break;
+	}
+	case CCSeason::CAT_BANNER:
+	{
+		CUIRect Banner;
+		Banner.w = std::max(8.0f, Area.w - 2.0f);
+		Banner.h = std::min(Area.h - 2.0f, Banner.w * 0.62f);
+		Banner.x = C.x - Banner.w / 2.0f;
+		Banner.y = C.y - Banner.h / 2.0f;
+		CCProfileArt::DrawBanner(pGraphics, H.m_pUi, Banner, pId, Time, CCNeon::Scaled(4.0f, Banner), Fade);
+		break;
+	}
+	case CCSeason::CAT_CLAN_AVATAR:
+	case CCSeason::CAT_CLAN_BANNER:
+	{
+		// the preset picture of a clan: ca_<number> and cb_<number>
+		CCClan::SClan Tmp;
+		const int Preset = str_toint(pId + 3);
+		const bool Avatar = Item.m_Cat == CCSeason::CAT_CLAN_AVATAR;
+		IGraphics::CTextureHandle Texture;
+		if(Avatar)
+		{
+			Tmp.m_AvatarMode = CCClan::AVATAR_PRESET;
+			Tmp.m_AvatarPreset = Preset;
+			Texture = pGameClient->m_CClan.AvatarTexture(Tmp);
+		}
+		else
+		{
+			Tmp.m_BannerMode = CCClan::BANNER_PRESET;
+			Tmp.m_BannerPreset = Preset;
+			Texture = pGameClient->m_CClan.BannerTexture(Tmp);
+		}
+		if(Texture.IsValid() && !Texture.IsNullTexture())
+		{
+			float W = S * 0.8f, Hh = S * 0.8f;
+			if(!Avatar)
+			{
+				W = std::max(8.0f, Area.w - 2.0f);
+				Hh = W * 0.25f;
+			}
+			CCCosmetics::DrawGlowDot(pGraphics, C, std::max(W, Hh) * 1.3f, Rare.WithAlpha(0.25f * Fade));
+			pGraphics->TextureSet(Texture);
+			pGraphics->QuadsBegin();
+			pGraphics->SetColor(1.0f, 1.0f, 1.0f, Fade);
+			const IGraphics::CQuadItem Quad(C.x - W / 2.0f, C.y - Hh / 2.0f, W, Hh);
+			pGraphics->QuadsDrawTL(&Quad, 1);
+			pGraphics->QuadsEnd();
+		}
+		break;
+	}
 	default:
 	{
 		if(str_comp(pId, "t_none") == 0)
@@ -332,47 +400,82 @@ void CMenus::RenderCcLocker(CUIRect View)
 		CUIRect Stage, Info;
 		Body.HSplitBottom(58.0f, &Stage, &Info);
 
-		CCCosmetics::SStand Stand;
-		// a tall hat must still fit into the picture
-		const float HatH = CCCosmetics::HatHeight(Shown(CCSeason::CAT_HAT));
-		const float Rx = std::clamp(std::min({Stage.w * 0.30f, Stage.h * 0.34f, (Stage.h * 0.64f - 3.0f) / (1.35f * (0.93f + HatH))}), 18.0f, 52.0f);
-		Stand.m_Radius = Rx;
-		Stand.m_Center = vec2(Stage.x + Stage.w / 2.0f, Stage.y + Stage.h * 0.64f);
-		Stand.m_pSkin = g_Config.m_ClPlayerSkin;
-		Stand.m_Custom = g_Config.m_ClPlayerUseCustomColor != 0;
-		Stand.m_Body = g_Config.m_ClPlayerColorBody;
-		Stand.m_Feet = g_Config.m_ClPlayerColorFeet;
-		Stand.m_pName = g_Config.m_PlayerName[0] ? g_Config.m_PlayerName : "Name";
-		Stand.m_pPad = Shown(CCSeason::CAT_PAD);
-		Stand.m_pPlate = Shown(CCSeason::CAT_PLATE);
-		Stand.m_pTitle = Shown(CCSeason::CAT_TITLE);
-		Stand.m_pEmote = Shown(CCSeason::CAT_EMOTE);
-		Stand.m_pHat = Shown(CCSeason::CAT_HAT);
-		Stand.m_pFace = Shown(CCSeason::CAT_FACE);
-		Stand.m_pAcc = Shown(CCSeason::CAT_ACC);
-		Stand.m_Self = true;
-		Stand.m_Look = Ui()->MousePos();
-
-		// the emote plays again and again, a click on the tee plays it now
-		const float Length = CCCosmetics::EmoteLength(Stand.m_pEmote);
-		float T = Time - s_EmoteStart;
-		if(T < 0.0f || T > Length + 2.2f)
+		const bool ProfileView = s_Cat == CCSeason::CAT_FRAME || s_Cat == CCSeason::CAT_BANNER;
+		if(ProfileView)
 		{
-			s_EmoteStart = Time;
-			T = 0.0f;
+			// the profile as it will look: the banner, the picture in its frame and the name
+			CUIRect Card = Stage;
+			Card.Margin(2.0f, &Card);
+			CUIRect BannerRect;
+			Card.HSplitTop(Card.h * 0.5f, &BannerRect, nullptr);
+			CCProfileArt::DrawBanner(Graphics(), Ui(), BannerRect, Shown(CCSeason::CAT_BANNER), Time, 6.0f);
+			CCNeon::DrawTube(BannerRect, 6.0f, CCNeon::PRIMARY_EDGE.WithAlpha(0.4f), 0.6f);
+			const char *pFrame = Shown(CCSeason::CAT_FRAME);
+			const float Reach = CCProfileArt::FrameReach(pFrame);
+			const float R = std::clamp(std::min(Card.w * 0.5f, Card.h * 0.5f) * 0.44f / std::max(1.0f, Reach * 0.78f), 12.0f, 40.0f);
+			const vec2 Mid(Card.x + Card.w / 2.0f, BannerRect.y + BannerRect.h + R * 0.35f);
+			Ui()->ClipEnable(&Stage);
+			CCCosmetics::DrawEllipse(Graphics(), Mid, vec2(R + 2.0f, R + 2.0f), 0.0f, CCNeon::Rgb(0x0C0911));
+			CCCosmetics::DrawEllipse(Graphics(), Mid, vec2(R, R), 0.0f, ColorRGBA(0.2f, 0.14f, 0.3f, 1.0f));
+			if(g_Config.m_CcPreviewTees)
+			{
+				Ui()->ClipEnable(&Stage);
+				CcDrawPreviewTee(Graphics(), GameClient(), vec2(Mid.x, Mid.y - R * 0.05f), R * 1.25f, "e_none", -1.0f, CCCosmetics::SDress(), Time, 1.0f, vec2(1.0f, 0.12f));
+				Ui()->ClipDisable();
+			}
+			CCProfileArt::DrawFrame(Graphics(), Mid, R, pFrame, Time);
+			Ui()->ClipDisable();
+			CUIRect NameRect = Card;
+			NameRect.y = Mid.y + R * std::max(1.25f, Reach * 0.9f);
+			NameRect.h = std::max(0.0f, Card.y + Card.h - NameRect.y);
+			if(NameRect.h > 8.0f)
+				H.Label(NameRect, g_Config.m_PlayerName[0] ? g_Config.m_PlayerName : "Name", 10.0f, TEXTALIGN_MC, CCNeon::TEXT);
 		}
-		Stand.m_EmoteT = T;
-		Ui()->ClipEnable(&Stage);
-		RenderCcStand(Stand);
-		Ui()->ClipDisable();
+		else
+		{
+			CCCosmetics::SStand Stand;
+			// a tall hat must still fit into the picture
+			const float HatH = CCCosmetics::HatHeight(Shown(CCSeason::CAT_HAT));
+			const float Rx = std::clamp(std::min({Stage.w * 0.30f, Stage.h * 0.34f, (Stage.h * 0.64f - 3.0f) / (1.35f * (0.93f + HatH))}), 18.0f, 52.0f);
+			Stand.m_Radius = Rx;
+			Stand.m_Center = vec2(Stage.x + Stage.w / 2.0f, Stage.y + Stage.h * 0.64f);
+			Stand.m_pSkin = g_Config.m_ClPlayerSkin;
+			Stand.m_Custom = g_Config.m_ClPlayerUseCustomColor != 0;
+			Stand.m_Body = g_Config.m_ClPlayerColorBody;
+			Stand.m_Feet = g_Config.m_ClPlayerColorFeet;
+			Stand.m_pName = g_Config.m_PlayerName[0] ? g_Config.m_PlayerName : "Name";
+			Stand.m_pPad = Shown(CCSeason::CAT_PAD);
+			Stand.m_pPlate = Shown(CCSeason::CAT_PLATE);
+			Stand.m_pTitle = Shown(CCSeason::CAT_TITLE);
+			Stand.m_pEmote = Shown(CCSeason::CAT_EMOTE);
+			Stand.m_pHat = Shown(CCSeason::CAT_HAT);
+			Stand.m_pFace = Shown(CCSeason::CAT_FACE);
+			Stand.m_pAcc = Shown(CCSeason::CAT_ACC);
+			Stand.m_Self = true;
+			Stand.m_Look = Ui()->MousePos();
 
-		CUIRect TeeHit;
-		TeeHit.x = Stand.m_Center.x - Rx;
-		TeeHit.y = Stand.m_Center.y - Rx * 1.8f;
-		TeeHit.w = Rx * 2.0f;
-		TeeHit.h = Rx * 1.8f;
-		if(Ui()->DoButtonLogic(&s_TeeButton, 0, &TeeHit, BUTTONFLAG_LEFT))
-			s_EmoteStart = Time;
+			// the emote plays again and again, a click on the tee plays it now
+			const float Length = CCCosmetics::EmoteLength(Stand.m_pEmote);
+			float T = Time - s_EmoteStart;
+			if(T < 0.0f || T > Length + 2.2f)
+			{
+				s_EmoteStart = Time;
+				T = 0.0f;
+			}
+			Stand.m_EmoteT = T;
+			Ui()->ClipEnable(&Stage);
+			RenderCcStand(Stand);
+			Ui()->ClipDisable();
+
+			CUIRect TeeHit;
+			TeeHit.x = Stand.m_Center.x - Rx;
+			TeeHit.y = Stand.m_Center.y - Rx * 1.8f;
+			TeeHit.w = Rx * 2.0f;
+			TeeHit.h = Rx * 1.8f;
+			if(Ui()->DoButtonLogic(&s_TeeButton, 0, &TeeHit, BUTTONFLAG_LEFT))
+				s_EmoteStart = Time;
+
+		}
 
 		// what you look at: its name, its rarity and how it is unlocked
 		const CCSeason::SItem *pItem = CCSeason::Find(Shown(s_Cat));
@@ -425,7 +528,7 @@ void CMenus::RenderCcLocker(CUIRect View)
 	Body.HSplitTop(7.0f, nullptr, &Body);
 
 	// the categories stand in two rows
-	constexpr int aRowSizes[2] = {4, 3};
+	constexpr int aRowSizes[2] = {5, 4};
 	static_assert(aRowSizes[0] + aRowSizes[1] == CCSeason::NUM_CATS, "every category needs a tab");
 	{
 		int Cat = 0;

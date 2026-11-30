@@ -4031,3 +4031,220 @@ Points
 %d XP to go
 == Ще %d XP
 
+No frame
+== Без рамки
+
+Simple ring
+== Просте кільце
+
+Neon pulse
+== Неоновий пульс
+
+Spark orbit
+== Орбіта іскор
+
+Ember ring
+== Кільце жару
+
+Snowfall
+== Снігопад
+
+Candy ring
+== Льодяникове кільце
+
+Aurora ring
+== Кільце аврори
+
+Golden laurel
+== Золотий лавр
+
+Frostfire
+== Крижане полум'я
+
+Prism
+== Призма
+
+Supernova
+== Наднова
+
+Crystal halo
+== Кришталевий німб
+
+Royal crown
+== Королівська корона
+
+Champion's ring
+== Кільце чемпіона
+
+Dusk
+== Сутінки
+
+Mint waves
+== М'ятні хвилі
+
+Ember glow
+== Відблиск жару
+
+Deep ocean
+== Глибокий океан
+
+Snowy peaks
+== Засніжені вершини
+
+Northern lights
+== Північне сяйво
+
+Cyber grid
+== Кібер-сітка
+
+Fireworks night
+== Ніч салютів
+
+Crystal galaxy
+== Кришталева галактика
+
+Ice cave
+== Крижана печера
+
+Champion's sunburst
+== Промені чемпіона
+
+Clan emblem: shield
+== Емблема клану: щит
+
+Clan emblem: heart
+== Емблема клану: серце
+
+Clan emblem: hook
+== Емблема клану: гак
+
+Clan emblem: skull
+== Емблема клану: череп
+
+Clan emblem: cross
+== Емблема клану: хрест
+
+Clan emblem: moon
+== Емблема клану: місяць
+
+Clan banner: amber waves
+== Банер клану: бурштинові хвилі
+
+Clan banner: mint hexagons
+== Банер клану: м'ятні шестикутники
+
+Clan banner: pink beams
+== Банер клану: рожеві промені
+
+[Locker]
+Frames
+== Рамки
+
+[Locker]
+Banners
+== Банери
+
+[Locker]
+Clan avatars
+== Аватарки клану
+
+[Locker]
+Clan banners
+== Банери клану
+
+Choose it in your clan
+== Обирається у вашому клані
+
+Click one to wear it. The locked ones open with your level and with the battle pass.
+== Натисніть, щоб одягнути. Закриті відкриваються з рівнем і бойовим пропуском.
+
+KoG statistics
+== Статистика KoG
+
+Profile look
+== Вигляд профілю
+
+%lld / %lld XP to the next level
+== %lld / %lld досвіду до наступного рівня
+
+%lld / %lld XP · %s at level %d
+== %lld / %lld досвіду · «%s» на %d рівні
+
+Client level
+== Рівень клієнта
+
+Counted from your finished maps
+== Пораховано за пройденими картами
+
+Country
+== Країна
+
+Favourite map
+== Улюблена карта
+
+Favourite maps on KoG
+== Улюблені карти на KoG
+
+Favourite teammates
+== Улюблені тіммейти
+
+Finish a map on KoG and it shows up here
+== Пройди карту на KoG, і вона з'явиться тут
+
+Finished maps: +%lld
+== Пройдені карти: +%lld
+
+In game
+== У грі
+
+KoG points
+== Очки KoG
+
+KoG rank
+== Ранг KoG
+
+Maps finished
+== Карт пройдено
+
+Maps of the day: +%lld
+== Карти дня: +%lld
+
+Minutes in game: +%lld
+== Хвилини у грі: +%lld
+
+Most time spent on maps
+== Найбільше часу на картах
+
+No answer from the KoG site yet
+== Сайт KoG поки не відповів
+
+No answer, click to try again
+== Немає відповіді, натисни, щоб повторити
+
+No such nickname on KoG
+== Такого ніка немає на KoG
+
+No team finishes on KoG yet
+== На KoG поки немає командних фінішів
+
+Play a map and it shows up here
+== Зіграй карту, і вона з'явиться тут
+
+Set the keys in Controls. Your team sees a marker when someone there uses Cr1stal Client too.
+== Кнопки задаються в «Керуванні». Команда бачить мітку, якщо в ній хтось ще грає з Cr1stal Client.
+
+Show and share markers
+== Показувати та надсилати мітки
+
+Skin
+== Скін
+
+Sound of a marker
+== Звук мітки
+
+Team markers
+== Мітки для команди
+
+played %d times
+== заходів: %d
+

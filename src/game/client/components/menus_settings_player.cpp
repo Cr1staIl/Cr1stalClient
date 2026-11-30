@@ -1,6 +1,7 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "menus.h"
+#include "menus_cc_ui.h"
 
 #include <base/str.h>
 #include <base/time.h>
@@ -9,7 +10,11 @@
 #include <engine/shared/config.h>
 
 #include <game/client/animstate.h>
+#include <game/client/components/cclient_cosmetics.h>
+#include <game/client/components/cclient_neon.h>
 #include <game/client/components/cclient_playtime.h>
+#include <game/client/components/cclient_profile_art.h>
+#include <game/client/components/cclient_season.h>
 #include <game/client/components/cclient_style.h>
 #include <game/client/components/console.h>
 #include <game/client/components/countryflags.h>
@@ -113,7 +118,8 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	const float Intro = 1.0f - (1.0f - s_Intro) * (1.0f - s_Intro) * (1.0f - s_Intro); // ease out
 
 	// the page is taller than the window, so it scrolls
-	constexpr float TopRowHeight = 140.0f;
+	constexpr float HeroHeight = 216.0f;
+	constexpr float StatsRowHeight = 84.0f;
 	constexpr float PlaytimeHeight = 158.0f;
 	constexpr float KogHeight = 150.0f;
 	constexpr float LevelHeight = 92.0f;
@@ -125,14 +131,33 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	CScrollRegionParams ScrollParams;
 	ScrollParams.m_ScrollUnit = 40.0f;
 	s_ScrollRegion.Begin(&MainView, &ScrollParams);
+
+	// the cards of frames or banners that can be worn stand in rows, the height of the card follows from how many fit in a row
+	constexpr float LookCellH = 78.0f;
+	constexpr float LookGap = 6.0f;
+	static int s_LookTab = 0; // 0 frames, 1 banners
+	static char s_aLookHint[24] = ""; // the locked item that was clicked last
+	const int LookCat = s_LookTab == 0 ? CCSeason::CAT_FRAME : CCSeason::CAT_BANNER;
+	std::vector<int> vLookItems;
+	for(int i = 0; i < CCSeason::NumItems(); i++)
+		if(CCSeason::ItemAt(i).m_Cat == LookCat)
+			vLookItems.push_back(i);
+	const int LookCols = std::clamp((int)((MainView.w - 24.0f + LookGap) / (86.0f + LookGap)), 3, 8);
+	const int LookRows = std::max(1, ((int)vLookItems.size() + LookCols - 1) / LookCols);
+	const float LookHeight = 74.0f + LookRows * LookCellH + (LookRows - 1) * LookGap;
+
 	{
 		CUIRect ContentRect = MainView;
-		ContentRect.h = TopRowHeight + PageGap + LevelHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + HudHeightCard + PageGap + CountryHeight;
+		ContentRect.h = HeroHeight + PageGap + StatsRowHeight + PageGap + LookHeight + PageGap + LevelHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + HudHeightCard + PageGap + CountryHeight;
 		s_ScrollRegion.AddRect(ContentRect);
 	}
 
-	CUIRect TopRow, LevelCard, PlaytimeCard, KogCard, MarkersCard, HudCard, CountryCard;
-	MainView.HSplitTop(TopRowHeight, &TopRow, &MainView);
+	CUIRect HeroCard, StatsRow, LookCard, LevelCard, PlaytimeCard, KogCard, MarkersCard, HudCard, CountryCard;
+	MainView.HSplitTop(HeroHeight, &HeroCard, &MainView);
+	MainView.HSplitTop(PageGap, nullptr, &MainView);
+	MainView.HSplitTop(StatsRowHeight, &StatsRow, &MainView);
+	MainView.HSplitTop(PageGap, nullptr, &MainView);
+	MainView.HSplitTop(LookHeight, &LookCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(LevelHeight, &LevelCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
@@ -146,150 +171,233 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(CountryHeight, &CountryCard, nullptr);
 
-	// ---- profile card: tee, name, clan ----
-	CUIRect ProfileCard, StatsCard;
-	TopRow.VSplitLeft(TopRow.w * 0.5f, &ProfileCard, &StatsCard);
-	ProfileCard.VSplitRight(5.0f, &ProfileCard, nullptr);
-	StatsCard.VSplitLeft(5.0f, nullptr, &StatsCard);
+	// ---- the profile: banner, the picture in its frame, name, level and the fields ----
+	CCSeason &Season = GameClient()->m_CSeason;
+	const CCHubUi H(Ui(), TextRender(), Graphics());
+	const float MenuTime = CcMenuTime();
 	{
+		const char *pBannerId = Season.Equipped(CCSeason::CAT_BANNER);
+		const char *pFrameId = Season.Equipped(CCSeason::CAT_FRAME);
+		const CCDaily &Daily = GameClient()->m_CDaily;
+		const int Lv = CCDailyPick::LevelOfXp(Daily.Xp());
+		const CCDailyPick::STier &LvTier = CCDailyPick::TierOf(Lv);
+		const ColorRGBA LvColor = ColorRGBA(((LvTier.m_Color >> 16) & 0xFF) / 255.0f, ((LvTier.m_Color >> 8) & 0xFF) / 255.0f, (LvTier.m_Color & 0xFF) / 255.0f, 1.0f);
+
 		static char s_ProfileGlowKey;
-		CCStyle::DrawCard(ProfileCard, CCStyle::CARD_ROUNDING, CCStyle::CARD, 0.35f * Ui()->StateAnim(&s_ProfileGlowKey, Ui()->MouseHovered(&ProfileCard), 8.0f));
-		CUIRect Content;
-		ProfileCard.Margin(12.0f, &Content);
+		CCStyle::DrawCard(HeroCard, CCStyle::CARD_ROUNDING, CCStyle::CARD, 0.35f * Ui()->StateAnim(&s_ProfileGlowKey, Ui()->MouseHovered(&HeroCard), 8.0f));
 
-		CUIRect TeeArea;
-		Content.VSplitLeft(84.0f, &TeeArea, &Content);
-		Content.VSplitLeft(12.0f, nullptr, &Content);
-
-		// tee with a soft red light behind it, looking at the mouse
-		const vec2 TeePos(TeeArea.x + TeeArea.w / 2.0f, TeeArea.y + TeeArea.h / 2.0f + 4.0f);
-		Graphics()->TextureClear();
-		Graphics()->BlendAdditive();
-		Graphics()->QuadsBegin();
-		for(int Ring = 6; Ring >= 1; Ring--)
+		// the banner, with a shade at its bottom edge
+		CUIRect Banner = HeroCard;
+		Banner.Margin(6.0f, &Banner);
+		Banner.h = 96.0f;
+		CCProfileArt::DrawBanner(Graphics(), Ui(), Banner, pBannerId, MenuTime, 8.0f, Intro);
 		{
-			Graphics()->SetColor(CCStyle::ACCENT.WithAlpha(0.03f * Intro));
-			Graphics()->DrawCircle(TeePos.x, TeePos.y, 38.0f * Ring / 6.0f, 32);
-		}
-		Graphics()->QuadsEnd();
-		Graphics()->BlendNormal();
-
-		CTeeRenderInfo TeeInfo;
-		if(!m_Dummy)
-		{
-			TeeInfo.Apply(GameClient()->m_Skins.Find(g_Config.m_ClPlayerSkin));
-			TeeInfo.ApplyColors(g_Config.m_ClPlayerUseCustomColor, g_Config.m_ClPlayerColorBody, g_Config.m_ClPlayerColorFeet);
-		}
-		else
-		{
-			TeeInfo.Apply(GameClient()->m_Skins.Find(g_Config.m_ClDummySkin));
-			TeeInfo.ApplyColors(g_Config.m_ClDummyUseCustomColor, g_Config.m_ClDummyColorBody, g_Config.m_ClDummyColorFeet);
-		}
-		TeeInfo.m_Size = 62.0f * (0.85f + 0.15f * Intro);
-		vec2 Look = Ui()->MousePos() - TeePos;
-		Look = length(Look) > 0.001f ? normalize(Look) : vec2(1.0f, 0.0f);
-		RenderTools()->RenderTee(CAnimState::GetIdle(), &TeeInfo, EMOTE_NORMAL, Look, TeePos);
-
-		// player / dummy switch
-		CUIRect Switch, PlayerTab, DummyTab;
-		Content.HSplitTop(18.0f, &Switch, &Content);
-		Switch.VSplitLeft(std::min(Switch.w, 150.0f), &Switch, nullptr);
-		Switch.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.05f), IGraphics::CORNER_ALL, Switch.h / 2.0f);
-		Switch.Margin(2.0f, &Switch);
-		Switch.VSplitMid(&PlayerTab, &DummyTab);
-		static CButtonContainer s_PlayerTabButton, s_DummyTabButton;
-		for(int Tab = 0; Tab < 2; Tab++)
-		{
-			CButtonContainer *pButton = Tab == 0 ? &s_PlayerTabButton : &s_DummyTabButton;
-			const CUIRect &Rect = Tab == 0 ? PlayerTab : DummyTab;
-			const bool Selected = m_Dummy == (Tab == 1);
-			static char s_aSelectKeys[2];
-			const float SelectA = Ui()->StateAnim(&s_aSelectKeys[Tab], Selected);
-			const float HoverA = Ui()->HoverAnim(pButton);
-			if(HoverA > 0.01f)
-				Rect.Draw(CCStyle::HOVER.WithMultipliedAlpha(HoverA), IGraphics::CORNER_ALL, Rect.h / 2.0f);
-			if(SelectA > 0.01f)
-				Rect.Draw(CCStyle::ACCENT.WithMultipliedAlpha(SelectA), IGraphics::CORNER_ALL, Rect.h / 2.0f);
-			SLabelProperties Props;
-			Props.SetColor(CCStyle::Mix(CCStyle::TEXT_DIM, ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), SelectA));
-			Ui()->DoLabel(&Rect, Tab == 0 ? Localize("Player") : Localize("Dummy"), 10.0f, TEXTALIGN_MC, Props);
-			if(Ui()->DoButtonLogic(pButton, 0, &Rect, BUTTONFLAG_LEFT))
-				m_Dummy = Tab == 1;
+			CUIRect Shade = Banner;
+			Shade.HSplitTop(Banner.h * 0.5f, nullptr, &Shade);
+			const ColorRGBA Clear(0.0f, 0.0f, 0.0f, 0.0f), Dark(0.02f, 0.01f, 0.04f, 0.5f * Intro);
+			Shade.Draw4(Clear, Clear, Dark, Dark, IGraphics::CORNER_B, 8.0f);
 		}
 
-		Content.HSplitTop(6.0f, nullptr, &Content);
-		CUIRect NameRow, ClanRow;
-		Content.HSplitTop(22.0f, &NameRow, &Content);
-		Content.HSplitTop(5.0f, nullptr, &Content);
-		Content.HSplitTop(22.0f, &ClanRow, &Content);
-		for(int Field = 0; Field < 2; Field++)
+		// player / dummy switch in the corner of the banner
 		{
-			CUIRect Row = Field == 0 ? NameRow : ClanRow;
-			Row.VSplitLeft(48.0f, &Label, &Row);
-			SLabelProperties Props;
-			Props.SetColor(CCStyle::TEXT_DIM);
-			Ui()->DoLabel(&Label, Field == 0 ? Localize("Name") : Localize("Clan"), 11.0f, TEXTALIGN_ML, Props);
-			if(Ui()->DoEditBox(Field == 0 ? &s_NameInput : &s_ClanInput, &Row, 13.0f))
-				SetNeedSendInfo();
+			CUIRect Switch = Banner, PlayerTab, DummyTab;
+			Switch.Margin(8.0f, &Switch);
+			Switch.VSplitRight(std::min(Switch.w, 150.0f), nullptr, &Switch);
+			Switch.h = 18.0f;
+			Switch.Draw(ColorRGBA(0.03f, 0.02f, 0.05f, 0.62f), IGraphics::CORNER_ALL, Switch.h / 2.0f);
+			Switch.Margin(2.0f, &Switch);
+			Switch.VSplitMid(&PlayerTab, &DummyTab);
+			static CButtonContainer s_PlayerTabButton, s_DummyTabButton;
+			for(int Tab = 0; Tab < 2; Tab++)
+			{
+				CButtonContainer *pButton = Tab == 0 ? &s_PlayerTabButton : &s_DummyTabButton;
+				const CUIRect &Rect = Tab == 0 ? PlayerTab : DummyTab;
+				const bool Selected = m_Dummy == (Tab == 1);
+				static char s_aSelectKeys[2];
+				const float SelectA = Ui()->StateAnim(&s_aSelectKeys[Tab], Selected);
+				const float HoverA = Ui()->HoverAnim(pButton);
+				if(HoverA > 0.01f)
+					Rect.Draw(CCStyle::HOVER.WithMultipliedAlpha(HoverA), IGraphics::CORNER_ALL, Rect.h / 2.0f);
+				if(SelectA > 0.01f)
+					Rect.Draw(CCStyle::ACCENT.WithMultipliedAlpha(SelectA), IGraphics::CORNER_ALL, Rect.h / 2.0f);
+				SLabelProperties Props;
+				Props.SetColor(CCStyle::Mix(CCStyle::TEXT_DIM, ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), SelectA));
+				Ui()->DoLabel(&Rect, Tab == 0 ? Localize("Player") : Localize("Dummy"), 10.0f, TEXTALIGN_MC, Props);
+				if(Ui()->DoButtonLogic(pButton, 0, &Rect, BUTTONFLAG_LEFT))
+					m_Dummy = Tab == 1;
+			}
 		}
 
-		// skin: arrows go through the skins you have, the name opens the full list on the Tee page
+		// the picture: your tee in a round frame that overlaps the banner
+		constexpr float R = 32.0f;
+		const float Reach = CCProfileArt::FrameReach(pFrameId);
+		const float Side = R * std::max(1.25f, Reach);
+		const vec2 Mid(Banner.x + 12.0f + Side, Banner.y + Banner.h + 4.0f);
+		CCCosmetics::DrawEllipse(Graphics(), Mid, vec2(R + 4.0f, R + 4.0f), 0.0f, ColorRGBA(0.075f, 0.05f, 0.1f, 1.0f));
+		CCCosmetics::DrawEllipse(Graphics(), Mid, vec2(R, R), 0.0f, ColorRGBA(0.15f, 0.1f, 0.21f, 1.0f));
 		{
-			char *pSkinName = m_Dummy ? g_Config.m_ClDummySkin : g_Config.m_ClPlayerSkin;
-			const size_t SkinNameSize = sizeof(g_Config.m_ClPlayerSkin);
-			Content.HSplitTop(5.0f, nullptr, &Content);
-			CUIRect SkinRow, SkinPrev, SkinNext;
-			Content.HSplitTop(22.0f, &SkinRow, &Content);
-			SkinRow.VSplitLeft(48.0f, &Label, &SkinRow);
-			SLabelProperties SkinLabelProps;
-			SkinLabelProps.SetColor(CCStyle::TEXT_DIM);
-			Ui()->DoLabel(&Label, Localize("Skin"), 11.0f, TEXTALIGN_ML, SkinLabelProps);
-			SkinRow.VSplitLeft(22.0f, &SkinPrev, &SkinRow);
-			SkinRow.VSplitRight(22.0f, &SkinRow, &SkinNext);
-			SkinRow.VMargin(3.0f, &SkinRow);
+			CTeeRenderInfo TeeInfo;
+			if(!m_Dummy)
+			{
+				TeeInfo.Apply(GameClient()->m_Skins.Find(g_Config.m_ClPlayerSkin));
+				TeeInfo.ApplyColors(g_Config.m_ClPlayerUseCustomColor, g_Config.m_ClPlayerColorBody, g_Config.m_ClPlayerColorFeet);
+			}
+			else
+			{
+				TeeInfo.Apply(GameClient()->m_Skins.Find(g_Config.m_ClDummySkin));
+				TeeInfo.ApplyColors(g_Config.m_ClDummyUseCustomColor, g_Config.m_ClDummyColorBody, g_Config.m_ClDummyColorFeet);
+			}
+			TeeInfo.m_Size = R * 1.7f * (0.85f + 0.15f * Intro);
+			const vec2 TeePos(Mid.x, Mid.y + R * 0.06f);
+			vec2 Look = Ui()->MousePos() - TeePos;
+			Look = length(Look) > 0.001f ? normalize(Look) : vec2(1.0f, 0.0f);
+			RenderTools()->RenderTee(CAnimState::GetIdle(), &TeeInfo, EMOTE_NORMAL, Look, TeePos);
+		}
+		CCProfileArt::DrawFrame(Graphics(), Mid, R, pFrameId, MenuTime, Intro);
 
-			const auto CycleSkin = [&](int Step) {
-				const std::vector<CSkins::CSkinContainer *> &vSkins = GameClient()->m_Skins.LocalSkinList();
-				if(vSkins.empty())
-					return;
-				int Current = -1;
-				for(size_t i = 0; i < vSkins.size(); ++i)
-				{
-					if(str_comp(vSkins[i]->Name(), pSkinName) == 0)
-					{
-						Current = (int)i;
-						break;
-					}
-				}
-				const int Count = (int)vSkins.size();
-				const int Next = Current < 0 ? 0 : (Current + Step + Count) % Count;
-				str_copy(pSkinName, vSkins[Next]->Name(), SkinNameSize);
-				SetNeedSendInfo();
+		// name, level and the bar to the next level, on the right of the picture
+		{
+			CUIRect Info;
+			Info.x = Mid.x + Side + 12.0f;
+			Info.y = Banner.y + Banner.h + 8.0f;
+			Info.w = std::max(80.0f, HeroCard.x + HeroCard.w - 14.0f - Info.x);
+			Info.h = 52.0f;
+			const char *pName = m_Dummy ? g_Config.m_ClDummyName : g_Config.m_PlayerName;
+			const char *pClan = m_Dummy ? g_Config.m_ClDummyClan : g_Config.m_PlayerClan;
+			if(pName[0] == '\0')
+				pName = m_Dummy ? Client()->DummyName() : Client()->PlayerName();
+
+			CUIRect Line;
+			Info.HSplitTop(23.0f, &Line, &Info);
+			const float NameWidth = TextRender()->TextWidth(19.0f, pName);
+			{
+				SLabelProperties Props;
+				Props.SetColor(CCStyle::TEXT);
+				Props.m_MaxWidth = Line.w;
+				Props.m_EllipsisAtEnd = true;
+				Ui()->DoLabel(&Line, pName, 19.0f, TEXTALIGN_ML, Props);
+			}
+			if(pClan[0] != '\0' && NameWidth + 10.0f < Line.w)
+			{
+				CUIRect ClanRect = Line;
+				ClanRect.x += NameWidth + 8.0f;
+				ClanRect.w -= NameWidth + 8.0f;
+				str_format(aBuf, sizeof(aBuf), "[%s]", pClan);
+				SLabelProperties Props;
+				Props.SetColor(CCStyle::TEXT_DIM);
+				Props.m_MaxWidth = ClanRect.w;
+				Props.m_EllipsisAtEnd = true;
+				ClanRect.y += 4.0f;
+				Ui()->DoLabel(&ClanRect, aBuf, 11.0f, TEXTALIGN_ML, Props);
+			}
+			Info.HSplitTop(14.0f, &Line, &Info);
+			str_format(aBuf, sizeof(aBuf), "%s %d · %s", Localize("Level"), Lv, Localize(LvTier.m_pTitle, "Client level"));
+			{
+				SLabelProperties Props;
+				Props.SetColor(LvColor);
+				Props.m_MaxWidth = Line.w;
+				Props.m_EllipsisAtEnd = true;
+				Ui()->DoLabel(&Line, aBuf, 11.0f, TEXTALIGN_ML, Props);
+			}
+			Info.HSplitTop(5.0f, nullptr, &Info);
+			CUIRect Bar;
+			Info.HSplitTop(5.0f, &Bar, nullptr);
+			Bar.w = std::min(Bar.w, 240.0f);
+			Bar.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.08f), IGraphics::CORNER_ALL, 2.5f);
+			CUIRect Fill = Bar;
+			Fill.w = std::max(5.0f, Bar.w * Daily.LevelProgress() * Intro);
+			Fill.Draw(LvColor, IGraphics::CORNER_ALL, 2.5f);
+		}
+
+		// the fields: name, clan, skin
+		{
+			CUIRect Fields = HeroCard;
+			Fields.Margin(12.0f, &Fields);
+			Fields.y = Banner.y + Banner.h + 70.0f;
+			Fields.h = 34.0f;
+			CUIRect NameCol, ClanCol, SkinCol;
+			Fields.VSplitLeft(Fields.w * 0.36f, &NameCol, &Fields);
+			Fields.VSplitLeft(10.0f, nullptr, &Fields);
+			Fields.VSplitLeft(Fields.w * 0.38f, &ClanCol, &Fields);
+			Fields.VSplitLeft(10.0f, nullptr, &Fields);
+			SkinCol = Fields;
+
+			const auto FieldLabel = [&](CUIRect *pCol, const char *pText) {
+				CUIRect LabelRect;
+				pCol->HSplitTop(11.0f, &LabelRect, pCol);
+				SLabelProperties Props;
+				Props.SetColor(CCStyle::TEXT_DIM);
+				Ui()->DoLabel(&LabelRect, CCStyle::Upper(pText).c_str(), 8.5f, TEXTALIGN_ML, Props);
+				return LabelRect;
 			};
-			static CButtonContainer s_SkinPrevButton, s_SkinNextButton, s_SkinOpenButton;
-			if(DoButton_Menu(&s_SkinPrevButton, "<", 0, &SkinPrev))
-				CycleSkin(-1);
-			if(DoButton_Menu(&s_SkinNextButton, ">", 0, &SkinNext))
-				CycleSkin(1);
-			if(DoButton_Menu(&s_SkinOpenButton, pSkinName, 0, &SkinRow))
-				g_Config.m_UiSettingsPage = SETTINGS_TEE;
-		}
+			CUIRect NameEdit = NameCol, ClanEdit = ClanCol, SkinRow = SkinCol;
+			FieldLabel(&NameEdit, Localize("Name"));
+			FieldLabel(&ClanEdit, Localize("Clan"));
+			const CUIRect SkinLabel = FieldLabel(&SkinRow, Localize("Skin"));
+			NameEdit.HSplitTop(22.0f, &NameEdit, nullptr);
+			ClanEdit.HSplitTop(22.0f, &ClanEdit, nullptr);
+			SkinRow.HSplitTop(22.0f, &SkinRow, nullptr);
+			if(Ui()->DoEditBox(&s_NameInput, &NameEdit, 13.0f))
+				SetNeedSendInfo();
+			if(Ui()->DoEditBox(&s_ClanInput, &ClanEdit, 13.0f))
+				SetNeedSendInfo();
 
-		if(Client()->State() == IClient::STATE_ONLINE &&
-			GameClient()->m_aNextChangeInfo[m_Dummy] > Client()->GameTick(m_Dummy))
-		{
-			char aTimeLeft[32];
-			str_format(aTimeLeft, sizeof(aTimeLeft), Localize("%ds left"), (GameClient()->m_aNextChangeInfo[m_Dummy] - Client()->GameTick(m_Dummy) + Client()->GameTickSpeed() - 1) / Client()->GameTickSpeed());
-			str_format(aBuf, sizeof(aBuf), "%s: %s", Localize("Player info change cooldown"), aTimeLeft);
-			Content.HSplitTop(14.0f, &Label, &Content);
-			SLabelProperties Props;
-			Props.SetColor(CCStyle::TEXT_DIM);
-			Ui()->DoLabel(&Label, aBuf, 9.0f, TEXTALIGN_ML, Props);
+			// skin: arrows go through the skins you have, the name opens the full list on the Tee page
+			{
+				char *pSkinName = m_Dummy ? g_Config.m_ClDummySkin : g_Config.m_ClPlayerSkin;
+				const size_t SkinNameSize = sizeof(g_Config.m_ClPlayerSkin);
+				CUIRect SkinPrev, SkinNext;
+				SkinRow.VSplitLeft(22.0f, &SkinPrev, &SkinRow);
+				SkinRow.VSplitRight(22.0f, &SkinRow, &SkinNext);
+				SkinRow.VMargin(3.0f, &SkinRow);
+
+				const auto CycleSkin = [&](int Step) {
+					const std::vector<CSkins::CSkinContainer *> &vSkins = GameClient()->m_Skins.LocalSkinList();
+					if(vSkins.empty())
+						return;
+					int Current = -1;
+					for(size_t i = 0; i < vSkins.size(); ++i)
+					{
+						if(str_comp(vSkins[i]->Name(), pSkinName) == 0)
+						{
+							Current = (int)i;
+							break;
+						}
+					}
+					const int Count = (int)vSkins.size();
+					const int Next = Current < 0 ? 0 : (Current + Step + Count) % Count;
+					str_copy(pSkinName, vSkins[Next]->Name(), SkinNameSize);
+					SetNeedSendInfo();
+				};
+				static CButtonContainer s_SkinPrevButton, s_SkinNextButton, s_SkinOpenButton;
+				if(DoButton_Menu(&s_SkinPrevButton, "<", 0, &SkinPrev))
+					CycleSkin(-1);
+				if(DoButton_Menu(&s_SkinNextButton, ">", 0, &SkinNext))
+					CycleSkin(1);
+				if(DoButton_Menu(&s_SkinOpenButton, pSkinName, 0, &SkinRow))
+					g_Config.m_UiSettingsPage = SETTINGS_TEE;
+			}
+
+			// the pause between two changes of the player info, at the right of the label of the skin
+			if(Client()->State() == IClient::STATE_ONLINE &&
+				GameClient()->m_aNextChangeInfo[m_Dummy] > Client()->GameTick(m_Dummy))
+			{
+				char aTimeLeft[32];
+				str_format(aTimeLeft, sizeof(aTimeLeft), Localize("%ds left"), (GameClient()->m_aNextChangeInfo[m_Dummy] - Client()->GameTick(m_Dummy) + Client()->GameTickSpeed() - 1) / Client()->GameTickSpeed());
+				CUIRect Cooldown = SkinLabel;
+				Cooldown.VSplitLeft(34.0f, nullptr, &Cooldown);
+				SLabelProperties Props;
+				Props.SetColor(CCStyle::TEXT_DIM);
+				Props.m_MaxWidth = Cooldown.w;
+				Props.m_EllipsisAtEnd = true;
+				Ui()->DoLabel(&Cooldown, aTimeLeft, 8.5f, TEXTALIGN_MR, Props);
+			}
 		}
 	}
 
 	// ---- quick stats ----
 	{
+		CUIRect StatsCard = StatsRow;
 		CCKogStats &Kog = GameClient()->m_CKogStats;
 		Kog.Request(false);
 		const bool KogKnown = Kog.KnownForName(g_Config.m_PlayerName);
@@ -363,6 +471,134 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 					Ui()->DoLabel(&Hint, pHint, 8.0f, TEXTALIGN_ML, HintProps);
 				}
 			}
+		}
+	}
+
+	// ---- the look of the profile: frames and banners to wear ----
+	{
+		static char s_LookGlowKey;
+		CCStyle::DrawCard(LookCard, CCStyle::CARD_ROUNDING, CCStyle::CARD, 0.25f * Ui()->StateAnim(&s_LookGlowKey, Ui()->MouseHovered(&LookCard), 8.0f));
+		CUIRect Content, Header, Title, Tabs;
+		LookCard.Margin(12.0f, &Content);
+		Content.HSplitTop(20.0f, &Header, &Content);
+		Content.HSplitTop(8.0f, nullptr, &Content);
+		Header.VSplitRight(std::min(Header.w * 0.5f, 170.0f), &Title, &Tabs);
+		DrawSmallTitle(Ui(), &Title, Localize("Profile look"), 14.0f);
+
+		// frames or banners
+		{
+			Tabs.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.05f), IGraphics::CORNER_ALL, Tabs.h / 2.0f);
+			CUIRect Inner, aTab[2];
+			Tabs.Margin(2.0f, &Inner);
+			Inner.VSplitMid(&aTab[0], &aTab[1]);
+			static CButtonContainer s_aLookTabs[2];
+			static char s_aLookTabKeys[2];
+			for(int Tab = 0; Tab < 2; Tab++)
+			{
+				const bool Selected = s_LookTab == Tab;
+				const float SelectA = Ui()->StateAnim(&s_aLookTabKeys[Tab], Selected);
+				const float HoverA = Ui()->HoverAnim(&s_aLookTabs[Tab]);
+				if(HoverA > 0.01f)
+					aTab[Tab].Draw(CCStyle::HOVER.WithMultipliedAlpha(HoverA), IGraphics::CORNER_ALL, aTab[Tab].h / 2.0f);
+				if(SelectA > 0.01f)
+					aTab[Tab].Draw(CCStyle::ACCENT.WithMultipliedAlpha(SelectA), IGraphics::CORNER_ALL, aTab[Tab].h / 2.0f);
+				SLabelProperties Props;
+				Props.SetColor(CCStyle::Mix(CCStyle::TEXT_DIM, ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), SelectA));
+				Ui()->DoLabel(&aTab[Tab], Localize(CCSeason::CategoryName(Tab == 0 ? CCSeason::CAT_FRAME : CCSeason::CAT_BANNER), "Locker"), 10.0f, TEXTALIGN_MC, Props);
+				if(Ui()->DoButtonLogic(&s_aLookTabs[Tab], 0, &aTab[Tab], BUTTONFLAG_LEFT))
+				{
+					s_LookTab = Tab;
+					s_aLookHint[0] = '\0';
+				}
+			}
+		}
+
+		// the cards
+		static std::vector<CButtonContainer> s_vLookButtons;
+		s_vLookButtons.resize(std::max<size_t>(s_vLookButtons.size(), CCSeason::NumItems()));
+		const float CellW = (Content.w - LookGap * (LookCols - 1)) / LookCols;
+		int Clicked = -1;
+		for(size_t Index = 0; Index < vLookItems.size(); Index++)
+		{
+			const int ItemIndex = vLookItems[Index];
+			const CCSeason::SItem &Item = CCSeason::ItemAt(ItemIndex);
+			CUIRect Card;
+			Card.x = Content.x + (Index % LookCols) * (CellW + LookGap);
+			Card.y = Content.y + (Index / LookCols) * (LookCellH + LookGap);
+			Card.w = CellW;
+			Card.h = LookCellH;
+
+			const bool Owned = Season.Owned(Item);
+			const bool Worn = str_comp(Season.Equipped(Item.m_Cat), Item.m_pId) == 0;
+			const bool Looked = str_comp(s_aLookHint, Item.m_pId) == 0;
+			const ColorRGBA Rare = CCSeason::RarityColor(Item.m_Rarity);
+			const float Hover = Ui()->HoverAnim(&s_vLookButtons[ItemIndex]);
+			const float Rounding = CCNeon::Scaled(6.0f, Card);
+
+			if(Worn)
+				CCNeon::Glow(Card, Rounding, Rare, 0.8f, IGraphics::CORNER_ALL, 1.0f, 3);
+			CCNeon::DrawFramed(Card, CCNeon::Lerp(CCNeon::ELEVATED, CCNeon::HOVER, Hover), Looked || Worn ? Rare.WithAlpha(0.9f) : Rare.WithAlpha(0.22f + 0.3f * Hover), Rounding);
+
+			CUIRect IconArea, NameArea;
+			Card.HSplitBottom(13.0f, &IconArea, &NameArea);
+			IconArea.Margin(3.0f, &IconArea);
+			Ui()->ClipEnable(&Card);
+			CcDrawItemIcon(Graphics(), GameClient(), H, Item, IconArea, MenuTime, !Owned);
+			Ui()->ClipDisable();
+			NameArea.VMargin(3.0f, &NameArea);
+			H.Label(NameArea, Localize(Item.m_pName), 8.0f, TEXTALIGN_MC, Owned ? CCNeon::TEXT : CCNeon::TEXT_DIM);
+
+			if(!Owned)
+			{
+				Card.Draw(ColorRGBA(0.03f, 0.02f, 0.05f, 0.35f), IGraphics::CORNER_ALL, Rounding);
+				CUIRect LockRect;
+				LockRect.w = 10.0f;
+				LockRect.h = 10.0f;
+				LockRect.x = Card.x + Card.w - LockRect.w - 3.0f;
+				LockRect.y = Card.y + 3.0f;
+				H.Icon(LockRect, FontIcon::LOCK, 7.0f, CCNeon::TEXT_SUB);
+			}
+			else if(Worn)
+			{
+				const vec2 Dot(Card.x + Card.w - 8.0f, Card.y + 8.0f);
+				CCCosmetics::DrawEllipse(Graphics(), Dot, vec2(5.0f, 5.0f), 0.0f, Rare);
+				CCCosmetics::DrawCheck(Graphics(), Dot, 6.0f, CCNeon::Rgb(0x0C0911));
+			}
+
+			if(Ui()->DoButtonLogic(&s_vLookButtons[ItemIndex], 0, &Card, BUTTONFLAG_LEFT))
+				Clicked = ItemIndex;
+		}
+		if(Clicked >= 0)
+		{
+			const CCSeason::SItem &Item = CCSeason::ItemAt(Clicked);
+			if(Season.Owned(Item))
+			{
+				Season.Equip(Item.m_Cat, Item.m_pId);
+				s_aLookHint[0] = '\0';
+			}
+			else
+				str_copy(s_aLookHint, Item.m_pId);
+		}
+
+		// under the cards: how a locked one opens, or a short help
+		{
+			CUIRect HintRect = Content;
+			HintRect.y = Content.y + LookRows * LookCellH + (LookRows - 1) * LookGap + 8.0f;
+			HintRect.h = 14.0f;
+			const CCSeason::SItem *pLooked = s_aLookHint[0] ? CCSeason::Find(s_aLookHint) : nullptr;
+			if(pLooked && !Season.Owned(*pLooked))
+			{
+				char aUnlock[96];
+				Season.UnlockText(*pLooked, aUnlock, sizeof(aUnlock));
+				str_format(aBuf, sizeof(aBuf), "%s · %s", Localize(pLooked->m_pName), aUnlock);
+				CUIRect IconRect = HintRect;
+				IconRect.w = 12.0f;
+				HintRect.VSplitLeft(15.0f, nullptr, &HintRect);
+				H.Icon(IconRect, FontIcon::LOCK, 8.5f, CCNeon::TEXT_SUB);
+				H.Label(HintRect, aBuf, 10.0f, TEXTALIGN_ML, CCSeason::RarityColor(pLooked->m_Rarity));
+			}
+			else
+				H.Label(HintRect, Localize("Click one to wear it. The locked ones open with your level and with the battle pass."), 9.5f, TEXTALIGN_ML, CCNeon::TEXT_DIM);
 		}
 	}
 
@@ -486,8 +722,8 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 		Content.HSplitTop(6.0f, nullptr, &Content);
 		{
 			CUIRect Title;
-			Header.VSplitLeft(80.0f, &Title, &Header);
-			DrawSmallTitle(Ui(), &Title, Localize("Playtime"), 14.0f);
+			Header.VSplitLeft(220.0f, &Title, &Header);
+			DrawSmallTitle(Ui(), &Title, Localize("KoG statistics"), 14.0f);
 		}
 
 		CUIRect Ring, Tiles, MapList;

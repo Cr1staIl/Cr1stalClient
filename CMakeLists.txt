@@ -3079,6 +3079,8 @@ if(CLIENT)
     components/cclient_menumusic.h
     components/cclient_cosmetics.cpp
     components/cclient_cosmetics.h
+    components/cclient_profile_art.cpp
+    components/cclient_profile_art.h
     components/cclient_dress.cpp
     components/cclient_dress.h
     components/cclient_emotewheel.cpp
