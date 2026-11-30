@@ -54,3 +54,5 @@ MACRO_CONFIG_INT(CcLobbySmartPlay, cc_lobby_smart_play, 1, 0, 1, CFGFLAG_CLIENT 
 MACRO_CONFIG_INT(CcLobbyBackdrop, cc_lobby_backdrop, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the animated background of the lobby stage")
 MACRO_CONFIG_INT(CcHubTransitions, cc_hub_transitions, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: a smooth change between the tabs of the lobby")
 MACRO_CONFIG_INT(CcPreviewTees, cc_preview_tees, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show your own tee in the previews of emotes and cosmetics")
+MACRO_CONFIG_INT(CcClans, cc_clans, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: clans (needs the lobby)")
+MACRO_CONFIG_INT(CcClanTag, cc_clan_tag, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: put the tag of your clan in front of your name in the game")

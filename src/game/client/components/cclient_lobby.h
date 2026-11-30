@@ -66,6 +66,8 @@ public:
 	// the lobby page calls this while it is on screen, so the data is fresh
 	void PageIsOpen() { m_PageSeen = time_get(); }
 
+	// the time of the database server in milliseconds (the local clock when it did not answer yet)
+	int64_t ServerNowMs() const;
 	// the database answered, so lobbies and invites work
 	bool Ready() const { return m_HaveOffset; }
 	const char *OwnKey() const { return m_aOwnKey; }
@@ -102,7 +104,6 @@ private:
 	static void ConLeave(IConsole::IResult *pResult, void *pUserData);
 
 	const char *OwnName() const;
-	int64_t ServerNowMs() const;
 	void Put(const char *pPath, const char *pBody);
 	void Delete(const char *pPath);
 	void SendHeartbeat();

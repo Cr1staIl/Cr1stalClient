@@ -830,6 +830,7 @@ public:
 
 	// Cr1stal Client: lobby page
 	void RenderCcLobby(CUIRect MainView);
+	void RenderCcClans(CUIRect View);
 	bool m_CcLobbyPicking = false;
 	bool m_CcLobbyPickAsked = false;
 	char m_aCcLobbyInvite[MAX_NAME_LENGTH] = "";
@@ -842,6 +843,7 @@ public:
 		HUB_TAB_LOCKER,
 		HUB_TAB_PASS,
 		HUB_TAB_QUESTS,
+		HUB_TAB_CLAN,
 		NUM_HUB_TABS,
 	};
 	int m_CcHubTab = HUB_TAB_PLAY;

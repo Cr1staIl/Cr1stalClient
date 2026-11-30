@@ -1492,6 +1492,24 @@ set(EXPECTED_DATA
   BestClient/bc_fake_icon.png
   BestClient/bc_icon.png
   cclient/badge.png
+  cclient/clan/avatar_0.png
+  cclient/clan/avatar_1.png
+  cclient/clan/avatar_2.png
+  cclient/clan/avatar_3.png
+  cclient/clan/avatar_4.png
+  cclient/clan/avatar_5.png
+  cclient/clan/avatar_6.png
+  cclient/clan/avatar_7.png
+  cclient/clan/avatar_8.png
+  cclient/clan/avatar_9.png
+  cclient/clan/avatar_10.png
+  cclient/clan/avatar_11.png
+  cclient/clan/banner_0.png
+  cclient/clan/banner_1.png
+  cclient/clan/banner_2.png
+  cclient/clan/banner_3.png
+  cclient/clan/banner_4.png
+  cclient/clan/banner_5.png
   cclient/glow.png
   cclient/neon_rect.png
   BestClient/bc_light_icon.png
@@ -3048,6 +3066,8 @@ if(CLIENT)
     components/cclient_kogstats.h
     components/cclient_lobby.cpp
     components/cclient_lobby.h
+    components/cclient_clan.cpp
+    components/cclient_clan.h
     components/cclient_playtime.cpp
     components/cclient_playtime.h
     components/cclient_presence.cpp
@@ -3068,6 +3088,7 @@ if(CLIENT)
     components/cclient_style.cpp
     components/cclient_style.h
     components/menus_cc_hub.cpp
+    components/menus_cc_clans.cpp
     components/menus_cc_locker.cpp
     components/menus_cc_season.cpp
     components/menus_cc_side.cpp

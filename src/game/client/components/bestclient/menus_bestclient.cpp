@@ -4215,7 +4215,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 
 	// Cr1stal Client
 	{
-		const float CrystalBlockHeight = LineSize + MarginSmall + 15.0f * LineSize;
+		const float CrystalBlockHeight = LineSize + MarginSmall + 17.0f * LineSize;
 		CUIRect CrystalBlock;
 		Column.HSplitTop(CrystalBlockHeight, &CrystalBlock, &Column);
 		CUIRect CrystalBlockBg = CrystalBlock;
@@ -4246,6 +4246,8 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcPreviewTees, Localize("Show my tee in the previews of the locker and the battle pass"), &g_Config.m_CcPreviewTees, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcInGameDress, Localize("Show hat, face and dances of the locker on my tee in the game"), &g_Config.m_CcInGameDress, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcDanceWheel, Localize("Dances page in the emote wheel (key in the controls settings)"), &g_Config.m_CcDanceWheel, &CrystalBlock, LineSize);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcClans, Localize("Clans (in the main menu)"), &g_Config.m_CcClans, &CrystalBlock, LineSize);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcClanTag, Localize("Use my clan tag as my clan name in the game"), &g_Config.m_CcClanTag, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcUpdateCheck, Localize("Check for updates when the game starts"), &g_Config.m_CcUpdateCheck, &CrystalBlock, LineSize);
 		{
 			CCUpdate &Update = GameClient()->m_CUpdate;

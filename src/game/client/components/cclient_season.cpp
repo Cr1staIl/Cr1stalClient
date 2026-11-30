@@ -1,6 +1,8 @@
 /* Cr1stal Client: seasons with a battle pass, daily quests and cosmetics. Based on DDNet, see licence.txt. */
 #include "cclient_season.h"
 
+#include "cclient_clan.h"
+
 #include "cclient_daily.h"
 #include "cclient_dailypick.h"
 #include "cclient_playtime.h"
@@ -143,6 +145,23 @@ static const SItem s_aItems[] = {
 	{"a_orbit", CCSeason::CAT_ACC, Localizable("Crystal orbit"), CCSeason::RARITY_EPIC, 26, 0},
 	{"a_sprite", CCSeason::CAT_ACC, Localizable("Snow sprite"), CCSeason::RARITY_EPIC, 30, 0},
 	{"a_aura", CCSeason::CAT_ACC, Localizable("Neon aura"), CCSeason::RARITY_LEGENDARY, 37, 0},
+	// the wardrobe of the clans: they open with the level of your clan or with its tournament trophies
+	{"p_clan_bronze", CCSeason::CAT_PAD, Localizable("Clan hall: bronze"), CCSeason::RARITY_COMMON, 0, 0, 2},
+	{"p_clan_silver", CCSeason::CAT_PAD, Localizable("Clan hall: silver"), CCSeason::RARITY_RARE, 0, 0, 6},
+	{"p_clan_gold", CCSeason::CAT_PAD, Localizable("Clan hall: gold"), CCSeason::RARITY_EPIC, 0, 0, 12},
+	{"p_clan_diamond", CCSeason::CAT_PAD, Localizable("Clan hall: diamond"), CCSeason::RARITY_LEGENDARY, 0, 0, 22},
+	{"p_clan_champion", CCSeason::CAT_PAD, Localizable("Champions' podium"), CCSeason::RARITY_LEGENDARY, 0, 0, 0, 1},
+	{"n_clan_bronze", CCSeason::CAT_PLATE, Localizable("Clan plate: bronze"), CCSeason::RARITY_COMMON, 0, 0, 3},
+	{"n_clan_silver", CCSeason::CAT_PLATE, Localizable("Clan plate: silver"), CCSeason::RARITY_RARE, 0, 0, 8},
+	{"n_clan_gold", CCSeason::CAT_PLATE, Localizable("Clan plate: gold"), CCSeason::RARITY_EPIC, 0, 0, 14},
+	{"n_clan_royal", CCSeason::CAT_PLATE, Localizable("Clan plate: royal"), CCSeason::RARITY_LEGENDARY, 0, 0, 26},
+	{"n_clan_champion", CCSeason::CAT_PLATE, Localizable("Champions' plate"), CCSeason::RARITY_LEGENDARY, 0, 0, 0, 2},
+	{"t_clan_member", CCSeason::CAT_TITLE, Localizable("Clan member"), CCSeason::RARITY_COMMON, 0, 0, 1},
+	{"t_clan_veteran", CCSeason::CAT_TITLE, Localizable("Clan veteran"), CCSeason::RARITY_RARE, 0, 0, 10},
+	{"t_clan_elite", CCSeason::CAT_TITLE, Localizable("Clan elite"), CCSeason::RARITY_EPIC, 0, 0, 18},
+	{"t_clan_legend", CCSeason::CAT_TITLE, Localizable("Clan legend"), CCSeason::RARITY_LEGENDARY, 0, 0, 28},
+	{"t_clan_champion", CCSeason::CAT_TITLE, Localizable("Clan champion"), CCSeason::RARITY_LEGENDARY, 0, 0, 0, 1},
+	{"t_clan_dynasty", CCSeason::CAT_TITLE, Localizable("Dynasty"), CCSeason::RARITY_LEGENDARY, 0, 0, 0, 5},
 };
 static constexpr int s_NumItems = (int)(sizeof(s_aItems) / sizeof(s_aItems[0]));
 
@@ -303,6 +322,11 @@ bool CCSeason::SnowOn() const
 
 bool CCSeason::Owned(const SItem &Item) const
 {
+	if(IsClanItem(Item))
+	{
+		const CCClan &Clan = GameClient()->m_CClan;
+		return (Item.m_ClanLevel <= 0 || Clan.Level() >= Item.m_ClanLevel) && (Item.m_ClanTrophies <= 0 || Clan.Trophies() >= Item.m_ClanTrophies);
+	}
 	if(Item.m_Tier > 0)
 		return Tier() >= Item.m_Tier;
 	if(Item.m_Level > 0)
@@ -312,12 +336,32 @@ bool CCSeason::Owned(const SItem &Item) const
 
 void CCSeason::UnlockText(const SItem &Item, char *pBuf, int BufSize) const
 {
-	if(Item.m_Tier > 0)
+	if(IsClanItem(Item))
+	{
+		if(Item.m_ClanTrophies > 0)
+			str_format(pBuf, BufSize, Localize("Clan with %d tournament trophies"), Item.m_ClanTrophies);
+		else
+			str_format(pBuf, BufSize, Localize("Clan level %d"), Item.m_ClanLevel);
+	}
+	else if(Item.m_Tier > 0)
 		str_format(pBuf, BufSize, Localize("Battle pass tier %d"), Item.m_Tier);
 	else if(Item.m_Level > 0)
 		str_format(pBuf, BufSize, Localize("Client level %d"), Item.m_Level);
 	else
 		str_copy(pBuf, Localize("Free"), BufSize);
+}
+
+void CCSeason::DropUnowned()
+{
+	for(int Cat = 0; Cat < NUM_CATS; Cat++)
+	{
+		const SItem *pItem = Find(m_aaEquipped[Cat]);
+		if(pItem && IsClanItem(*pItem) && !Owned(*pItem))
+		{
+			str_copy(m_aaEquipped[Cat], DefaultItem(Cat), sizeof(m_aaEquipped[Cat]));
+			m_Dirty = true;
+		}
+	}
 }
 
 void CCSeason::Equip(int Cat, const char *pId)

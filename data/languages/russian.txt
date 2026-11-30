@@ -3854,3 +3854,514 @@ Unlocks at level %d
 Unlocks at tier %d
 == Открывается на уровне пропуска %d
 
+%s XP, top level
+== %s XP, максимальный уровень
+
+%s invites you to the clan %s
+== %s приглашает вас в клан %s
+
+%s is now %s
+== %s теперь %s
+
+%s is the new leader
+== %s — новый лидер
+
+%s joined the clan
+== %s вступил в клан
+
+%s was removed from the clan
+== %s исключён из клана
+
+2 to 5 letters
+== От 2 до 5 букв
+
+A clan is a team of players. Everybody who plays adds experience to the clan, the clan grows in level and opens its own wardrobe, and every week the clans race for the most KoG points and the most time played.
+== Клан — это команда игроков. Каждый, кто играет, приносит клану опыт, клан растёт в уровне и открывает свой гардероб, а каждую неделю кланы соревнуются за самое большое число очков KoG и самое долгое время в игре.
+
+A clan with this name exists already
+== Клан с таким названием уже существует
+
+Accept applications at once
+== Принимать заявки сразу
+
+Also changes ranks and the look of the clan
+== Также меняет ранги и внешний вид клана
+
+Applications
+== Заявки
+
+Applied
+== Заявка подана
+
+Apply
+== Подать заявку
+
+As avatar
+== Как аватар
+
+As banner
+== Как баннер
+
+Avatar
+== Аватар
+
+Avatar: square PNG, 256x256 is best, up to 350 KB
+== Аватар: квадратный PNG, лучше 256x256, до 350 КБ
+
+Banner
+== Баннер
+
+Banner and avatar
+== Баннер и аватар
+
+Banner: PNG, 1024x256 is best, up to 900 KB
+== Баннер: PNG, лучше 1024x256, до 900 КБ
+
+Champions' plate
+== Табличка чемпионов
+
+Champions' podium
+== Пьедестал чемпионов
+
+Change it in the tab Banner
+== Меняется во вкладке «Баннер»
+
+Choose a PNG below. It is shown to everybody.
+== Выберите PNG ниже. Его увидят все.
+
+Clan banner
+== Баннер клана
+
+Clan champion
+== Чемпион клана
+
+Clan elite
+== Элита клана
+
+Clan hall: bronze
+== Зал клана: бронза
+
+Clan hall: silver
+== Зал клана: серебро
+
+Clan hall: gold
+== Зал клана: золото
+
+Clan hall: diamond
+== Зал клана: алмаз
+
+Clan information
+== Информация о клане
+
+Clan legend
+== Легенда клана
+
+Clan level
+== Уровень клана
+
+Clan level %d
+== Уровень клана %d
+
+Clan level %d. The next piece, %s, opens at level %d.
+== Уровень клана: %d. Следующая вещь, %s, откроется на уровне %d.
+
+Clan level %d. Win tournaments for the trophy pieces.
+== Уровень клана: %d. Побеждайте в турнирах ради трофейных вещей.
+
+Clan member
+== Участник клана
+
+Clan name
+== Название клана
+
+Clan plate: bronze
+== Табличка клана: бронза
+
+Clan plate: silver
+== Табличка клана: серебро
+
+Clan plate: gold
+== Табличка клана: золото
+
+Clan plate: royal
+== Табличка клана: королевская
+
+Clan roles
+== Роли клана
+
+Clan settings
+== Настройки клана
+
+Clan statistics
+== Статистика клана
+
+Clan tag in the game
+== Тег клана в игре
+
+Clan veteran
+== Ветеран клана
+
+Clan wardrobe
+== Гардероб клана
+
+Clan with %d tournament trophies
+== Клан с трофеями турниров: %d
+
+Clans
+== Кланы
+
+Clans (in the main menu)
+== Кланы (в главном меню)
+
+Clans need the lobby and the sharing of your presence. Turn them on to see and join clans.
+== Для кланов нужны лобби и показ вашего присутствия. Включите их, чтобы видеть кланы и вступать в них.
+
+Click to wear
+== Нажмите, чтобы надеть
+
+Colours
+== Цвета
+
+Connecting to the clan service...
+== Подключение к службе кланов...
+
+Create a clan
+== Создать клан
+
+Create the clan
+== Создать клан
+
+Creating the clan...
+== Создаём клан...
+
+Danger zone
+== Опасная зона
+
+Default names
+== Стандартные названия
+
+Deputies and the leader change the look of the clan.
+== Внешний вид клана меняют заместители и лидер.
+
+[Clan rank]
+Deputy
+== Заместитель
+
+Description
+== Описание
+
+Draw it
+== Нарисовать
+
+Dynasty
+== Династия
+
+End the clan
+== Распустить клан
+
+Ends in %s. The most KoG points and the most time played win a trophy.
+== Закончится через %s. Клан с наибольшим числом очков KoG и клан с наибольшим временем игры получают трофей.
+
+Everything, including the rules and the end of the clan
+== Всё, включая правила и роспуск клана
+
+Find a clan
+== Найти клан
+
+First colour
+== Первый цвет
+
+Full
+== Нет мест
+
+Given XP
+== Опыт
+
+Hand the leadership to somebody first, or disband the clan
+== Сначала передайте лидерство или распустите клан
+
+In the clan
+== В клане
+
+Invitation sent to %s
+== Приглашение отправлено: %s
+
+Invite only
+== По приглашению
+
+Invites, takes applications, removes members
+== Приглашает, принимает заявки, исключает участников
+
+Last week, points: %s
+== Прошлая неделя, очки: %s
+
+Last week, time: %s
+== Прошлая неделя, время: %s
+
+[Clan rank]
+Leader
+== Лидер
+
+Leave the clan
+== Покинуть клан
+
+Leave your clan first
+== Сначала покиньте свой клан
+
+Level %d
+== Уровень %d
+
+Loading the clan...
+== Загрузка клана...
+
+Loading the clans...
+== Загрузка кланов...
+
+[Clan rank]
+Member
+== Участник
+
+Members
+== Участники
+
+My clan
+== Мой клан
+
+New clan
+== Новый клан
+
+No applications right now.
+== Сейчас заявок нет.
+
+No clans found
+== Кланы не найдены
+
+No clans yet. Be the first!
+== Кланов пока нет. Станьте первым!
+
+No connection to the clan service
+== Нет связи со службой кланов
+
+No connection to the clan service yet
+== Связи со службой кланов пока нет
+
+No description
+== Без описания
+
+No description yet
+== Описания пока нет
+
+Nobody has invited you yet. Ask a clan leader, or look for a clan that takes everybody.
+== Вас пока никто не приглашал. Спросите лидера клана или найдите клан, который принимает всех.
+
+Nobody has played for a clan this week yet.
+== На этой неделе за клан ещё никто не играл.
+
+[Clan rank]
+Officer
+== Офицер
+
+Officers and higher take applications.
+== Заявки принимают офицеры и выше.
+
+Online now
+== Сейчас онлайн
+
+Only the leader can rename the roles.
+== Переименовать роли может только лидер.
+
+Open clan
+== Открытый клан
+
+Open the folder
+== Открыть папку
+
+Or pick a friend
+== Или выберите друга
+
+Overview
+== Обзор
+
+Own picture
+== Своя картинка
+
+Pattern and symbol
+== Узор и символ
+
+Pictures
+== Картинки
+
+Players can apply
+== Игроки могут подавать заявки
+
+Players join without waiting
+== Игроки вступают без ожидания
+
+Plays for the clan and wears its wardrobe
+== Играет за клан и носит его гардероб
+
+Points this week
+== Очки за неделю
+
+Put PNG pictures into the folder and they appear here.
+== Положите PNG-картинки в папку, и они появятся здесь.
+
+Rating
+== Рейтинг
+
+Really end the clan? Click again
+== Точно распустить клан? Нажмите ещё раз
+
+Rename the roles
+== Переименовать роли
+
+Roles
+== Роли
+
+Save names
+== Сохранить названия
+
+Save the look
+== Сохранить вид
+
+Saved
+== Сохранено
+
+Search by name or tag
+== Поиск по названию или тегу
+
+Second colour
+== Второй цвет
+
+Tag
+== Тег
+
+The avatar needs 64 to 1024 pixels and must be nearly square
+== Аватар — от 64 до 1024 пикселей, почти квадратный
+
+The banner needs at least 256x64 pixels and must be wide (1024x256 is best)
+== Баннер — не меньше 256x64 пикселей и широкий (лучше всего 1024x256)
+
+The clan %s was created
+== Клан %s создан
+
+The clan does not exist any more
+== Такого клана больше нет
+
+The clan is closed, nobody can apply.
+== Клан закрыт, заявки подавать нельзя.
+
+The clan is full
+== В клане нет мест
+
+The clan was disbanded
+== Клан распущен
+
+The description is too long or has quotes
+== Описание слишком длинное или содержит кавычки
+
+The file could not be read
+== Не удалось прочитать файл
+
+The leader can end the clan. Everybody is removed and the clan disappears from the list. To keep the clan, give the leadership to somebody in the tab Members first.
+== Лидер может распустить клан. Все участники будут исключены, а клан пропадёт из списка. Чтобы сохранить клан, сначала передайте лидерство кому-нибудь во вкладке «Участники».
+
+The name cannot be changed later. Everybody can find the clan by it.
+== Название потом изменить нельзя. По нему все смогут найти клан.
+
+The name needs %d to %d characters, without quotes
+== Название — от %d до %d символов, без кавычек
+
+The picture could not be opened
+== Не удалось открыть картинку
+
+The picture is too big (at most %d KB)
+== Картинка слишком большая (не более %d КБ)
+
+The tag needs %d to %d characters, without quotes
+== Тег — от %d до %d символов, без кавычек
+
+The tag or the description is not valid
+== Тег или описание недопустимы
+
+This clan takes only invited players
+== Этот клан принимает только приглашённых игроков
+
+This file name is not allowed
+== Это имя файла недопустимо
+
+This is how your clan looks in the list
+== Так ваш клан выглядит в списке
+
+This is not a PNG picture
+== Это не PNG-картинка
+
+This player is in the clan already
+== Этот игрок уже в клане
+
+Time this week
+== Время за неделю
+
+Top of the clans
+== Топ кланов
+
+Trophies
+== Трофеи
+
+Turn on clans
+== Включить кланы
+
+Undo
+== Отменить
+
+Use it
+== Применить
+
+Use my clan tag as my clan name in the game
+== Использовать тег клана как название клана в игре
+
+Wardrobe
+== Гардероб
+
+Weekly tournament
+== Недельный турнир
+
+What is your clan about?
+== О чём ваш клан?
+
+Worn
+== Надето
+
+You are in a clan already. Leave it first to start another.
+== Вы уже в клане. Сначала покиньте его, чтобы создать другой.
+
+You are no longer in a clan
+== Вы больше не состоите в клане
+
+You are no longer in the clan
+== Вы больше не состоите в клане
+
+You can leave the clan with the button at the top. Your experience stays with the clan.
+== Покинуть клан можно кнопкой сверху. Ваш опыт останется клану.
+
+You joined the clan %s
+== Вы вступили в клан %s
+
+You left the clan
+== Вы покинули клан
+
+Your application was sent
+== Заявка отправлена
+
+Your clan
+== Ваш клан
+
+Others see the tag as your clan name
+== Другие видят тег как название вашего клана
+
+Your own pictures
+== Ваши картинки
+
+invited by %s
+== приглашение от %s
+

@@ -310,6 +310,36 @@ SPadStyle PadStyle(const char *pId)
 		Style.m_Fill = ColorRGBA(0.16f, 0.12f, 0.26f, 1.0f);
 		Style.m_Decor = PAD_DECOR_CROWN;
 	}
+	else if(str_comp(pId, "p_clan_bronze") == 0)
+	{
+		Style.m_Edge = ColorRGBA(0.86f, 0.54f, 0.28f, 1.0f);
+		Style.m_Fill = ColorRGBA(0.22f, 0.11f, 0.05f, 1.0f);
+		Style.m_Decor = PAD_DECOR_STRIPES;
+	}
+	else if(str_comp(pId, "p_clan_silver") == 0)
+	{
+		Style.m_Edge = ColorRGBA(0.80f, 0.85f, 0.95f, 1.0f);
+		Style.m_Fill = ColorRGBA(0.13f, 0.15f, 0.21f, 1.0f);
+		Style.m_Decor = PAD_DECOR_CRYSTALS;
+	}
+	else if(str_comp(pId, "p_clan_gold") == 0)
+	{
+		Style.m_Edge = ColorRGBA(1.0f, 0.80f, 0.30f, 1.0f);
+		Style.m_Fill = ColorRGBA(0.26f, 0.18f, 0.04f, 1.0f);
+		Style.m_Decor = PAD_DECOR_STARS;
+	}
+	else if(str_comp(pId, "p_clan_diamond") == 0)
+	{
+		Style.m_Edge = ColorRGBA(0.55f, 0.95f, 1.0f, 1.0f);
+		Style.m_Fill = ColorRGBA(0.05f, 0.17f, 0.24f, 1.0f);
+		Style.m_Decor = PAD_DECOR_CROWN;
+	}
+	else if(str_comp(pId, "p_clan_champion") == 0)
+	{
+		Style.m_Edge = ColorRGBA(1.0f, 0.55f, 0.85f, 1.0f);
+		Style.m_Fill = ColorRGBA(0.22f, 0.07f, 0.20f, 1.0f);
+		Style.m_Decor = PAD_DECOR_AURORA;
+	}
 	return Style;
 }
 
@@ -507,6 +537,51 @@ SPlateStyle PlateStyle(const char *pId)
 		Style.m_Edge = ColorRGBA(1.0f, 1.0f, 1.0f, 0.95f);
 		Style.m_Text = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
 		Style.m_Glow = 0.9f;
+	}
+	else if(str_comp(pId, "n_clan_bronze") == 0)
+	{
+		Style.m_Fill = ColorRGBA(0.32f, 0.17f, 0.07f, 1.0f);
+		Style.m_Fill2 = ColorRGBA(0.22f, 0.11f, 0.05f, 1.0f);
+		Style.m_Gradient = true;
+		Style.m_Edge = ColorRGBA(0.86f, 0.54f, 0.28f, 0.95f);
+		Style.m_Text = ColorRGBA(1.0f, 0.86f, 0.70f, 1.0f);
+		Style.m_Glow = 0.3f;
+	}
+	else if(str_comp(pId, "n_clan_silver") == 0)
+	{
+		Style.m_Fill = ColorRGBA(0.25f, 0.28f, 0.36f, 1.0f);
+		Style.m_Fill2 = ColorRGBA(0.14f, 0.16f, 0.22f, 1.0f);
+		Style.m_Gradient = true;
+		Style.m_Edge = ColorRGBA(0.85f, 0.90f, 1.0f, 0.95f);
+		Style.m_Text = ColorRGBA(0.96f, 0.98f, 1.0f, 1.0f);
+		Style.m_Glow = 0.45f;
+	}
+	else if(str_comp(pId, "n_clan_gold") == 0)
+	{
+		Style.m_Fill = ColorRGBA(0.46f, 0.32f, 0.05f, 1.0f);
+		Style.m_Fill2 = ColorRGBA(0.28f, 0.18f, 0.03f, 1.0f);
+		Style.m_Gradient = true;
+		Style.m_Edge = ColorRGBA(1.0f, 0.82f, 0.32f, 1.0f);
+		Style.m_Text = ColorRGBA(1.0f, 0.93f, 0.66f, 1.0f);
+		Style.m_Glow = 0.65f;
+	}
+	else if(str_comp(pId, "n_clan_royal") == 0)
+	{
+		Style.m_Fill = ColorRGBA(0.34f, 0.12f, 0.58f, 1.0f);
+		Style.m_Fill2 = ColorRGBA(0.62f, 0.42f, 0.10f, 1.0f);
+		Style.m_Gradient = true;
+		Style.m_Edge = ColorRGBA(1.0f, 0.88f, 0.55f, 1.0f);
+		Style.m_Text = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
+		Style.m_Glow = 0.85f;
+	}
+	else if(str_comp(pId, "n_clan_champion") == 0)
+	{
+		Style.m_Fill = ColorRGBA(0.62f, 0.10f, 0.36f, 1.0f);
+		Style.m_Fill2 = ColorRGBA(0.90f, 0.60f, 0.12f, 1.0f);
+		Style.m_Gradient = true;
+		Style.m_Edge = ColorRGBA(1.0f, 0.95f, 0.75f, 1.0f);
+		Style.m_Text = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
+		Style.m_Glow = 1.0f;
 	}
 	return Style;
 }

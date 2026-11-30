@@ -43,6 +43,8 @@ public:
 		int m_Rarity;
 		int m_Tier; // battle pass tier that gives it, 0 when not from the pass
 		int m_Level; // client level that gives it, 0 when not from a level
+		int m_ClanLevel = 0; // level of your clan that gives it (the wardrobe of the clan), 0 when not from a clan
+		int m_ClanTrophies = 0; // tournament trophies of your clan that give it
 	};
 
 	static constexpr int NUM_TIERS = 40;
@@ -93,6 +95,10 @@ public:
 	bool Owned(const SItem &Item) const;
 	const char *Equipped(int Cat) const { return m_aaEquipped[Cat]; }
 	void Equip(int Cat, const char *pId);
+	// takes off what is worn but not owned any more (clan items when you leave the clan)
+	void DropUnowned();
+	// the item belongs to the wardrobe of the clans
+	static bool IsClanItem(const SItem &Item) { return Item.m_ClanLevel > 0 || Item.m_ClanTrophies > 0; }
 	// short text that says how an item is unlocked ("Tier 4", "Level 10", "")
 	void UnlockText(const SItem &Item, char *pBuf, int BufSize) const;
 
