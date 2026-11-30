@@ -4501,3 +4501,168 @@ KoG statistics
 Profile look
 == Вид профиля
 
+A friend with Cr1stal Client gets a card with a join button.
+== Друг с Cr1stal Client получит карточку с кнопкой «Зайти».
+
+Add friends to the team. Maps where two or more of you have a place in the best-maps list of the KoG site show up here.
+== Добавь друзей в команду. Здесь появятся карты, на которых у двоих и более из вас есть место в списке лучших на сайте KoG.
+
+Add the map you are on
+== Добавить карту, на которой ты играешь
+
+Best record
+== Лучший рекорд
+
+Card with a join button when a friend starts to play or invites me
+== Карточка с кнопкой «Зайти», когда друг начинает играть или зовёт меня
+
+Click to copy the name
+== Нажми, чтобы скопировать название
+
+Click to unpin
+== Нажми, чтобы открепить
+
+Dismiss
+== Скрыть
+
+Favourite teammate
+== Любимый тиммейт
+
+Friends and modes
+== Друзья и режимы
+
+How long the card stays
+== Сколько висит карточка
+
+Invite all online friends
+== Позвать всех друзей онлайн
+
+Invite to play
+== Позвать играть
+
+KoG
+== KoG
+
+KoG performance mode (switches off the effects that cost FPS)
+== Режим производительности KoG (отключает эффекты, которые съедают FPS)
+
+Lv
+== Ур.
+
+Map name
+== Название карты
+
+Minutes without input until AFK
+== Минут без действий до AFK
+
+My team
+== Моя команда
+
+Name of the team
+== Название команды
+
+No friends yet. Add them with the heart in the player list or in the server list.
+== Друзей пока нет. Добавь их сердечком в списке игроков или в списке серверов.
+
+No map in common yet: the maps where two or more of you have a best place show up here.
+== Общих карт пока нет: здесь появятся карты, на которых у двоих и более из вас есть лучшее место.
+
+No numbers from the KoG site
+== Нет данных с сайта KoG
+
+Nobody with this name
+== Никого с таким ником
+
+On your server
+== На твоём сервере
+
+Online · in the menu
+== Онлайн · в меню
+
+Online · server is hidden
+== Онлайн · сервер скрыт
+
+Pick below
+== Выбери ниже
+
+Pick up to four things to show
+== Выбери до четырёх пунктов для показа
+
+Plays
+== Играет
+
+Plays on a server
+== Играет на сервере
+
+Refresh the numbers of the team
+== Обновить цифры команды
+
+Second record
+== Второй рекорд
+
+Shared records
+== Общие рекорды
+
+Show AFK above the nickname (game minimised or no input)
+== Показывать AFK над ником (игра свёрнута или нет действий)
+
+Showcase
+== Витрина
+
+Streamer mode (hides the server, whispers and alerts)
+== Режим стримера (прячет сервер, шёпот и уведомления)
+
+Streamer mode: the server is not shown
+== Режим стримера: сервер не показывается
+
+The team is full
+== Команда заполнена
+
+Third record
+== Третий рекорд
+
+Time played
+== Время в игре
+
+Turn on the lobby and sharing in the settings to invite friends.
+== Включи лобби и обмен данными в настройках, чтобы звать друзей.
+
+Want to play
+== Хочу пройти
+
+Write down the maps you want to play. Click one to copy its name.
+== Запиши карты, которые хочешь пройти. Нажми на карту, чтобы скопировать название.
+
+YOU
+== ТЫ
+
+You are not on a server
+== Ты не на сервере
+
+Your friends can be added here with one click
+== Друзей можно добавить сюда одним нажатием
+
+h
+== ч
+
+hidden (streamer mode)
+== скрыто (режим стримера)
+
+invites you to play
+== зовёт тебя играть
+
+maps finished
+== карт пройдено
+
+of
+== из
+
+points
+== очков
+
+started to play
+== начал играть
+
+tiers
+== уровней
+

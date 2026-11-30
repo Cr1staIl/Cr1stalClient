@@ -1,6 +1,7 @@
 /* Cr1stal Client: lobby, play with friends in one locked team. Based on DDNet, see licence.txt. */
 #include "cclient_lobby.h"
 
+#include "cclient_friends.h"
 #include "cclient_presence.h"
 
 #include <base/math.h>
@@ -152,9 +153,25 @@ void CCLobby::SendHeartbeat()
 	m_NextHeartbeat = time_get() + time_freq() * 40;
 	char aEscaped[128];
 	char aUrl[256];
-	char aBody[256];
+	char aBody[640];
 	str_format(aUrl, sizeof(aUrl), "%s/o/%s.json", CCPresence::DatabaseUrl(), m_aOwnKey);
-	str_format(aBody, sizeof(aBody), "{\"n\":\"%s\",\"t\":{\".sv\":\"timestamp\"}}", EscapeJson(aEscaped, sizeof(aEscaped), m_aOwnName));
+	// where you play and if you are AFK, only for the friends list (not in streamer mode)
+	char aAddress[128], aServer[64], aMap[64];
+	GameClient()->m_CFriends.FillPresence(aAddress, sizeof(aAddress), aServer, sizeof(aServer), aMap, sizeof(aMap));
+	const int Flags = GameClient()->m_CFriends.PresenceFlags();
+	int Length = str_format(aBody, sizeof(aBody), "{\"n\":\"%s\",\"t\":{\".sv\":\"timestamp\"}", EscapeJson(aEscaped, sizeof(aEscaped), m_aOwnName));
+	if(Flags != 0)
+		Length += str_format(aBody + Length, sizeof(aBody) - Length, ",\"f\":%d", Flags);
+	if(aAddress[0])
+	{
+		char aEscapedAddress[260], aEscapedServer[140], aEscapedMap[140];
+		Length += str_format(aBody + Length, sizeof(aBody) - Length, ",\"a\":\"%s\"", EscapeJson(aEscapedAddress, sizeof(aEscapedAddress), aAddress));
+		if(aServer[0])
+			Length += str_format(aBody + Length, sizeof(aBody) - Length, ",\"s\":\"%s\"", EscapeJson(aEscapedServer, sizeof(aEscapedServer), aServer));
+		if(aMap[0])
+			Length += str_format(aBody + Length, sizeof(aBody) - Length, ",\"m\":\"%s\"", EscapeJson(aEscapedMap, sizeof(aEscapedMap), aMap));
+	}
+	str_append(aBody, "}", sizeof(aBody));
 	m_pHeartbeat = HttpPostJson(aUrl, aBody);
 	m_pHeartbeat->HeaderString("X-HTTP-Method-Override", "PUT");
 	m_pHeartbeat->Timeout(CTimeout{5000, 15000, 500, 10});
@@ -187,7 +204,9 @@ void CCLobby::ReadHeartbeat()
 
 void CCLobby::PollOnline()
 {
-	m_NextOnlinePoll = time_get() + time_freq() * 15;
+	const bool PageOpen = time_get() - m_PageSeen < time_freq();
+	// the friends list needs the notes too, just not as often as a page that is on the screen
+	m_NextOnlinePoll = time_get() + time_freq() * (PageOpen ? 15 : 30);
 	char aUrl[320];
 	str_format(aUrl, sizeof(aUrl), "%s/o.json?orderBy=%%22t%%22&startAt=%lld&limitToLast=250", CCPresence::DatabaseUrl(), (long long)(ServerNowMs() - FRESH_ONLINE_MS));
 	m_pOnline = HttpGet(aUrl);
@@ -209,6 +228,7 @@ void CCLobby::ReadOnline()
 	if(pJson && pJson->type == json_object)
 	{
 		m_vOnlineNames.clear();
+		m_vOnline.clear();
 		const int64_t Now = ServerNowMs();
 		for(unsigned i = 0; i < pJson->u.object.length; i++)
 		{
@@ -220,15 +240,39 @@ void CCLobby::ReadOnline()
 			if(str_comp(pJson->u.object.values[i].name, m_aOwnKey) == 0)
 				continue;
 			m_vOnlineNames.push_back(pName);
+			SOnline Online;
+			Online.m_Name = pName;
+			int64_t Flags = 0;
+			if(JsonInt(pEntry, "f", &Flags))
+				Online.m_Flags = (int)Flags;
+			const char *pAddress = JsonString(pEntry, "a");
+			const char *pServer = JsonString(pEntry, "s");
+			const char *pMap = JsonString(pEntry, "m");
+			if(pAddress)
+				Online.m_Address = pAddress;
+			if(pServer)
+				Online.m_Server = pServer;
+			if(pMap)
+				Online.m_Map = pMap;
+			m_vOnline.push_back(std::move(Online));
 		}
 		std::sort(m_vOnlineNames.begin(), m_vOnlineNames.end(), [](const std::string &A, const std::string &B) { return str_comp_nocase(A.c_str(), B.c_str()) < 0; });
 	}
 	else if(pJson && pJson->type == json_null)
 	{
 		m_vOnlineNames.clear();
+		m_vOnline.clear();
 	}
 	if(pJson)
 		json_value_free(pJson);
+}
+
+const CCLobby::SOnline *CCLobby::FindOnline(const char *pName) const
+{
+	for(const SOnline &Online : m_vOnline)
+		if(str_comp(Online.m_Name.c_str(), pName) == 0)
+			return &Online;
+	return nullptr;
 }
 
 bool CCLobby::IsOnline(const char *pName) const
@@ -266,22 +310,41 @@ void CCLobby::ReadInbox()
 	if(pJson && (pJson->type == json_object || pJson->type == json_null))
 	{
 		std::vector<SInvite> vInvites;
+		std::vector<SJoinInvite> vJoinInvites;
 		const int64_t Now = ServerNowMs();
 		if(pJson->type == json_object)
 		{
-			for(unsigned i = 0; i < pJson->u.object.length && vInvites.size() < 6; i++)
+			for(unsigned i = 0; i < pJson->u.object.length && vInvites.size() < 6 && vJoinInvites.size() < 6; i++)
 			{
 				const json_value *pEntry = pJson->u.object.values[i].value;
 				const char *pFrom = pJson->u.object.values[i].name;
 				const char *pName = JsonString(pEntry, "n");
 				const char *pLobby = JsonString(pEntry, "l");
 				const char *pLeader = JsonString(pEntry, "ln");
+				const char *pAddress = JsonString(pEntry, "a");
 				int64_t Time = 0;
-				if(!IsKey(pFrom) || !pName || !pLobby || !IsKey(pLobby) || !JsonInt(pEntry, "t", &Time) || Time < Now - FRESH_INVITE_MS)
+				if(!IsKey(pFrom) || !pName || !JsonInt(pEntry, "t", &Time) || Time < Now - FRESH_INVITE_MS)
 					continue;
 				char aId[64];
 				str_format(aId, sizeof(aId), "%s:%lld", pFrom, (long long)Time);
 				if(std::find(m_vIgnored.begin(), m_vIgnored.end(), aId) != m_vIgnored.end())
+					continue;
+				if(pAddress && pAddress[0])
+				{
+					// a friend asks to join him on his server
+					SJoinInvite Join;
+					Join.m_FromKey = pFrom;
+					Join.m_FromName = pName;
+					Join.m_Address = pAddress;
+					const char *pServer = JsonString(pEntry, "s");
+					const char *pMap = JsonString(pEntry, "m");
+					Join.m_Server = pServer ? pServer : "";
+					Join.m_Map = pMap ? pMap : "";
+					Join.m_Time = Time;
+					vJoinInvites.push_back(std::move(Join));
+					continue;
+				}
+				if(!pLobby || !IsKey(pLobby))
 					continue;
 				if(m_InLobby && str_comp(pLobby, m_aLobby) == 0)
 					continue;
@@ -297,7 +360,7 @@ void CCLobby::ReadInbox()
 		for(const SInvite &Invite : vInvites)
 		{
 			const bool Known = std::any_of(m_vInvites.begin(), m_vInvites.end(), [&](const SInvite &Old) { return Old.m_FromKey == Invite.m_FromKey && Old.m_Time == Invite.m_Time; });
-			if(!Known)
+			if(!Known && !g_Config.m_CcStreamerMode)
 			{
 				char aText[160];
 				str_format(aText, sizeof(aText), Localize("%s invites you to a lobby (console: cc_lobby_accept)"), Invite.m_FromName.c_str());
@@ -305,9 +368,43 @@ void CCLobby::ReadInbox()
 			}
 		}
 		m_vInvites = vInvites;
+		m_vJoinInvites = vJoinInvites;
 	}
 	if(pJson)
 		json_value_free(pJson);
+}
+
+void CCLobby::RemoveJoinInvite(const char *pFromKey)
+{
+	for(size_t i = 0; i < m_vJoinInvites.size(); i++)
+	{
+		if(m_vJoinInvites[i].m_FromKey != pFromKey)
+			continue;
+		char aPath[96];
+		str_format(aPath, sizeof(aPath), "inv/%s/%s", m_aOwnKey, pFromKey);
+		Delete(aPath);
+		char aId[64];
+		str_format(aId, sizeof(aId), "%s:%lld", pFromKey, (long long)m_vJoinInvites[i].m_Time);
+		m_vIgnored.push_back(aId);
+		m_vJoinInvites.erase(m_vJoinInvites.begin() + i);
+		return;
+	}
+}
+
+void CCLobby::InviteToServer(const char *pName, const char *pAddress, const char *pServer, const char *pMap)
+{
+	if(!Enabled() || !m_HaveOffset || !pName[0] || !pAddress[0] || str_comp(pName, m_aOwnName) == 0)
+		return;
+	char aTarget[17];
+	CCPresence::NameKey(aTarget, pName);
+	char aPath[96];
+	str_format(aPath, sizeof(aPath), "inv/%s/%s", aTarget, m_aOwnKey);
+	char aOwn[128], aAddress[260], aServer[140], aMap[140];
+	char aBody[700];
+	str_format(aBody, sizeof(aBody), "{\"n\":\"%s\",\"a\":\"%s\",\"s\":\"%s\",\"m\":\"%s\",\"t\":{\".sv\":\"timestamp\"}}",
+		EscapeJson(aOwn, sizeof(aOwn), m_aOwnName), EscapeJson(aAddress, sizeof(aAddress), pAddress),
+		EscapeJson(aServer, sizeof(aServer), pServer), EscapeJson(aMap, sizeof(aMap), pMap));
+	Put(aPath, aBody);
 }
 
 void CCLobby::Invite(const char *pName)
@@ -800,7 +897,7 @@ void CCLobby::OnUpdate()
 		return;
 
 	const bool PageOpen = Now - m_PageSeen < time_freq();
-	if(PageOpen && Now >= m_NextOnlinePoll && !m_pOnline)
+	if((PageOpen || GameClient()->m_CFriends.WantsOnline()) && Now >= m_NextOnlinePoll && !m_pOnline)
 		PollOnline();
 	if(Now >= m_NextInboxPoll && !m_pInbox)
 		PollInbox();

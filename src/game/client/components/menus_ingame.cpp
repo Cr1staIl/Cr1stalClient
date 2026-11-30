@@ -723,7 +723,7 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 
 	ServerInfo.HSplitTop(FontSizeBody, &Label, &ServerInfo);
 	char aBuf[256];
-	str_format(aBuf, sizeof(aBuf), "%s: %s", Localize("Address"), CurrentServerInfo.m_aAddress);
+	str_format(aBuf, sizeof(aBuf), "%s: %s", Localize("Address"), g_Config.m_CcStreamerMode ? Localize("hidden (streamer mode)") : CurrentServerInfo.m_aAddress);
 	Ui()->DoLabel(&Label, aBuf, FontSizeBody, TEXTALIGN_ML);
 
 	if(GameClient()->m_Snap.m_pLocalInfo)

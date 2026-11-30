@@ -835,7 +835,8 @@ void CMenus::RenderCcHub(CUIRect Screen)
 			CCStyle::Upper(Localize("Locker")),
 			CCStyle::Upper(Localize("Battle pass")),
 			CCStyle::Upper(Localize("Quests")),
-			CCStyle::Upper(Localize("Clans"))};
+			CCStyle::Upper(Localize("Clans")),
+			CCStyle::Upper(Localize("Team"))};
 		float FontSize = 10.5f;
 		float aWidths[NUM_HUB_TABS];
 		const float Available = std::max(0.0f, Right.x + Right.w - Left.x);
@@ -957,6 +958,9 @@ void CMenus::RenderCcHub(CUIRect Screen)
 			break;
 		case HUB_TAB_CLAN:
 			RenderCcClans(Content);
+			break;
+		case HUB_TAB_TEAM:
+			RenderCcTeam(Content);
 			break;
 		default:
 			RenderCcLobby(Content);

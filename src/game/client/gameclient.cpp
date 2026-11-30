@@ -208,6 +208,8 @@ void CGameClient::OnConsoleInit()
 					      &m_ClientIndicator, // bestclient
 					      &m_CPresence, // Cr1stal Client
 					      &m_CLobby, // Cr1stal Client
+					      &m_CFriends, // Cr1stal Client
+					      &m_CTeam, // Cr1stal Client
 					      &m_CClan, // Cr1stal Client
 					      &m_CPlaytime, // Cr1stal Client
 					      &m_CKogStats, // Cr1stal Client

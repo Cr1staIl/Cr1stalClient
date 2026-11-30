@@ -66,6 +66,7 @@ public:
 	float m_FontSizeBClientVersion;
 	char m_aBClientVersion[32];
 	bool m_ShowVoiceTalking;
+	bool m_ShowAfk; // Cr1stal Client
 	bool m_ShowTeeCoords;
 	int m_TeeCoordX100;
 	float m_FontSizeTeeCoords;
@@ -886,6 +887,34 @@ public:
 		CNamePlatePart(This) {}
 };
 
+// Cr1stal Client: "AFK" above the nickname of a player who minimised the game or stands still
+class CNamePlatePartAfk : public CNamePlatePartText
+{
+private:
+	float m_FontSize = -INFINITY;
+
+protected:
+	bool UpdateNeeded(CGameClient &This, const CNamePlateData &Data) override
+	{
+		m_Visible = Data.m_ShowAfk;
+		if(!m_Visible)
+			return false;
+		m_Color = ColorRGBA(1.0f, 0.78f, 0.25f, Data.m_Color.a);
+		return m_FontSize != Data.m_FontSize;
+	}
+	void UpdateText(CGameClient &This, const CNamePlateData &Data) override
+	{
+		m_FontSize = Data.m_FontSize;
+		CTextCursor Cursor;
+		Cursor.m_FontSize = m_FontSize * 0.7f;
+		This.TextRender()->CreateOrAppendTextContainer(m_TextContainerIndex, &Cursor, "AFK");
+	}
+
+public:
+	CNamePlatePartAfk(CGameClient &This) :
+		CNamePlatePartText(This) {}
+};
+
 class CNamePlatePartBClientIndicator : public CNamePlatePartIcon
 {
 protected:
@@ -1165,6 +1194,8 @@ private:
 			// bestclient
 			AddPart<CNamePlatePartName>(This);
 			AddPart<CNamePlatePartNewLine>(This);
+			AddPart<CNamePlatePartAfk>(This); // Cr1stal Client
+			AddPart<CNamePlatePartNewLine>(This); // Cr1stal Client
 			// bestclient
 			AddPart<CNamePlatePartTeeCoord>(This);
 			AddPart<CNamePlatePartNewLine>(This);
@@ -1463,6 +1494,7 @@ void CNamePlates::RenderNamePlateGame(vec2 Position, const CNetObj_PlayerInfo *p
 	Data.m_IsUserLightIndicator = Data.m_ShowBClientIndicator && GameClient()->m_ClientIndicator.IsPlayerLightEdition(pPlayerInfo->m_ClientId);
 	Data.m_ShowVoiceTalking = g_Config.m_BcVoiceChatNameplateIcon != 0 &&
 				  GameClient()->m_VoiceChat.IsClientTalking(pPlayerInfo->m_ClientId);
+	Data.m_ShowAfk = g_Config.m_CcAfkStatus && GameClient()->m_CFriends.IsAfk(pPlayerInfo->m_ClientId); // Cr1stal Client
 	Data.m_ShowBClientVersion = false;
 	Data.m_FontSizeBClientVersion = 0.0f;
 	Data.m_aBClientVersion[0] = '\0';
@@ -1620,6 +1652,7 @@ void CNamePlates::RenderNamePlatePreview(vec2 Position, int Dummy)
 	Data.m_IsUserFakeIndicator = false;
 	Data.m_IsUserLightIndicator = false;
 	Data.m_ShowVoiceTalking = g_Config.m_BcVoiceChatNameplateIcon != 0;
+	Data.m_ShowAfk = false; // Cr1stal Client
 	Data.m_ShowBClientVersion = false;
 	Data.m_FontSizeBClientVersion = std::max(10.0f, FontSize * 0.75f);
 	Data.m_aBClientVersion[0] = '\0';

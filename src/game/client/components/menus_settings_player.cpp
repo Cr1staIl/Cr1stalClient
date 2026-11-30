@@ -11,6 +11,9 @@
 
 #include <game/client/animstate.h>
 #include <game/client/components/cclient_cosmetics.h>
+#include <game/client/components/cclient_clan.h>
+#include <game/client/components/cclient_dailypick.h>
+#include <game/client/components/cclient_kogstats.h>
 #include <game/client/components/cclient_neon.h>
 #include <game/client/components/cclient_playtime.h>
 #include <game/client/components/cclient_profile_art.h>
@@ -120,6 +123,7 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	// the page is taller than the window, so it scrolls
 	constexpr float HeroHeight = 216.0f;
 	constexpr float StatsRowHeight = 84.0f;
+	constexpr float ShowcaseHeight = 236.0f;
 	constexpr float PlaytimeHeight = 158.0f;
 	constexpr float KogHeight = 150.0f;
 	constexpr float LevelHeight = 92.0f;
@@ -148,14 +152,16 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 
 	{
 		CUIRect ContentRect = MainView;
-		ContentRect.h = HeroHeight + PageGap + StatsRowHeight + PageGap + LookHeight + PageGap + LevelHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + HudHeightCard + PageGap + CountryHeight;
+		ContentRect.h = HeroHeight + PageGap + StatsRowHeight + PageGap + ShowcaseHeight + PageGap + LookHeight + PageGap + LevelHeight + PageGap + PlaytimeHeight + PageGap + KogHeight + PageGap + MarkersHeight + PageGap + HudHeightCard + PageGap + CountryHeight;
 		s_ScrollRegion.AddRect(ContentRect);
 	}
 
-	CUIRect HeroCard, StatsRow, LookCard, LevelCard, PlaytimeCard, KogCard, MarkersCard, HudCard, CountryCard;
+	CUIRect HeroCard, StatsRow, ShowcaseCard, LookCard, LevelCard, PlaytimeCard, KogCard, MarkersCard, HudCard, CountryCard;
 	MainView.HSplitTop(HeroHeight, &HeroCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(StatsRowHeight, &StatsRow, &MainView);
+	MainView.HSplitTop(PageGap, nullptr, &MainView);
+	MainView.HSplitTop(ShowcaseHeight, &ShowcaseCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
 	MainView.HSplitTop(LookHeight, &LookCard, &MainView);
 	MainView.HSplitTop(PageGap, nullptr, &MainView);
@@ -471,6 +477,280 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 					Ui()->DoLabel(&Hint, pHint, 8.0f, TEXTALIGN_ML, HintProps);
 				}
 			}
+		}
+	}
+
+	// ---- the showcase: the best things of your profile, pinned ----
+	{
+		CCNeon::DrawGlass(ShowcaseCard, CCNeon::Scaled(10.0f, ShowcaseCard), CCNeon::NEON, 0.55f + 0.08f * std::sin(MenuTime * 1.5f), 0.74f);
+		CUIRect Content, Header, Title, Hint;
+		ShowcaseCard.Margin(14.0f, &Content);
+		Content.HSplitTop(20.0f, &Header, &Content);
+		Content.HSplitTop(8.0f, nullptr, &Content);
+		Header.VSplitRight(std::min(Header.w * 0.5f, 220.0f), &Title, &Hint);
+		DrawSmallTitle(Ui(), &Title, Localize("Showcase"), 14.0f);
+		H.Label(Hint, Localize("Pick up to four things to show"), 10.0f, TEXTALIGN_MR, CCNeon::TEXT_DIM);
+
+		const CCKogStats &Kog = GameClient()->m_CKogStats;
+		const bool KogKnown = Kog.KnownForName(g_Config.m_PlayerName[0] ? g_Config.m_PlayerName : Client()->PlayerName());
+		const CCKogParse::SDetails &Details = Kog.Details();
+		const CCDaily &Daily = GameClient()->m_CDaily;
+		const int Level = CCDailyPick::LevelOfXp(Daily.Xp());
+		const CCDailyPick::STier &LevelTier = CCDailyPick::TierOf(Level);
+		const ColorRGBA LevelColor = CCNeon::Rgb(LevelTier.m_Color);
+
+		struct SKind
+		{
+			const char *m_pId;
+			const char *m_pName;
+			ColorRGBA m_Color;
+		};
+		const SKind aKinds[] = {
+			{"rank", Localize("KoG rank"), CCNeon::Rgb(0xFFD05A)},
+			{"points", Localize("KoG points"), CCNeon::ACCENT_TEXT},
+			{"maps", Localize("Maps finished"), CCNeon::Rgb(0x52EB73)},
+			{"level", Localize("Client level"), LevelColor},
+			{"hours", Localize("Time played"), CCNeon::Rgb(0x6EC6FF)},
+			{"pass", Localize("Battle pass"), CCNeon::Rgb(0xB48CFF)},
+			{"clan", Localize("Clan"), CCNeon::Rgb(0xFF8A5A)},
+			{"fav", Localize("Favourite map"), CCNeon::Rgb(0x6EE7D8)},
+			{"best0", Localize("Best record"), CCNeon::Rgb(0xFFD05A)},
+			{"best1", Localize("Second record"), CCNeon::Rgb(0xC9CED8)},
+			{"best2", Localize("Third record"), CCNeon::Rgb(0xD99A6C)},
+			{"mate", Localize("Favourite teammate"), CCNeon::Rgb(0xFF7CC8)},
+		};
+		const int NumKinds = (int)(sizeof(aKinds) / sizeof(aKinds[0]));
+		const auto IndexOf = [&](const char *pId) {
+			for(int i = 0; i < NumKinds; i++)
+				if(str_comp(aKinds[i].m_pId, pId) == 0)
+					return i;
+			return -1;
+		};
+
+		// what is pinned: ids in a config string
+		std::vector<int> vPinned;
+		{
+			const char *pList = g_Config.m_CcShowcase;
+			while(*pList && vPinned.size() < 4)
+			{
+				char aId[16];
+				int Len = 0;
+				while(*pList && *pList != ',' && Len < 15)
+					aId[Len++] = *pList++;
+				aId[Len] = '\0';
+				while(*pList && *pList != ',')
+					pList++;
+				if(*pList == ',')
+					pList++;
+				const int Index = IndexOf(aId);
+				if(Index >= 0 && std::find(vPinned.begin(), vPinned.end(), Index) == vPinned.end())
+					vPinned.push_back(Index);
+			}
+		}
+
+		// the value and the small line below it, for a kind
+		const auto ValueOf = [&](int Index, char *pValue, int ValueSize, char *pSub, int SubSize) {
+			pValue[0] = pSub[0] = '\0';
+			const char *pId = aKinds[Index].m_pId;
+			const char *pNone = "-";
+			if(str_comp(pId, "rank") == 0)
+			{
+				if(KogKnown && Kog.Rank() > 0)
+					str_format(pValue, ValueSize, "#%d", Kog.Rank());
+				else
+					str_copy(pValue, pNone, ValueSize);
+			}
+			else if(str_comp(pId, "points") == 0)
+			{
+				if(KogKnown)
+					str_format(pValue, ValueSize, "%d", Kog.Points());
+				else
+					str_copy(pValue, pNone, ValueSize);
+			}
+			else if(str_comp(pId, "maps") == 0)
+			{
+				if(KogKnown && Details.m_MapsFinished >= 0)
+				{
+					str_format(pValue, ValueSize, "%d", Details.m_MapsFinished);
+					if(Details.m_MapsTotal > 0)
+						str_format(pSub, SubSize, "%s %d", Localize("of"), Details.m_MapsTotal);
+				}
+				else
+					str_copy(pValue, pNone, ValueSize);
+			}
+			else if(str_comp(pId, "level") == 0)
+			{
+				str_format(pValue, ValueSize, "%s %d", Localize("Lv"), Level);
+				str_copy(pSub, LevelTier.m_pTitle, SubSize);
+			}
+			else if(str_comp(pId, "hours") == 0)
+			{
+				const int64_t Seconds = Playtime.Total();
+				str_format(pValue, ValueSize, "%d %s", (int)(Seconds / 3600), Localize("h"));
+			}
+			else if(str_comp(pId, "pass") == 0)
+			{
+				str_format(pValue, ValueSize, "%d/%d", Season.Tier(), CCSeason::NUM_TIERS);
+				str_copy(pSub, Localize("tiers"), SubSize);
+			}
+			else if(str_comp(pId, "clan") == 0)
+			{
+				const CCClan &Clan = GameClient()->m_CClan;
+				if(Clan.HaveCard())
+				{
+					str_copy(pValue, Clan.Own().m_Name.c_str(), ValueSize);
+					str_format(pSub, SubSize, "%s %d", Localize("Lv"), Clan.Level());
+				}
+				else if(g_Config.m_PlayerClan[0])
+					str_copy(pValue, g_Config.m_PlayerClan, ValueSize);
+				else
+					str_copy(pValue, pNone, ValueSize);
+			}
+			else if(str_comp(pId, "fav") == 0)
+			{
+				if(KogKnown && !Details.m_MostPlayed.empty())
+				{
+					str_copy(pValue, Details.m_MostPlayed.c_str(), ValueSize);
+					str_format(pSub, SubSize, "%d\xC3\x97", Details.m_MostPlayedTimes);
+				}
+				else
+					str_copy(pValue, pNone, ValueSize);
+			}
+			else if(str_startswith(pId, "best"))
+			{
+				const int Which = pId[4] - '0';
+				if(KogKnown && Which >= 0 && Which < (int)Details.m_vBestMaps.size())
+				{
+					const CCKogParse::SBestMap &Best = Details.m_vBestMaps[Which];
+					str_copy(pValue, Best.m_Map.c_str(), ValueSize);
+					if(Best.m_Of > 0)
+						str_format(pSub, SubSize, "%s  #%d / %d", Best.m_Time.c_str(), Best.m_Place, Best.m_Of);
+					else
+						str_format(pSub, SubSize, "%s  #%d", Best.m_Time.c_str(), Best.m_Place);
+				}
+				else
+					str_copy(pValue, pNone, ValueSize);
+			}
+			else if(str_comp(pId, "mate") == 0)
+			{
+				if(KogKnown && !Details.m_vTeammates.empty())
+				{
+					str_copy(pValue, Details.m_vTeammates[0].m_Name.c_str(), ValueSize);
+					str_format(pSub, SubSize, "%d\xC3\x97", Details.m_vTeammates[0].m_Times);
+				}
+				else
+					str_copy(pValue, pNone, ValueSize);
+			}
+		};
+
+		// the four places
+		CUIRect Slots;
+		Content.HSplitTop(82.0f, &Slots, &Content);
+		Content.HSplitTop(10.0f, nullptr, &Content);
+		static CButtonContainer s_aSlot[4];
+		int Unpin = -1;
+		const float CellW = (Slots.w - 3 * 8.0f) / 4.0f;
+		for(int Slot = 0; Slot < 4; Slot++)
+		{
+			CUIRect Cell;
+			Slots.VSplitLeft(CellW, &Cell, &Slots);
+			if(Slot < 3)
+				Slots.VSplitLeft(8.0f, nullptr, &Slots);
+			const float Appear = std::clamp(Intro * 1.5f - Slot * 0.1f, 0.0f, 1.0f);
+			Cell.y += (1.0f - Appear) * 6.0f;
+			if(Slot >= (int)vPinned.size())
+			{
+				// an empty place
+				CCNeon::DrawFramed(Cell, ColorRGBA(1.0f, 1.0f, 1.0f, 0.02f * Appear), ColorRGBA(1.0f, 1.0f, 1.0f, 0.10f * Appear), 9.0f);
+				H.Label(Cell, Localize("Pick below"), 10.0f, TEXTALIGN_MC, CCNeon::TEXT_DIM.WithMultipliedAlpha(Appear));
+				continue;
+			}
+			const SKind &Kind = aKinds[vPinned[Slot]];
+			char aValue[96], aSub[96];
+			ValueOf(vPinned[Slot], aValue, sizeof(aValue), aSub, sizeof(aSub));
+			const float Hover = Ui()->HoverAnim(&s_aSlot[Slot]);
+			CCNeon::SoftGlow(Cell, 6.0f, Kind.m_Color.WithAlpha((0.14f + 0.16f * Hover) * Appear));
+			CCNeon::DrawFramed(Cell, CCNeon::Rgb(0x1D1826, 0.9f * Appear), Kind.m_Color.WithAlpha((0.35f + 0.3f * Hover) * Appear), 9.0f);
+			// a stripe of the colour on top
+			CUIRect Stripe = Cell;
+			Stripe.h = 3.0f;
+			Stripe.Draw(Kind.m_Color.WithAlpha(0.85f * Appear), IGraphics::CORNER_T, 9.0f);
+			CUIRect Inner, Gem, Label;
+			Cell.Margin(11.0f, &Inner);
+			Inner.HSplitTop(13.0f, &Label, &Inner);
+			Label.VSplitLeft(12.0f, &Gem, &Label);
+			Label.VSplitLeft(4.0f, nullptr, &Label);
+			CCCosmetics::DrawDiamond(Graphics(), vec2(Gem.x + 5.0f, Gem.y + Gem.h / 2.0f), 8.0f, 10.0f, 0.0f, Kind.m_Color.WithMultipliedAlpha(Appear));
+			H.Label(Label, CCStyle::Upper(Kind.m_pName).c_str(), 9.0f, TEXTALIGN_ML, CCNeon::TEXT_SUB.WithMultipliedAlpha(Appear));
+			CUIRect ValueRect, SubRect;
+			Inner.HSplitTop(24.0f, &ValueRect, &Inner);
+			H.Label(ValueRect, aValue, 20.0f, TEXTALIGN_ML, CCNeon::TEXT.WithMultipliedAlpha(Appear));
+			Inner.HSplitTop(14.0f, &SubRect, &Inner);
+			H.Label(SubRect, aSub, 9.6f, TEXTALIGN_ML, Kind.m_Color.WithMultipliedAlpha(Appear));
+			// a click takes it away
+			if(Ui()->DoButtonLogic(&s_aSlot[Slot], 0, &Cell, BUTTONFLAG_LEFT))
+				Unpin = Slot;
+			GameClient()->m_Tooltips.DoToolTip(&s_aSlot[Slot], &Cell, Localize("Click to unpin"));
+		}
+
+		// the things that can be pinned, as chips in rows
+		{
+			static CButtonContainer s_aChip[16];
+			const float ChipH = 22.0f, Gap = 6.0f, FontSize = 10.0f;
+			float X = Content.x, Y = Content.y;
+			int Toggled = -1;
+			for(int i = 0; i < NumKinds; i++)
+			{
+				const bool On = std::find(vPinned.begin(), vPinned.end(), i) != vPinned.end();
+				const float W = TextRender()->TextWidth(FontSize, aKinds[i].m_pName) + 28.0f;
+				if(X + W > Content.x + Content.w && X > Content.x)
+				{
+					X = Content.x;
+					Y += ChipH + Gap;
+				}
+				const CUIRect Chip = {X, Y, W, ChipH};
+				X += W + Gap;
+				const float Hover = Ui()->HoverAnim(&s_aChip[i]);
+				if(On)
+					CCNeon::DrawFramed(Chip, aKinds[i].m_Color.WithAlpha(0.22f), aKinds[i].m_Color.WithAlpha(0.8f), ChipH / 2.0f);
+				else
+					CCNeon::DrawFramed(Chip, ColorRGBA(1.0f, 1.0f, 1.0f, 0.04f + 0.06f * Hover), CCNeon::LINE, ChipH / 2.0f);
+				CCCosmetics::DrawDiamond(Graphics(), vec2(Chip.x + 11.0f, Chip.y + ChipH / 2.0f), 5.0f, 7.0f, 0.0f, aKinds[i].m_Color.WithAlpha(On ? 1.0f : 0.6f));
+				CUIRect Text = Chip;
+				Text.VSplitLeft(19.0f, nullptr, &Text);
+				H.Label(Text, aKinds[i].m_pName, FontSize, TEXTALIGN_ML, On ? CCNeon::TEXT : CCNeon::Lerp(CCNeon::TEXT_SUB, CCNeon::TEXT, Hover));
+				if(Ui()->DoButtonLogic(&s_aChip[i], 0, &Chip, BUTTONFLAG_LEFT))
+					Toggled = i;
+			}
+			if(Toggled >= 0)
+			{
+				const auto It = std::find(vPinned.begin(), vPinned.end(), Toggled);
+				if(It != vPinned.end())
+					vPinned.erase(It);
+				else
+				{
+					if(vPinned.size() >= 4)
+						vPinned.erase(vPinned.begin());
+					vPinned.push_back(Toggled);
+				}
+				Unpin = -2;
+			}
+		}
+		if(Unpin >= 0 && Unpin < (int)vPinned.size())
+		{
+			vPinned.erase(vPinned.begin() + Unpin);
+			Unpin = -2;
+		}
+		if(Unpin == -2)
+		{
+			char aList[64] = "";
+			for(size_t i = 0; i < vPinned.size(); i++)
+			{
+				if(i > 0)
+					str_append(aList, ",");
+				str_append(aList, aKinds[vPinned[i]].m_pId);
+			}
+			str_copy(g_Config.m_CcShowcase, aList);
 		}
 	}
 

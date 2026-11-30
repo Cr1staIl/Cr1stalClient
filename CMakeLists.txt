@@ -3066,6 +3066,10 @@ if(CLIENT)
     components/cclient_kogstats.h
     components/cclient_lobby.cpp
     components/cclient_lobby.h
+    components/cclient_friends.cpp
+    components/cclient_friends.h
+    components/cclient_team.cpp
+    components/cclient_team.h
     components/cclient_clan.cpp
     components/cclient_clan.h
     components/cclient_playtime.cpp
@@ -3089,7 +3093,9 @@ if(CLIENT)
     components/cclient_season.h
     components/cclient_style.cpp
     components/cclient_style.h
+    components/menus_cc_friends.cpp
     components/menus_cc_hub.cpp
+    components/menus_cc_team.cpp
     components/menus_cc_clans.cpp
     components/menus_cc_locker.cpp
     components/menus_cc_season.cpp

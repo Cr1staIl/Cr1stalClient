@@ -1,5 +1,6 @@
 /* Cr1stal Client: the cards around the stage of the main menu (season, friends, invitations, status). Based on DDNet, see licence.txt. */
 #include "cclient_cosmetics.h"
+#include "cclient_friends.h"
 #include "cclient_lobby.h"
 #include "cclient_neon.h"
 #include "cclient_season.h"
@@ -306,7 +307,29 @@ void CMenus::RenderCcFriends(CUIRect View)
 		Text.HSplitTop(Text.h * 0.55f, &NameLine, &SubLine);
 		H.Label(NameLine, Entry.m_Name.c_str(), 9.0f, TEXTALIGN_BL, Entry.m_Online ? CCNeon::TEXT : CCNeon::TEXT_SUB);
 		const char *pStatus = InLobby ? Localize("In lobby") : (Invited ? Localize("Invited") : (Entry.m_Online ? Localize("Online") : Localize("Offline")));
-		const ColorRGBA StatusColor = InLobby ? CCNeon::ACCENT_TEXT : (Invited ? CCNeon::TEXT_DIM : (Entry.m_Online ? ColorRGBA(0.38f, 0.92f, 0.5f, 1.0f) : CCNeon::TEXT_DIM));
+		ColorRGBA StatusColor = InLobby ? CCNeon::ACCENT_TEXT : (Invited ? CCNeon::TEXT_DIM : (Entry.m_Online ? ColorRGBA(0.38f, 0.92f, 0.5f, 1.0f) : CCNeon::TEXT_DIM));
+		// a friend who plays somewhere: what and where
+		char aPlays[120];
+		if(!InLobby && !Invited)
+		{
+			for(const CCFriends::SFriend &Info : GameClient()->m_CFriends.Friends())
+			{
+				if(Info.m_Name != Entry.m_Name || !Info.m_Online)
+					continue;
+				if(Info.m_Playing && (Info.m_aMap[0] || Info.m_aServer[0]))
+				{
+					str_format(aPlays, sizeof(aPlays), "%s %s", Localize("Plays"), Info.m_aMap[0] ? Info.m_aMap : Info.m_aServer);
+					pStatus = aPlays;
+					StatusColor = CCNeon::ACCENT_TEXT;
+				}
+				else if(Info.m_Afk)
+				{
+					pStatus = "AFK";
+					StatusColor = ColorRGBA(1.0f, 0.78f, 0.25f, 1.0f);
+				}
+				break;
+			}
+		}
 		H.Label(SubLine, pStatus, 7.0f, TEXTALIGN_TL, StatusColor);
 		if(CanInviteHim)
 		{

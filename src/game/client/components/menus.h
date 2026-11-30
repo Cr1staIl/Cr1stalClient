@@ -824,13 +824,16 @@ public:
 		PAGE_CHANGELOG, // bestclient
 		PAGE_CC_STATS, // Cr1stal Client: statistics of all Cr1stal Client players
 		PAGE_CC_LOBBY, // Cr1stal Client: lobby, play with friends in one team
+		PAGE_CC_FRIENDS, // Cr1stal Client: friends and invites in the Escape menu
 
 		PAGE_LENGTH,
 	};
 
 	// Cr1stal Client: lobby page
 	void RenderCcLobby(CUIRect MainView);
+	void RenderCcFriendsPage(CUIRect MainView);
 	void RenderCcClans(CUIRect View);
+	void RenderCcTeam(CUIRect View);
 	bool m_CcLobbyPicking = false;
 	bool m_CcLobbyPickAsked = false;
 	char m_aCcLobbyInvite[MAX_NAME_LENGTH] = "";
@@ -844,6 +847,7 @@ public:
 		HUB_TAB_PASS,
 		HUB_TAB_QUESTS,
 		HUB_TAB_CLAN,
+		HUB_TAB_TEAM,
 		NUM_HUB_TABS,
 	};
 	int m_CcHubTab = HUB_TAB_PLAY;

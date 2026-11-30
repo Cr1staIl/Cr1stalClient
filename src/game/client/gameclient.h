@@ -35,6 +35,8 @@
 #include "components/cclient_daily.h" // Cr1stal Client
 #include "components/cclient_kogstats.h" // Cr1stal Client
 #include "components/cclient_lobby.h" // Cr1stal Client
+#include "components/cclient_friends.h" // Cr1stal Client
+#include "components/cclient_team.h" // Cr1stal Client
 #include "components/cclient_clan.h" // Cr1stal Client
 #include "components/cclient_markers.h" // Cr1stal Client
 #include "components/cclient_season.h" // Cr1stal Client
@@ -256,6 +258,8 @@ public:
 	CClientIndicator m_ClientIndicator; // bestclient
 	CCPresence m_CPresence; // Cr1stal Client
 	CCLobby m_CLobby; // Cr1stal Client
+	CCFriends m_CFriends; // Cr1stal Client
+	CCTeam m_CTeam; // Cr1stal Client
 	CCClan m_CClan; // Cr1stal Client
 	CCSeason m_CSeason; // Cr1stal Client
 	CCMenuMusic m_CMenuMusic; // Cr1stal Client

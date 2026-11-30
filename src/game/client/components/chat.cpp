@@ -1042,6 +1042,9 @@ void CChat::StoreSave(const char *pText)
 
 void CChat::AddLine(int ClientId, int Team, const char *pLine)
 {
+	// Cr1stal Client: a streamer does not show private messages
+	if(g_Config.m_CcStreamerMode && (Team == TEAM_WHISPER_SEND || Team == TEAM_WHISPER_RECV))
+		return;
 	if(*pLine == 0 ||
 		(ClientId == SERVER_MSG && !g_Config.m_ClShowChatSystem) ||
 		(ClientId >= 0 && (GameClient()->m_aClients[ClientId].m_aName[0] == '\0' || // unknown client

@@ -4248,3 +4248,168 @@ Team markers
 played %d times
 == заходів: %d
 
+A friend with Cr1stal Client gets a card with a join button.
+== Друг із Cr1stal Client отримає картку з кнопкою «Зайти».
+
+Add friends to the team. Maps where two or more of you have a place in the best-maps list of the KoG site show up here.
+== Додай друзів до команди. Тут з'являться карти, на яких у двох і більше з вас є місце у списку найкращих на сайті KoG.
+
+Add the map you are on
+== Додати карту, на якій ти граєш
+
+Best record
+== Найкращий рекорд
+
+Card with a join button when a friend starts to play or invites me
+== Картка з кнопкою «Зайти», коли друг починає грати або кличе мене
+
+Click to copy the name
+== Натисни, щоб скопіювати назву
+
+Click to unpin
+== Натисни, щоб відкріпити
+
+Dismiss
+== Сховати
+
+Favourite teammate
+== Улюблений тіммейт
+
+Friends and modes
+== Друзі та режими
+
+How long the card stays
+== Скільки висить картка
+
+Invite all online friends
+== Покликати всіх друзів онлайн
+
+Invite to play
+== Покликати грати
+
+KoG
+== KoG
+
+KoG performance mode (switches off the effects that cost FPS)
+== Режим продуктивності KoG (вимикає ефекти, які з'їдають FPS)
+
+Lv
+== Рів.
+
+Map name
+== Назва карти
+
+Minutes without input until AFK
+== Хвилин без дій до AFK
+
+My team
+== Моя команда
+
+Name of the team
+== Назва команди
+
+No friends yet. Add them with the heart in the player list or in the server list.
+== Друзів поки немає. Додай їх сердечком у списку гравців або у списку серверів.
+
+No map in common yet: the maps where two or more of you have a best place show up here.
+== Спільних карт поки немає: тут з'являться карти, на яких у двох і більше з вас є краще місце.
+
+No numbers from the KoG site
+== Немає даних із сайту KoG
+
+Nobody with this name
+== Нікого з таким ніком
+
+On your server
+== На твоєму сервері
+
+Online · in the menu
+== Онлайн · у меню
+
+Online · server is hidden
+== Онлайн · сервер сховано
+
+Pick below
+== Обери нижче
+
+Pick up to four things to show
+== Обери до чотирьох пунктів для показу
+
+Plays
+== Грає
+
+Plays on a server
+== Грає на сервері
+
+Refresh the numbers of the team
+== Оновити цифри команди
+
+Second record
+== Другий рекорд
+
+Shared records
+== Спільні рекорди
+
+Show AFK above the nickname (game minimised or no input)
+== Показувати AFK над ніком (гру згорнуто або немає дій)
+
+Showcase
+== Вітрина
+
+Streamer mode (hides the server, whispers and alerts)
+== Режим стрімера (ховає сервер, шепіт і сповіщення)
+
+Streamer mode: the server is not shown
+== Режим стрімера: сервер не показується
+
+The team is full
+== Команда заповнена
+
+Third record
+== Третій рекорд
+
+Time played
+== Час у грі
+
+Turn on the lobby and sharing in the settings to invite friends.
+== Увімкни лобі та обмін даними в налаштуваннях, щоб кликати друзів.
+
+Want to play
+== Хочу пройти
+
+Write down the maps you want to play. Click one to copy its name.
+== Запиши карти, які хочеш пройти. Натисни на карту, щоб скопіювати назву.
+
+YOU
+== ТИ
+
+You are not on a server
+== Ти не на сервері
+
+Your friends can be added here with one click
+== Друзів можна додати сюди одним натисканням
+
+h
+== г
+
+hidden (streamer mode)
+== приховано (режим стрімера)
+
+invites you to play
+== кличе тебе грати
+
+maps finished
+== карт пройдено
+
+of
+== з
+
+points
+== очок
+
+started to play
+== почав грати
+
+tiers
+== рівнів
+

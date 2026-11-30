@@ -317,6 +317,8 @@ void CBinds::SetDefaults()
 	Bind(KEY_Q, "say /spec");
 	Bind(KEY_P, "say /pause");
 	Bind(KEY_G, "cc_deathmap"); // Cr1stal Client
+	Bind(KEY_F7, "cc_friend_join"); // Cr1stal Client
+	Bind(KEY_F8, "cc_friend_dismiss"); // Cr1stal Client
 
 	g_Config.m_ClDDRaceBindsSet = 0;
 	SetDDRaceBinds(false);

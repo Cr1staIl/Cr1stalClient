@@ -4280,6 +4280,39 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 		Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
 	}
 
+	// Cr1stal Client: friends and modes
+	{
+		const float ModesBlockHeight = LineSize + MarginSmall + 6.0f * LineSize;
+		CUIRect ModesBlock;
+		Column.HSplitTop(ModesBlockHeight, &ModesBlock, &Column);
+		CUIRect ModesBlockBg = ModesBlock;
+		ModesBlockBg.w += BlockPadding;
+		ModesBlockBg.h += BlockPadding;
+		ModesBlockBg.x -= BlockPadding * 0.5f;
+		ModesBlockBg.y -= BlockPadding * 0.5f;
+		BestClientUiTheme::DrawUiBlock(&ModesBlockBg, IGraphics::CORNER_ALL, 10.0f);
+		BestClientSettingsSearch::DrawBlockHighlight(&g_Config.m_CcFriendAlerts, &ModesBlockBg);
+
+		ModesBlock.HSplitTop(LineSize, &Label, &ModesBlock);
+		Ui()->DoLabel(&Label, Localize("Friends and modes"), HeadlineFontSize, TEXTALIGN_ML);
+		ModesBlock.HSplitTop(MarginSmall, nullptr, &ModesBlock);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcFriendAlerts, Localize("Card with a join button when a friend starts to play or invites me"), &g_Config.m_CcFriendAlerts, &ModesBlock, LineSize);
+		{
+			CUIRect SecondsRow;
+			ModesBlock.HSplitTop(LineSize, &SecondsRow, &ModesBlock);
+			Ui()->DoScrollbarOption(&g_Config.m_CcFriendAlertSeconds, &g_Config.m_CcFriendAlertSeconds, &SecondsRow, Localize("How long the card stays"), 5, 60, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_DELAYUPDATE, "s");
+		}
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcAfkStatus, Localize("Show AFK above the nickname (game minimised or no input)"), &g_Config.m_CcAfkStatus, &ModesBlock, LineSize);
+		{
+			CUIRect MinutesRow;
+			ModesBlock.HSplitTop(LineSize, &MinutesRow, &ModesBlock);
+			Ui()->DoScrollbarOption(&g_Config.m_CcAfkMinutes, &g_Config.m_CcAfkMinutes, &MinutesRow, Localize("Minutes without input until AFK"), 1, 30, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_DELAYUPDATE, " min");
+		}
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcKogPerformance, Localize("KoG performance mode (switches off the effects that cost FPS)"), &g_Config.m_CcKogPerformance, &ModesBlock, LineSize);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcStreamerMode, Localize("Streamer mode (hides the server, whispers and alerts)"), &g_Config.m_CcStreamerMode, &ModesBlock, LineSize);
+		Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
+	}
+
 	const float TwitchLogLineSize = 14.0f;
 	const float TwitchChatBlockHeight = LineSize + MarginSmall + LineSize + MarginSmall + LineSize;
 

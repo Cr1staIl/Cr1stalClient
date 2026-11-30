@@ -55,6 +55,26 @@ public:
 		int64_t m_Time = 0;
 	};
 
+	// a player seen in Cr1stal Client in the last minutes, with what he wrote to his note
+	struct SOnline
+	{
+		std::string m_Name;
+		std::string m_Address;
+		std::string m_Server;
+		std::string m_Map;
+		int m_Flags = 0;
+	};
+	// somebody asks you to join the server he plays on
+	struct SJoinInvite
+	{
+		std::string m_FromKey;
+		std::string m_FromName;
+		std::string m_Address;
+		std::string m_Server;
+		std::string m_Map;
+		int64_t m_Time = 0;
+	};
+
 	int Sizeof() const override { return sizeof(*this); }
 	void OnConsoleInit() override;
 	void OnInit() override;
@@ -87,6 +107,13 @@ public:
 	// this player was seen in Cr1stal Client a short time ago
 	bool IsOnline(const char *pName) const;
 	const std::vector<std::string> &OnlineNames() const { return m_vOnlineNames; }
+	const std::vector<SOnline> &Online() const { return m_vOnline; }
+	const SOnline *FindOnline(const char *pName) const;
+	// the invites to a server (the card of the friends shows them)
+	const std::vector<SJoinInvite> &JoinInvites() const { return m_vJoinInvites; }
+	void RemoveJoinInvite(const char *pFromKey);
+	// asks a player to join you on the server you are on
+	void InviteToServer(const char *pName, const char *pAddress, const char *pServer, const char *pMap);
 	bool InvitedRecently(const char *pName) const;
 
 	// where the lobby plays (the leader picks it)
@@ -133,6 +160,8 @@ private:
 	std::vector<SInvite> m_vInvites;
 	std::vector<std::string> m_vIgnored; // keys of invites that were declined or accepted
 	std::vector<std::string> m_vOnlineNames;
+	std::vector<SOnline> m_vOnline;
+	std::vector<SJoinInvite> m_vJoinInvites;
 	std::vector<std::pair<std::string, int64_t>> m_vInvitedAt;
 
 	// the leader's state, written to the note

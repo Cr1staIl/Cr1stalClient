@@ -82,6 +82,9 @@ struct CCHubUi
 	}
 };
 
+// a round picture with the first letter of a name and a status dot: 0 offline, 1 online, 2 AFK (defined with the friends page)
+void CcDrawAvatar(IGraphics *pGraphics, const CCHubUi &H, const CUIRect &Rect, const char *pName, int Status, bool Unknown);
+
 // a small picture of what a cosmetic is (defined with the locker)
 void CcDrawItemIcon(IGraphics *pGraphics, CGameClient *pGameClient, const CCHubUi &H, const CCSeason::SItem &Item, const CUIRect &Area, float Time, bool Dim);
 

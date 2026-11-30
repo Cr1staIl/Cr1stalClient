@@ -56,3 +56,14 @@ MACRO_CONFIG_INT(CcHubTransitions, cc_hub_transitions, 1, 0, 1, CFGFLAG_CLIENT |
 MACRO_CONFIG_INT(CcPreviewTees, cc_preview_tees, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show your own tee in the previews of emotes and cosmetics")
 MACRO_CONFIG_INT(CcClans, cc_clans, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: clans (needs the lobby)")
 MACRO_CONFIG_INT(CcClanTag, cc_clan_tag, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: put the tag of your clan in front of your name in the game")
+
+// Cr1stal Client: friends, team, showcase and modes
+MACRO_CONFIG_INT(CcFriendAlerts, cc_friend_alerts, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: a card with a join button when a friend starts playing or invites you")
+MACRO_CONFIG_INT(CcFriendAlertSeconds, cc_friend_alert_seconds, 20, 5, 60, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: how long the card of a friend stays on the screen")
+MACRO_CONFIG_INT(CcAfkStatus, cc_afk_status, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show AFK above the nickname when the game is minimised or the player stands still for a long time")
+MACRO_CONFIG_INT(CcAfkMinutes, cc_afk_minutes, 5, 1, 30, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: minutes without any input until you are AFK")
+MACRO_CONFIG_INT(CcKogPerformance, cc_kog_performance, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: KoG performance mode, switches off the visual effects that cost FPS (the old values come back when it is switched off)")
+MACRO_CONFIG_STR(CcKogPerformanceBackup, cc_kog_performance_backup, 160, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the settings from before the KoG performance mode (set by the client)")
+MACRO_CONFIG_INT(CcStreamerMode, cc_streamer_mode, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: streamer mode, hides the server address, whispers and the alerts of friends and invites")
+MACRO_CONFIG_INT(CcFriendKeysSet, cc_friend_keys_set, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the keys F7 and F8 were given to the card of the friends once (set by the client)")
+MACRO_CONFIG_STR(CcShowcase, cc_showcase, 64, "rank,points,level", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: what is pinned to the showcase of your profile (up to four ids)")
