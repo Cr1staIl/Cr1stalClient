@@ -41,17 +41,21 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 {
 	const CCHubUi H(Ui(), TextRender(), Graphics());
 	const float Time = CcMenuTime();
-	const vec2 Radius(S.m_Radius, S.m_Radius * 0.40f);
-	const float Thick = Radius.y * 0.45f;
+	const vec2 Radius(S.m_Radius, S.m_Radius * 0.34f);
+	const float Thick = Radius.y * 0.55f;
 	const vec2 C = S.m_Center;
 	const CCCosmetics::SPadStyle Pad = CCCosmetics::PadStyle(S.m_pPad);
 	const bool DefaultPad = str_comp(S.m_pPad, "p_neon") == 0;
 	const ColorRGBA Edge = S.m_Leader && DefaultPad ? CCNeon::ACCENT_HI : Pad.m_Edge;
+	const float Energy = std::clamp(S.m_Energy, 0.0f, 1.0f);
+	const float Pulse = 0.85f + 0.15f * std::sin(Time * 1.6f + S.m_Seed * 1.3f);
 
-	CCCosmetics::DrawEllipseGlow(Graphics(), C, Radius, Pad.m_Edge, S.m_Self ? 1.6f : 1.1f);
+	// the light of the pad on the floor, then the column of light and the waves behind the tee
+	CCCosmetics::DrawEllipseGlow(Graphics(), vec2(C.x, C.y + Thick * 0.5f), Radius, Pad.m_Edge, (S.m_Self ? 1.9f : 1.3f) * Pulse);
+	CCCosmetics::DrawPadLife(Graphics(), C, Radius, Edge, Time, Energy, S.m_Seed, false);
 
-	// the body of the pad: a flat cylinder
-	const ColorRGBA SideColor = CCNeon::Rgb(0x0C0911);
+	// the body of the pad: a flat cylinder with a lit edge
+	const ColorRGBA SideColor = CCNeon::Rgb(0x0A0710);
 	CCCosmetics::DrawEllipse(Graphics(), vec2(C.x, C.y + Thick), Radius, 0.0f, SideColor);
 	{
 		CUIRect Band;
@@ -59,15 +63,16 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 		Band.y = C.y;
 		Band.w = Radius.x * 2.0f;
 		Band.h = Thick;
-		Band.Draw(SideColor, IGraphics::CORNER_NONE, 0.0f);
+		Band.Draw4(Edge.WithAlpha(0.34f), Edge.WithAlpha(0.34f), SideColor, SideColor, IGraphics::CORNER_NONE, 0.0f);
 	}
-	CCCosmetics::DrawEllipseRing(Graphics(), vec2(C.x, C.y + Thick), Radius, 0.7f, Edge.WithAlpha(0.45f));
+	CCCosmetics::DrawEllipseRing(Graphics(), vec2(C.x, C.y + Thick), Radius, 0.9f, Edge.WithAlpha(0.55f));
 	CCCosmetics::DrawEllipse(Graphics(), C, Radius, 0.0f, CCNeon::Lerp(CCNeon::Rgb(0x1A1322), Pad.m_Fill, S.m_Self ? 1.0f : 0.75f));
-	CCCosmetics::DrawEllipseRing(Graphics(), C, Radius, 1.3f, Edge);
+	CCCosmetics::DrawEllipseRing(Graphics(), C, vec2(Radius.x * 1.012f, Radius.y * 1.012f), std::max(2.4f, S.m_Radius * 0.05f), Edge.WithAlpha(0.22f * Pulse));
+	CCCosmetics::DrawEllipseRing(Graphics(), C, Radius, std::max(1.2f, S.m_Radius * 0.026f), Edge);
 	CCCosmetics::DrawEllipseRing(Graphics(), C, vec2(Radius.x * 0.72f, Radius.y * 0.72f), 0.6f, Edge.WithAlpha(0.45f));
 	CCCosmetics::DrawPadDecor(Graphics(), Pad, C, Radius, Time, false);
 
-	// the tee
+	// the tee, it breathes a little
 	CTeeRenderInfo TeeInfo;
 	TeeInfo.Apply(GameClient()->m_Skins.Find(S.m_pSkin));
 	TeeInfo.ApplyColors(S.m_Custom, S.m_Body, S.m_Feet);
@@ -75,7 +80,8 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 	const CAnimState *pIdle = CAnimState::GetIdle();
 	vec2 OffsetToMid;
 	CRenderTools::GetRenderTeeOffsetToRenderedTee(pIdle, &TeeInfo, OffsetToMid);
-	const float MidY = C.y - TeeInfo.m_Size * 0.50f + Radius.y * 0.15f;
+	const float Bob = std::sin(Time * 1.7f + S.m_Seed * 0.9f) * TeeInfo.m_Size * 0.008f;
+	const float MidY = C.y - TeeInfo.m_Size * 0.50f + Radius.y * 0.15f + Bob;
 	const bool Playing = S.m_EmoteT >= 0.0f && S.m_EmoteT < CCCosmetics::EmoteLength(S.m_pEmote);
 	const CCCosmetics::SPose Pose = Playing ? CCCosmetics::EmotePose(S.m_pEmote, S.m_EmoteT, TeeInfo.m_Size) : CCCosmetics::SPose();
 	const vec2 Mid(C.x + Pose.m_Offset.x, MidY + Pose.m_Offset.y);
@@ -86,6 +92,7 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 	if(Playing)
 		CCCosmetics::DrawEmoteFx(GameClient(), S.m_pEmote, S.m_EmoteT, vec2(C.x, MidY), C, TeeInfo.m_Size);
 	CCCosmetics::DrawPadDecor(Graphics(), Pad, C, Radius, Time, true);
+	CCCosmetics::DrawPadLife(Graphics(), C, Radius, Edge, Time, Energy, S.m_Seed, true);
 
 	if(S.m_NoPlate)
 		return;
@@ -94,21 +101,29 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 	const CCCosmetics::SPlateStyle Plate = CCCosmetics::PlateStyle(S.m_pPlate);
 	const bool ClassicPlate = str_comp(S.m_pPlate, "n_classic") == 0;
 	const float Scale = 1.0f - 0.09f * S.m_Depth;
-	const float NameSize = 8.5f * (0.88f + 0.12f * Scale);
-	const float IconW = S.m_Leader ? 9.0f : 0.0f;
-	const float PlateW = std::clamp(TextRender()->TextWidth(NameSize, S.m_pName) + 12.0f + IconW, 34.0f, std::max(34.0f, Radius.x * 2.5f));
+	const float NameSize = S.m_PlateAbove ? std::clamp(S.m_Radius * 0.17f, 7.5f, 11.0f) : 8.5f * (0.88f + 0.12f * Scale);
+	const float PlateH = S.m_PlateAbove ? NameSize * 1.55f : 12.5f;
+	const bool Badge = S.m_PlateAbove && S.m_Number > 0;
+	const bool CrownOnPlate = S.m_PlateAbove && S.m_Leader;
+	const float IconW = (S.m_Leader && !S.m_PlateAbove) ? 9.0f : 0.0f;
+	const float BadgeW = Badge ? PlateH - 1.0f : 0.0f;
+	const float PlateW = std::clamp(TextRender()->TextWidth(NameSize, S.m_pName) + 12.0f + IconW + BadgeW, 34.0f, std::max(34.0f, S.m_PlateAbove ? S.m_Radius * 3.2f : Radius.x * 2.5f));
 	CUIRect PlateRect;
 	PlateRect.w = PlateW;
-	PlateRect.h = 12.5f;
+	PlateRect.h = PlateH;
 	PlateRect.x = C.x - PlateW / 2.0f;
-	PlateRect.y = C.y + Radius.y + Thick + 3.0f;
+	const bool HasTitle = str_comp(S.m_pTitle, "t_none") != 0 && CCSeason::Find(S.m_pTitle) != nullptr;
+	if(S.m_PlateAbove)
+		PlateRect.y = MidY - TeeInfo.m_Size * 0.62f - PlateH - (S.m_pStatus[0] ? NameSize * 1.05f : 0.0f) - (HasTitle ? 8.5f : 0.0f) - 5.0f;
+	else
+		PlateRect.y = C.y + Radius.y + Thick + 3.0f;
 	const float R = PlateRect.h / 2.0f;
 	const bool SelfClassic = S.m_Self && ClassicPlate;
-	const float GlowStrength = SelfClassic ? 0.7f : Plate.m_Glow;
+	const float GlowStrength = SelfClassic ? 0.9f : std::max(Plate.m_Glow, S.m_PlateAbove ? 0.5f : 0.0f);
 	if(GlowStrength > 0.0f)
-		CCNeon::Glow(PlateRect, R, SelfClassic ? CCNeon::NEON : Plate.m_Edge, GlowStrength, IGraphics::CORNER_ALL, 1.0f, 3);
+		CCNeon::Glow(PlateRect, R, SelfClassic || (ClassicPlate && S.m_PlateAbove) ? CCNeon::NEON : Plate.m_Edge, GlowStrength, IGraphics::CORNER_ALL, 1.0f, 3);
 	if(SelfClassic)
-		CCNeon::DrawFramed(PlateRect, ColorRGBA(CCNeon::ACCENT.r, CCNeon::ACCENT.g, CCNeon::ACCENT.b, 0.40f), CCNeon::PRIMARY_EDGE, R);
+		CCNeon::DrawFramed(PlateRect, ColorRGBA(CCNeon::ACCENT.r * 0.55f, CCNeon::ACCENT.g * 0.4f, CCNeon::ACCENT.b * 0.5f, 0.82f), CCNeon::PRIMARY_EDGE, R);
 	else if(Plate.m_Gradient)
 	{
 		CUIRect Outer = PlateRect;
@@ -119,22 +134,64 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 		Outer.Draw(Plate.m_Edge, IGraphics::CORNER_ALL, R + 0.5f);
 		PlateRect.Draw4(Plate.m_Fill, Plate.m_Fill2, Plate.m_Fill, Plate.m_Fill2, IGraphics::CORNER_ALL, R);
 	}
+	else if(S.m_PlateAbove && ClassicPlate)
+		CCNeon::DrawFramed(PlateRect, ColorRGBA(0.07f, 0.04f, 0.11f, 0.86f), CCNeon::PRIMARY_EDGE.WithAlpha(0.55f), R);
 	else
 		CCNeon::DrawFramed(PlateRect, ClassicPlate ? CCNeon::ELEVATED : Plate.m_Fill, ClassicPlate ? CCNeon::LINE : Plate.m_Edge, R);
 
 	CUIRect NameRect = PlateRect;
-	if(S.m_Leader)
+	if(Badge)
 	{
-		CUIRect IconRect;
-		NameRect.VSplitLeft(IconW + 4.0f, &IconRect, &NameRect);
-		IconRect.VSplitLeft(IconRect.w - 1.0f, &IconRect, nullptr);
-		H.Icon(IconRect, FontIcon::STAR, 6.0f, CCNeon::ACCENT_TEXT);
+		// the place on the stage in a small ring, the crown of the leader sits on it
+		CUIRect BadgeRect;
+		NameRect.VSplitLeft(BadgeW + 2.0f, &BadgeRect, &NameRect);
+		const vec2 BadgeCenter(BadgeRect.x + BadgeW / 2.0f + 1.0f, PlateRect.y + PlateRect.h / 2.0f);
+		const vec2 BadgeRadius(BadgeW / 2.0f - 1.0f, BadgeW / 2.0f - 1.0f);
+		CCCosmetics::DrawEllipse(Graphics(), BadgeCenter, BadgeRadius, 0.0f, CCNeon::Rgb(0x0A0710));
+		CCCosmetics::DrawEllipseRing(Graphics(), BadgeCenter, BadgeRadius, 0.8f, CCNeon::ACCENT_HI);
+		char aNumber[8];
+		str_format(aNumber, sizeof(aNumber), "%d", S.m_Number);
+		CUIRect NumberRect;
+		NumberRect.x = BadgeCenter.x - BadgeRadius.x;
+		NumberRect.y = BadgeCenter.y - BadgeRadius.y;
+		NumberRect.w = BadgeRadius.x * 2.0f;
+		NumberRect.h = BadgeRadius.y * 2.0f;
+		H.Label(NumberRect, aNumber, NameSize * 0.9f, TEXTALIGN_MC, CCNeon::TEXT);
+		if(CrownOnPlate)
+		{
+			const float CrownW = BadgeW * 0.85f;
+			CCCosmetics::DrawGlowDot(Graphics(), vec2(BadgeCenter.x, PlateRect.y - CrownW * 0.15f), CrownW * 2.2f, ColorRGBA(1.0f, 0.78f, 0.3f, 0.35f));
+			CCCosmetics::DrawCrown(Graphics(), vec2(BadgeCenter.x, PlateRect.y - CrownW * 0.2f), CrownW, ColorRGBA(1.0f, 0.82f, 0.36f, 1.0f));
+		}
+		NameRect.VMargin(3.0f, &NameRect);
+		H.Label(NameRect, S.m_pName, NameSize, TEXTALIGN_ML, ClassicPlate ? CCNeon::TEXT : Plate.m_Text);
 	}
 	else
-		NameRect.VMargin(4.0f, &NameRect);
-	H.Label(NameRect, S.m_pName, NameSize, S.m_Leader ? TEXTALIGN_ML : TEXTALIGN_MC, ClassicPlate ? CCNeon::TEXT : Plate.m_Text);
+	{
+		if(S.m_Leader && !S.m_PlateAbove)
+		{
+			CUIRect IconRect;
+			NameRect.VSplitLeft(IconW + 4.0f, &IconRect, &NameRect);
+			IconRect.VSplitLeft(IconRect.w - 1.0f, &IconRect, nullptr);
+			H.Icon(IconRect, FontIcon::STAR, 6.0f, CCNeon::ACCENT_TEXT);
+		}
+		else
+			NameRect.VMargin(4.0f, &NameRect);
+		H.Label(NameRect, S.m_pName, NameSize, (S.m_Leader && !S.m_PlateAbove) ? TEXTALIGN_ML : TEXTALIGN_MC, ClassicPlate ? CCNeon::TEXT : Plate.m_Text);
+	}
 
-	// the title under the plate
+	// the lines under the plate: a status in green, the title in the colour of its rarity
+	float LineY = PlateRect.y + PlateRect.h + 0.5f;
+	if(S.m_PlateAbove && S.m_pStatus[0])
+	{
+		CUIRect StatusRect;
+		StatusRect.w = std::max(PlateW, S.m_Radius * 1.6f);
+		StatusRect.h = NameSize * 1.0f;
+		StatusRect.x = C.x - StatusRect.w / 2.0f;
+		StatusRect.y = LineY + 0.5f;
+		H.Label(StatusRect, S.m_pStatus, NameSize * 0.82f, TEXTALIGN_MC, S.m_StatusColor);
+		LineY += StatusRect.h + 0.5f;
+	}
 	if(str_comp(S.m_pTitle, "t_none") != 0)
 	{
 		const CCSeason::SItem *pTitle = CCSeason::Find(S.m_pTitle);
@@ -144,7 +201,7 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 			TitleRect.w = std::max(PlateW, Radius.x * 2.2f);
 			TitleRect.h = 8.0f;
 			TitleRect.x = C.x - TitleRect.w / 2.0f;
-			TitleRect.y = PlateRect.y + PlateRect.h + 0.5f;
+			TitleRect.y = LineY;
 			H.Label(TitleRect, Localize(pTitle->m_pName), 6.5f, TEXTALIGN_MC, CCSeason::RarityColor(pTitle->m_Rarity));
 		}
 	}
@@ -213,8 +270,7 @@ void CMenus::RenderCcDailyMap(CUIRect Card)
 	s_Hover = std::clamp(s_Hover + (Hot ? 1.0f : -1.0f) * std::min(Client()->RenderFrameTime(), 0.05f) * 6.0f, 0.0f, 1.0f);
 	// a soft breathing neon edge, a little stronger under the mouse
 	const float Breath = 0.5f + 0.5f * std::sin(CcMenuTime() * 2.2f);
-	CCNeon::Glow(Card, CCNeon::Scaled(8.0f, Card), CCNeon::NEON, 0.55f + 0.35f * Breath + 0.6f * s_Hover);
-	CCNeon::DrawFramed(Card, CCNeon::Lerp(CCNeon::CARD, CCNeon::ELEVATED, s_Hover), CCNeon::Lerp(CCNeon::PRIMARY_EDGE.WithAlpha(0.35f), CCNeon::PRIMARY_EDGE, s_Hover), CCNeon::Scaled(8.0f, Card));
+	CCNeon::DrawGlass(Card, CCNeon::Scaled(8.0f, Card), CCNeon::NEON, 0.55f + 0.35f * Breath + 0.8f * s_Hover, 0.74f);
 
 	CUIRect Body, Head;
 	Card.Margin(9.0f, &Body);
@@ -324,6 +380,75 @@ void CMenus::RenderCcDailyMap(CUIRect Card)
 }
 
 // ---------------------------------------------------------------------------
+// the light behind the menu
+// ---------------------------------------------------------------------------
+
+static float HubHash(int A, int B)
+{
+	uint32_t X = (uint32_t)A * 374761393u + (uint32_t)B * 668265263u;
+	X = (X ^ (X >> 13)) * 1274126177u;
+	X ^= X >> 16;
+	return (float)(X & 0xFFFFFF) / (float)0xFFFFFF;
+}
+
+void CMenus::RenderCcHubBackdrop(CUIRect Screen, const CUIRect *pStage)
+{
+	const float Time = CcMenuTime();
+	const ColorRGBA Shade(0.02f, 0.01f, 0.04f, 1.0f);
+	// the top and the bottom get a little darker so the bar and the footer stay readable
+	{
+		CUIRect Top = Screen;
+		Top.h = Screen.h * 0.22f;
+		Top.Draw4(Shade.WithAlpha(0.55f), Shade.WithAlpha(0.55f), Shade.WithAlpha(0.0f), Shade.WithAlpha(0.0f), IGraphics::CORNER_NONE, 0.0f);
+		CUIRect Bottom = Screen;
+		Bottom.y = Screen.y + Screen.h * 0.72f;
+		Bottom.h = Screen.h * 0.28f;
+		Bottom.Draw4(Shade.WithAlpha(0.0f), Shade.WithAlpha(0.0f), Shade.WithAlpha(0.5f), Shade.WithAlpha(0.5f), IGraphics::CORNER_NONE, 0.0f);
+	}
+
+	// a few slow beams of light fall from the top
+	for(int i = 0; i < 3; i++)
+	{
+		const float Sway = std::sin(Time * (0.17f + 0.05f * i) + i * 2.1f) * 0.12f;
+		const float X = Screen.x + Screen.w * (0.22f + 0.28f * i);
+		const float Length = Screen.h * 0.78f;
+		const float Lean = Sway * Length;
+		const IGraphics::CFreeformItem Item(vec2(X - 5.0f, Screen.y), vec2(X + 5.0f, Screen.y), vec2(X - 34.0f + Lean, Screen.y + Length), vec2(X + 34.0f + Lean, Screen.y + Length));
+		Graphics()->TextureClear();
+		Graphics()->QuadsBegin();
+		const ColorRGBA On(1.0f, 0.55f, 0.72f, 0.075f), Off(1.0f, 0.55f, 0.72f, 0.0f);
+		Graphics()->SetColor4(On, On, Off, Off);
+		Graphics()->QuadsDrawFreeform(&Item, 1);
+		Graphics()->QuadsEnd();
+	}
+
+	// a spotlight behind the stage
+	if(pStage)
+	{
+		const vec2 Spot(pStage->x + pStage->w * 0.5f, pStage->y + pStage->h * 0.58f);
+		const float Breath = 0.88f + 0.12f * std::sin(Time * 1.1f);
+		CCCosmetics::DrawGlowDot(Graphics(), Spot, pStage->h * 2.5f, CCNeon::Rgb(0xFF285A, 0.30f * Breath));
+		CCCosmetics::DrawGlowDot(Graphics(), Spot + vec2(pStage->w * 0.1f * std::sin(Time * 0.3f), -pStage->h * 0.1f), pStage->h * 1.5f, CCNeon::Rgb(0x8A4DFF, 0.20f * Breath));
+	}
+
+	// motes of light rise slowly over the whole screen
+	constexpr int NUM_MOTES = 34;
+	for(int i = 0; i < NUM_MOTES; i++)
+	{
+		const float Rise = 0.010f + 0.020f * HubHash(i, 3);
+		const float Phase = std::fmod(HubHash(i, 2) + Time * Rise, 1.0f);
+		const float X = Screen.x + std::fmod(HubHash(i, 1) + 0.012f * std::sin(Time * 0.5f + i), 1.0f) * Screen.w;
+		const float Y = Screen.y + Screen.h * (1.05f - 1.1f * Phase);
+		const float Twinkle = 0.55f + 0.45f * std::sin(Time * (1.2f + HubHash(i, 4)) + i * 2.3f);
+		const float Size = 3.0f + 5.0f * HubHash(i, 5);
+		const bool Violet = HubHash(i, 6) > 0.7f;
+		const ColorRGBA Color = Violet ? CCNeon::Rgb(0xB48CFF) : CCNeon::Rgb(0xFF7C9E);
+		CCCosmetics::DrawGlowDot(Graphics(), vec2(X, Y), Size * 3.4f, Color.WithAlpha(0.20f * Twinkle * std::sin(pi * Phase)));
+		CCCosmetics::DrawDiamond(Graphics(), vec2(X, Y), Size * 0.2f, Size * 0.5f, 0.0f, ColorRGBA(1.0f, 0.95f, 0.98f, 0.55f * Twinkle * std::sin(pi * Phase)));
+	}
+}
+
+// ---------------------------------------------------------------------------
 // the hub
 // ---------------------------------------------------------------------------
 
@@ -368,11 +493,6 @@ void CMenus::RenderCcHub(CUIRect Screen)
 		m_CcHubMenuAction = -1;
 	}
 
-	// the picture behind the menu gets darker so the neon stands out, with snow while a winter season runs
-	Screen.Draw4(ColorRGBA(0.02f, 0.01f, 0.04f, 0.74f), ColorRGBA(0.02f, 0.01f, 0.04f, 0.74f), ColorRGBA(0.02f, 0.01f, 0.04f, 0.38f), ColorRGBA(0.02f, 0.01f, 0.04f, 0.38f), IGraphics::CORNER_NONE, 0.0f);
-	if(Season.SnowOn())
-		CCCosmetics::DrawSnow(Graphics(), Screen.x, Screen.y, Screen.w, Screen.h, Time, 0.9f);
-
 	CUIRect Body, Bar, Content, Footer;
 	Screen.Margin(10.0f, &Body);
 	Body.HSplitTop(30.0f, &Bar, &Content);
@@ -380,20 +500,24 @@ void CMenus::RenderCcHub(CUIRect Screen)
 	Content.HSplitBottom(22.0f, &Content, &Footer);
 	Content.HSplitBottom(6.0f, &Content, nullptr);
 
+	// moving light and sparks behind everything, the snow of a winter season
+	RenderCcHubBackdrop(Screen, m_CcHubTab == HUB_TAB_PLAY ? &Content : nullptr);
+	if(Season.SnowOn())
+		CCCosmetics::DrawSnow(Graphics(), Screen.x, Screen.y, Screen.w, Screen.h, Time, 0.9f);
+
 	// =====================================================================
 	// the top bar
 	// =====================================================================
 	const float BarR = CCNeon::Scaled(10.0f, Bar);
-	CCNeon::Glow(Bar, BarR, CCNeon::NEON, 0.25f);
-	CCNeon::DrawFramed(Bar, CCNeon::PANEL, CCNeon::LINE, BarR);
+	CCNeon::DrawGlass(Bar, BarR, CCNeon::NEON, 0.55f, 0.66f);
 	CUIRect Inner;
 	Bar.Margin(4.0f, &Inner);
 
 	// right side: level, profile, menu
 	CUIRect Right = Inner;
 	CUIRect MenuRect, ProfileRect, LevelRect;
-	Right.VSplitRight(22.0f, &Right, &MenuRect);
-	Right.VSplitRight(8.0f, &Right, nullptr);
+	Right.VSplitRight(14.0f, &Right, &MenuRect);
+	Right.VSplitRight(3.0f, &Right, nullptr);
 	Right.VSplitRight(22.0f, &Right, &ProfileRect);
 	Right.VSplitRight(8.0f, &Right, nullptr);
 	Right.VSplitRight(22.0f, &Right, &LevelRect);
@@ -440,20 +564,17 @@ void CMenus::RenderCcHub(CUIRect Screen)
 			NewPage = PAGE_CC_STATS;
 	}
 
-	// the three bars
+	// the small arrow beside the profile opens the menu with the other pages
 	{
 		static CButtonContainer s_MenuButton;
 		const bool Open = Ui()->IsPopupOpen(&m_CcHubMenuId);
-		CCNeon::DrawSecondary(MenuRect, Ui()->HotItem() == &s_MenuButton, Open || Ui()->CheckActiveItem(&s_MenuButton), IGraphics::CORNER_ALL, 6.0f);
-		for(int i = 0; i < 3; i++)
-		{
-			CUIRect Stripe;
-			Stripe.w = 10.0f;
-			Stripe.h = 1.3f;
-			Stripe.x = MenuRect.x + (MenuRect.w - Stripe.w) / 2.0f;
-			Stripe.y = MenuRect.y + MenuRect.h / 2.0f - 1.0f + (i - 1) * 3.4f;
-			Stripe.Draw(Open || Ui()->HotItem() == &s_MenuButton ? CCNeon::TEXT : CCNeon::TEXT_SUB, IGraphics::CORNER_ALL, 0.6f);
-		}
+		const float Hover = Ui()->HoverAnim(&s_MenuButton);
+		CUIRect Arrow = MenuRect;
+		Arrow.h = Arrow.w;
+		Arrow.y = MenuRect.y + (MenuRect.h - Arrow.h) / 2.0f;
+		if(Hover > 0.0f || Open)
+			Arrow.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.08f * std::max(Hover, Open ? 1.0f : 0.0f)), IGraphics::CORNER_ALL, Arrow.h / 2.0f);
+		H.Icon(Arrow, FontIcon::CHEVRON_DOWN, 7.0f, CCNeon::Lerp(CCNeon::TEXT_SUB, CCNeon::TEXT, std::max(Hover, Open ? 1.0f : 0.0f)));
 		if(Ui()->DoButtonLogic(&s_MenuButton, 0, &MenuRect, BUTTONFLAG_LEFT))
 		{
 			if(Open)
@@ -461,8 +582,8 @@ void CMenus::RenderCcHub(CUIRect Screen)
 			else
 			{
 				SPopupMenuProperties Props;
-				Props.m_BackgroundColor = CCNeon::PANEL;
-				Props.m_BorderColor = CCNeon::PRIMARY_EDGE.WithAlpha(0.4f);
+				Props.m_BackgroundColor = ColorRGBA(0.07f, 0.04f, 0.11f, 0.97f);
+				Props.m_BorderColor = CCNeon::PRIMARY_EDGE.WithAlpha(0.5f);
 				const float PopupW = 130.0f;
 				Ui()->DoPopupMenu(&m_CcHubMenuId, MenuRect.x + MenuRect.w - PopupW, MenuRect.y + MenuRect.h + 6.0f, PopupW, 6 * 21.0f + 10.0f, this, PopupCcHubMenu, Props);
 			}
@@ -499,7 +620,7 @@ void CMenus::RenderCcHub(CUIRect Screen)
 			float Sum = 0.0f;
 			for(int i = 0; i < NUM_HUB_TABS; i++)
 			{
-				aWidths[i] = TextRender()->TextWidth(FontSize, aLabels[i].c_str()) + (i == HUB_TAB_PLAY ? 34.0f : 20.0f);
+				aWidths[i] = TextRender()->TextWidth(FontSize, aLabels[i].c_str()) + 24.0f;
 				Sum += aWidths[i] + 4.0f;
 			}
 			if(Sum <= Available)
@@ -520,32 +641,26 @@ void CMenus::RenderCcHub(CUIRect Screen)
 			const bool Selected = m_CcHubTab == i;
 			const bool Hot = Ui()->HotItem() == &s_aTabButtons[i];
 			const float Hover = Ui()->HoverAnim(&s_aTabButtons[i]);
-			if(i == HUB_TAB_PLAY)
-			{
-				if(Selected)
-					CCNeon::Glow(Tab, 6.0f, CCNeon::NEON, 0.8f, IGraphics::CORNER_ALL, 1.0f, 3);
-				CCNeon::DrawPrimary(Tab, Hot, Ui()->CheckActiveItem(&s_aTabButtons[i]), IGraphics::CORNER_ALL, 6.0f);
-				CUIRect IconRect, TextRect;
-				Tab.VSplitLeft(18.0f, &IconRect, &TextRect);
-				IconRect.x += 4.0f;
-				H.Icon(IconRect, FontIcon::PLAY, FontSize * 0.8f, CCNeon::TEXT);
-				H.Label(TextRect, aLabels[i].c_str(), FontSize, TEXTALIGN_ML, CCNeon::TEXT);
-			}
-			else
 			{
 				if(Selected)
 				{
-					CUIRect Underline;
-					Underline.w = Tab.w - 10.0f;
-					Underline.h = 1.6f;
-					Underline.x = Tab.x + 5.0f;
-					Underline.y = Tab.y + Tab.h - 2.0f;
-					CCNeon::Glow(Underline, 0.8f, CCNeon::NEON, 1.4f, IGraphics::CORNER_ALL, 1.0f, 3);
-					Underline.Draw(CCNeon::ACCENT_HI, IGraphics::CORNER_ALL, 0.8f);
-					Tab.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.045f), IGraphics::CORNER_ALL, 6.0f);
+					CCNeon::SoftGlow(Tab, 7.0f, CCNeon::NEON.WithAlpha(0.55f + 0.12f * std::sin(Time * 2.6f)));
+					const CCNeon::CExactRounding Exact;
+					CUIRect Outer = Tab;
+					Outer.x -= 0.7f;
+					Outer.y -= 0.7f;
+					Outer.w += 1.4f;
+					Outer.h += 1.4f;
+					const ColorRGBA Hi = CCNeon::Rgb(0xFFC2D2);
+					Outer.Draw4(Hi, Hi, CCNeon::Rgb(0xFF5A8A), CCNeon::Rgb(0xFF5A8A), IGraphics::CORNER_ALL, Tab.h / 2.0f + 0.7f);
+					Tab.Draw4(CCNeon::Rgb(0xC81A52, 0.95f), CCNeon::Rgb(0xC81A52, 0.95f), CCNeon::Rgb(0x7A0F36, 0.95f), CCNeon::Rgb(0x7A0F36, 0.95f), IGraphics::CORNER_ALL, Tab.h / 2.0f);
 				}
 				else if(Hover > 0.0f)
-					Tab.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.04f * Hover), IGraphics::CORNER_ALL, 6.0f);
+				{
+					CCNeon::SoftGlow(Tab, 5.0f, CCNeon::NEON.WithAlpha(0.25f * Hover));
+					const CCNeon::CExactRounding Exact;
+					Tab.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.06f * Hover), IGraphics::CORNER_ALL, Tab.h / 2.0f);
+				}
 				H.Label(Tab, aLabels[i].c_str(), FontSize, TEXTALIGN_MC, Selected ? CCNeon::TEXT : CCNeon::Lerp(CCNeon::TEXT_SUB, CCNeon::TEXT, Hover));
 			}
 			if(Ui()->DoButtonLogic(&s_aTabButtons[i], 0, &Tab, BUTTONFLAG_LEFT))
@@ -568,13 +683,8 @@ void CMenus::RenderCcHub(CUIRect Screen)
 		RenderCcQuests(Content);
 		break;
 	default:
-	{
-		// the lobby keeps a margin of its own
-		CUIRect Wide = Content;
-		Wide.Margin(-14.0f, &Wide);
-		RenderCcLobby(Wide);
+		RenderCcLobby(Content);
 		break;
-	}
 	}
 
 	// =====================================================================
@@ -594,7 +704,8 @@ void CMenus::RenderCcHub(CUIRect Screen)
 		else
 			CCNeon::DrawSecondary(QuitButton, false, Ui()->CheckActiveItem(&s_QuitButton), IGraphics::CORNER_ALL, Size / 2.0f);
 		H.Icon(QuitButton, FontIcon::POWER_OFF, Size * 0.46f, QuitHot ? CCNeon::TEXT : CCNeon::TEXT_SUB);
-		bool WantsQuit = Ui()->DoButtonLogic(&s_QuitButton, 0, &QuitButton, BUTTONFLAG_LEFT) != 0;
+		bool WantsQuit = Ui()->DoButtonLogic(&s_QuitButton, 0, &QuitButton, BUTTONFLAG_LEFT) != 0 || m_CcHubQuitRequest;
+		m_CcHubQuitRequest = false;
 
 		CCNeon::DrawSecondary(ConsoleButton, Ui()->HotItem() == &s_ConsoleButton, Ui()->CheckActiveItem(&s_ConsoleButton), IGraphics::CORNER_ALL, Size / 2.0f);
 		H.Icon(ConsoleButton, FontIcon::TERMINAL, Size * 0.46f, Ui()->HotItem() == &s_ConsoleButton ? CCNeon::TEXT : CCNeon::TEXT_SUB);
@@ -659,7 +770,12 @@ void CMenus::RenderCcHub(CUIRect Screen)
 		bool UsedEscape = false;
 		if(!Ui()->IsPopupOpen() && !WantsQuit)
 		{
-			if(m_CcHubTab == HUB_TAB_PLAY && m_CcLobbyPicking)
+			if(m_CcHubTab == HUB_TAB_PLAY && m_CcEmoteOpen)
+			{
+				if(Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+					m_CcEmoteOpen = false;
+			}
+			else if(m_CcHubTab == HUB_TAB_PLAY && m_CcLobbyPicking)
 			{
 				if(Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
 					m_CcLobbyPicking = false;

@@ -1,10 +1,11 @@
-/* Cr1stal Client: lobby page, your team stands on pads and starts together. Based on DDNet, see licence.txt. */
+/* Cr1stal Client: the play page of the main menu, your team stands on pads and starts together. Based on DDNet, see licence.txt. */
 #include "cclient_cosmetics.h"
 #include "cclient_lobby.h"
-#include "cclient_season.h"
 #include "cclient_neon.h"
+#include "cclient_season.h"
 #include "cclient_style.h"
 #include "menus.h"
+#include "menus_cc_ui.h"
 
 #include <base/math.h>
 #include <base/str.h>
@@ -30,13 +31,17 @@ namespace
 struct SSlot
 {
 	vec2 m_Center;
-	float m_Scale;
+	float m_Radius; // horizontal radius of the pad
 	float m_Depth; // 0 in front, 1 and 2 further back
 };
 
 } // namespace
 
-void CMenus::RenderCcLobby(CUIRect MainView)
+// ---------------------------------------------------------------------------
+// the play page: the left column, the stage with the pads, the cards on the right
+// ---------------------------------------------------------------------------
+
+void CMenus::RenderCcLobby(CUIRect View)
 {
 	CCLobby &Lobby = GameClient()->m_CLobby;
 	Lobby.PageIsOpen();
@@ -44,60 +49,9 @@ void CMenus::RenderCcLobby(CUIRect MainView)
 	const bool Ready = Enabled && Lobby.Ready();
 	const bool IsLeader = !Lobby.InLobby() || Lobby.IsLeader();
 	const bool Launching = Lobby.Launching();
-
-	static CLineInput s_InviteInput(m_aCcLobbyInvite, sizeof(m_aCcLobbyInvite));
-	static CLineInput s_ServerSearchInput(m_aCcLobbyServerSearch, sizeof(m_aCcLobbyServerSearch));
-	s_InviteInput.SetEmptyText(Localize("Nickname"));
-	s_ServerSearchInput.SetEmptyText(Localize("Search a server"));
-
-	const auto Label = [&](const CUIRect &Rect, const char *pText, float Size, int Align, ColorRGBA Color) {
-		SLabelProperties Props;
-		Props.SetColor(Color);
-		Props.m_MaxWidth = Rect.w;
-		Props.m_EllipsisAtEnd = true;
-		Ui()->DoLabel(&Rect, pText, Size, Align, Props);
-	};
-	const auto WrappedLabel = [&](const CUIRect &Rect, const char *pText, float Size, int Align, ColorRGBA Color) {
-		SLabelProperties Props;
-		Props.SetColor(Color);
-		Props.m_MaxWidth = Rect.w;
-		Ui()->DoLabel(&Rect, pText, Size, Align, Props);
-	};
-	const auto IconLabel = [&](const CUIRect &Rect, const char *pIcon, float Size, ColorRGBA Color) {
-		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-		TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
-		TextRender()->TextColor(Color);
-		Ui()->DoLabel(&Rect, pIcon, Size, TEXTALIGN_MC);
-		TextRender()->TextColor(TextRender()->DefaultTextColor());
-		TextRender()->SetRenderFlags(0);
-		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
-	};
-	const auto Pill = [&](const CUIRect &Rect, const char *pText, float Size, ColorRGBA Color) {
-		CCNeon::DrawFramed(Rect, Color.WithAlpha(0.16f), Color.WithAlpha(0.55f), Rect.h / 2.0f);
-		Label(Rect, pText, Size, TEXTALIGN_MC, Color);
-	};
-	// a button of the new design, true when it was clicked
-	const auto DoButton = [&](CButtonContainer *pId, const CUIRect &Rect, bool Primary, bool Active) {
-		const bool Hot = Active && Ui()->HotItem() == pId;
-		const bool Pressed = Active && Ui()->CheckActiveItem(pId);
-		if(!Active)
-			CCNeon::DrawFramed(Rect, CCNeon::INPUT, CCNeon::LINE, CCNeon::Scaled(5.0f, Rect));
-		else if(Primary)
-			CCNeon::DrawPrimary(Rect, Hot, Pressed, IGraphics::CORNER_ALL, 5.0f);
-		else
-			CCNeon::DrawSecondary(Rect, Hot, Pressed, IGraphics::CORNER_ALL, 5.0f);
-		return Active && Ui()->DoButtonLogic(pId, 0, &Rect, BUTTONFLAG_LEFT);
-	};
-	const auto IsFriendName = [&](const char *pName) {
-		IFriends *pFriends = GameClient()->Friends();
-		for(int i = 0; i < pFriends->NumFriends(); i++)
-		{
-			const CFriendInfo *pFriend = pFriends->GetFriend(i);
-			if(pFriend->m_aName[0] && str_comp(pFriend->m_aName, pName) == 0)
-				return true;
-		}
-		return false;
-	};
+	const CCHubUi H(Ui(), TextRender(), Graphics());
+	const float Time = CcMenuTime();
+	const float Frame = std::min(Client()->RenderFrameTime(), 0.05f);
 
 	// ---- the people who stand on the pads: you first, the others after you ----
 	const char *pOwnName = g_Config.m_PlayerName[0] ? g_Config.m_PlayerName : Client()->PlayerName();
@@ -113,7 +67,7 @@ void CMenus::RenderCcLobby(CUIRect MainView)
 		Self.m_Custom = g_Config.m_ClPlayerUseCustomColor != 0;
 		Self.m_Body = g_Config.m_ClPlayerColorBody;
 		Self.m_Feet = g_Config.m_ClPlayerColorFeet;
-		Self.m_Leader = IsLeader;
+		Self.m_Leader = Lobby.InLobby() && IsLeader;
 		{
 			const CCSeason &Season = GameClient()->m_CSeason;
 			Self.m_Emote = Season.Equipped(CCSeason::CAT_EMOTE);
@@ -127,109 +81,332 @@ void CMenus::RenderCcLobby(CUIRect MainView)
 				vPeople.push_back(Member);
 	}
 
-	MainView.Margin(14.0f, &MainView);
-	CUIRect Stage, Side;
-	const float SideW = std::clamp(MainView.w * 0.34f, 190.0f, 250.0f);
-	MainView.VSplitRight(SideW, &Stage, &Side);
-	Stage.VSplitRight(12.0f, &Stage, nullptr);
+	// ---- the columns ----
+	constexpr float ColumnGap = 10.0f;
+	const float LeftW = std::clamp(View.w * 0.215f, 104.0f, 142.0f);
+	const float RightW = std::clamp(View.w * 0.245f, 116.0f, 152.0f);
+	CUIRect Left, Right, Center;
+	View.VSplitLeft(LeftW, &Left, &Center);
+	Center.VSplitLeft(ColumnGap, nullptr, &Center);
+	Center.VSplitRight(RightW, &Center, &Right);
+	Center.VSplitRight(ColumnGap, &Center, nullptr);
 
-	const bool Picking = m_CcLobbyPicking && IsLeader && Enabled;
+	const bool Picking = m_CcLobbyPicking && IsLeader;
 	if(!IsLeader)
 		m_CcLobbyPicking = false;
 
 	// =====================================================================
+	// the left column: the season, play, the way to other pages, the server
+	// =====================================================================
+	bool WantsPlay = false;
+	CUIRect ServerRect;
+	{
+		constexpr float PlayH = 30.0f;
+		constexpr float NavH = 16.0f;
+		constexpr float NavGap = 2.5f;
+		constexpr float ServerH = 26.0f;
+		const float NavTotal = 4.0f * NavH + 3.0f * NavGap;
+		const float Fixed = PlayH + NavTotal + ServerH + 3.0f * 6.0f;
+		const float PromoH = std::clamp(Left.h - Fixed, 0.0f, 84.0f);
+		CUIRect Col = Left;
+		if(PromoH >= 42.0f)
+		{
+			CUIRect Promo;
+			Col.HSplitTop(PromoH, &Promo, &Col);
+			Col.HSplitTop(6.0f, nullptr, &Col);
+			RenderCcPromo(Promo);
+		}
+
+		// play
+		CUIRect PlayRect;
+		Col.HSplitTop(PlayH, &PlayRect, &Col);
+		Col.HSplitTop(6.0f, nullptr, &Col);
+		{
+			static CButtonContainer s_PlayButton;
+			const bool CanClick = IsLeader && !Launching && !Picking && (!Lobby.InLobby() || Ready);
+			const bool Hot = CanClick && Ui()->HotItem() == &s_PlayButton;
+			const bool Pressed = CanClick && Ui()->CheckActiveItem(&s_PlayButton);
+			const float Hover = Ui()->HoverAnim(&s_PlayButton);
+			const float R = CCNeon::Scaled(7.0f, PlayRect);
+			const float Pulse = 0.5f + 0.5f * std::sin(Time * 2.4f);
+			const float Grow = CanClick ? 1.2f * Hover : 0.0f;
+			CUIRect Body = PlayRect;
+			Body.x -= Grow;
+			Body.y -= Grow * 0.6f;
+			Body.w += Grow * 2.0f;
+			Body.h += Grow * 1.2f;
+			if(CanClick)
+			{
+				CCNeon::SoftGlow(Body, 9.0f + 3.0f * Pulse, CCNeon::NEON.WithAlpha(0.42f + 0.18f * Pulse + 0.25f * Hover));
+				const CCNeon::CExactRounding Exact;
+				CUIRect Outer = Body;
+				Outer.x -= 0.8f;
+				Outer.y -= 0.8f;
+				Outer.w += 1.6f;
+				Outer.h += 1.6f;
+				const ColorRGBA Hi = CCNeon::Rgb(0xFFC2D2);
+				Outer.Draw4(Hi, Hi, CCNeon::Rgb(0xFF5A8A), CCNeon::Rgb(0xFF5A8A), IGraphics::CORNER_ALL, R + 0.8f);
+				const ColorRGBA Top = Pressed ? CCNeon::Rgb(0xC81444) : (Hot ? CCNeon::Rgb(0xFF5C84) : CCNeon::Rgb(0xFF3F6E));
+				const ColorRGBA Bottom = Pressed ? CCNeon::Rgb(0x8E0C30) : (Hot ? CCNeon::Rgb(0xE81B4F) : CCNeon::Rgb(0xD1123F));
+				Body.Draw4(Top, Top, Bottom, Bottom, IGraphics::CORNER_ALL, R);
+				// light runs over the button now and then
+				Ui()->ClipEnable(&Body);
+				const float Phase = std::fmod(Time * 0.45f, 1.7f);
+				const float X = Body.x - 30.0f + Phase * (Body.w + 60.0f) * 0.62f * 1.6f;
+				const float Skew = Body.h * 0.7f;
+				const IGraphics::CFreeformItem LeftHalf(vec2(X + Skew, Body.y), vec2(X + Skew + 12.0f, Body.y), vec2(X, Body.y + Body.h), vec2(X + 12.0f, Body.y + Body.h));
+				const IGraphics::CFreeformItem RightHalf(vec2(X + Skew + 12.0f, Body.y), vec2(X + Skew + 24.0f, Body.y), vec2(X + 12.0f, Body.y + Body.h), vec2(X + 24.0f, Body.y + Body.h));
+				Graphics()->TextureClear();
+				Graphics()->QuadsBegin();
+				const ColorRGBA On(1.0f, 1.0f, 1.0f, 0.34f), Off(1.0f, 1.0f, 1.0f, 0.0f);
+				Graphics()->SetColor4(Off, On, Off, On);
+				Graphics()->QuadsDrawFreeform(&LeftHalf, 1);
+				Graphics()->SetColor4(On, Off, On, Off);
+				Graphics()->QuadsDrawFreeform(&RightHalf, 1);
+				Graphics()->QuadsEnd();
+				Ui()->ClipDisable();
+			}
+			else
+				CCNeon::DrawGlass(Body, R, CCNeon::TEXT_DIM, 0.2f, 0.75f);
+			char aPlay[96];
+			if(Launching)
+				str_copy(aPlay, Localize("Joining..."));
+			else if(!IsLeader)
+				str_copy(aPlay, Localize("Waiting for the leader"));
+			else
+				str_copy(aPlay, CCStyle::Upper(Localize("Play", "Start menu")).c_str());
+			if(CanClick)
+			{
+				CUIRect IconRect, TextRect = Body;
+				const float TextW = TextRender()->TextWidth(15.0f, aPlay);
+				TextRect.x = Body.x + (Body.w - TextW) / 2.0f + 8.0f;
+				TextRect.w = TextW + 4.0f;
+				IconRect.w = 14.0f;
+				IconRect.h = Body.h;
+				IconRect.x = TextRect.x - IconRect.w - 3.0f;
+				IconRect.y = Body.y;
+				H.Icon(IconRect, FontIcon::PLAY, 11.0f, CCNeon::TEXT);
+				H.Label(TextRect, aPlay, 15.0f, TEXTALIGN_MC, CCNeon::TEXT);
+			}
+			else
+				H.Label(Body, aPlay, 9.5f, TEXTALIGN_MC, CCNeon::TEXT_SUB);
+			if(CanClick && Ui()->DoButtonLogic(&s_PlayButton, 0, &PlayRect, BUTTONFLAG_LEFT))
+				WantsPlay = true;
+		}
+
+		// the way to other pages
+		struct SNav
+		{
+			const char *m_pLabel;
+			const char *m_pIcon;
+			int m_Action; // m_CcHubMenuAction, -1 for quit
+		};
+		const SNav aNav[4] = {
+			{Localize("Servers"), FontIcon::EARTH_AMERICAS, 0},
+			{Localize("Editor"), FontIcon::PEN_TO_SQUARE, 2},
+			{Localize("Settings"), FontIcon::GEAR, 5},
+			{Localize("Exit"), FontIcon::POWER_OFF, -1}};
+		static CButtonContainer s_aNav[4];
+		for(int i = 0; i < 4; i++)
+		{
+			CUIRect Row;
+			Col.HSplitTop(NavH, &Row, &Col);
+			Col.HSplitTop(NavGap, nullptr, &Col);
+			const float Hover = Ui()->HoverAnim(&s_aNav[i]);
+			const bool Exit = aNav[i].m_Action < 0;
+			const ColorRGBA Tint = Exit ? ColorRGBA(1.0f, 0.22f, 0.3f, 1.0f) : CCNeon::NEON;
+			CUIRect Shown = Row;
+			Shown.x += 2.0f * Hover;
+			Shown.w -= 2.0f * Hover;
+			CCNeon::DrawGlass(Shown, CCNeon::Scaled(5.0f, Shown), Tint, 0.12f + 1.1f * Hover, 0.62f + 0.2f * Hover);
+			// a lit bar on the left grows when the mouse is over the button
+			{
+				CUIRect Bar = Shown;
+				Bar.x += 3.0f;
+				Bar.w = 1.6f;
+				Bar.h = (Shown.h - 6.0f) * (0.25f + 0.75f * Hover);
+				Bar.y = Shown.y + (Shown.h - Bar.h) / 2.0f;
+				CCNeon::SoftGlow(Bar, 3.0f, Tint.WithAlpha(0.5f * Hover));
+				Bar.Draw(CCNeon::Lerp(CCNeon::TEXT_DIM, Tint, Hover), IGraphics::CORNER_ALL, 0.8f);
+			}
+			CUIRect IconRect, TextRect;
+			Shown.VSplitLeft(NavH + 2.0f, &IconRect, &TextRect);
+			IconRect.x += 3.0f;
+			H.Icon(IconRect, aNav[i].m_pIcon, 7.5f, CCNeon::Lerp(CCNeon::TEXT_SUB, Exit ? ColorRGBA(1.0f, 0.5f, 0.55f, 1.0f) : CCNeon::ACCENT_TEXT, Hover));
+			H.Label(TextRect, CCStyle::Upper(aNav[i].m_pLabel).c_str(), 8.5f, TEXTALIGN_ML, CCNeon::Lerp(CCNeon::TEXT_SUB, CCNeon::TEXT, Hover));
+			if(Ui()->DoButtonLogic(&s_aNav[i], 0, &Row, BUTTONFLAG_LEFT))
+			{
+				if(Exit)
+					m_CcHubQuitRequest = true;
+				else
+					m_CcHubMenuAction = aNav[i].m_Action;
+			}
+		}
+
+		// the server the lobby plays on
+		Col.HSplitBottom(ServerH, &Col, &ServerRect);
+		{
+			static CButtonContainer s_ServerButton;
+			const bool CanPick = IsLeader && !Launching && !Picking;
+			const float Hover = CanPick ? Ui()->HoverAnim(&s_ServerButton) : 0.0f;
+			const bool HasServer = Lobby.HasServer();
+			const float Hint = !HasServer && IsLeader ? 0.5f + 0.5f * std::sin(Time * 3.0f) : 0.0f;
+			CCNeon::DrawGlass(ServerRect, CCNeon::Scaled(6.0f, ServerRect), CCNeon::NEON, 0.35f + 0.9f * Hover + 0.9f * Hint, 0.7f);
+			CUIRect Text, IconRect, Caption;
+			ServerRect.Margin(6.0f, &Text);
+			Text.VSplitRight(10.0f, &Text, &IconRect);
+			Text.HSplitTop(7.5f, &Caption, &Text);
+			H.Label(Caption, CCStyle::Upper(Localize("Server")).c_str(), 6.0f, TEXTALIGN_ML, CCNeon::TEXT_DIM);
+			H.Label(Text, HasServer ? Lobby.ServerName() : (IsLeader ? Localize("Choose a server") : Localize("The leader has not chosen yet")), 9.0f, TEXTALIGN_ML, HasServer ? CCNeon::TEXT : CCNeon::ACCENT_TEXT);
+			H.Icon(IconRect, IsLeader ? FontIcon::CHEVRON_RIGHT : FontIcon::LOCK, 7.0f, CCNeon::Lerp(CCNeon::TEXT_SUB, CCNeon::TEXT, Hover));
+			if(CanPick && Ui()->DoButtonLogic(&s_ServerButton, 0, &ServerRect, BUTTONFLAG_LEFT))
+			{
+				m_CcLobbyPicking = true;
+				m_CcLobbyPickAsked = false;
+				m_CcEmoteOpen = false;
+			}
+		}
+	}
+	if(WantsPlay)
+	{
+		if(Lobby.CanPlay())
+			Lobby.Play();
+		else if(!Lobby.HasServer())
+		{
+			m_CcLobbyPicking = true;
+			m_CcLobbyPickAsked = false;
+			m_CcEmoteOpen = false;
+		}
+	}
+
+	// =====================================================================
+	// the right column
+	// =====================================================================
+	{
+		constexpr float StatusH = 46.0f;
+		CUIRect Col = Right, StatusRect;
+		Col.HSplitBottom(StatusH, &Col, &StatusRect);
+		Col.HSplitBottom(8.0f, &Col, nullptr);
+		RenderCcStatusCard(StatusRect);
+
+		if(!Enabled)
+		{
+			CCNeon::DrawGlass(Col, CCNeon::Scaled(8.0f, Col), CCNeon::NEON, 0.6f, 0.72f);
+			CUIRect Body, Line;
+			Col.Margin(9.0f, &Body);
+			Body.HSplitTop(12.0f, &Line, &Body);
+			H.Label(Line, CCStyle::Upper(Localize("The lobby is off")).c_str(), 8.5f, TEXTALIGN_ML, CCNeon::TEXT);
+			Body.HSplitTop(4.0f, nullptr, &Body);
+			CUIRect Text;
+			Body.HSplitTop(std::min(Body.h - 22.0f, 74.0f), &Text, &Body);
+			H.Wrapped(Text, Localize("Turn it on to invite friends and start a game together. Your nickname is then shared with other Cr1stal Client players."), 8.0f, TEXTALIGN_TL, CCNeon::TEXT_SUB);
+			CUIRect OnButton;
+			Body.HSplitTop(18.0f, &OnButton, &Body);
+			static CButtonContainer s_TurnOn;
+			const bool Clicked = H.Button(&s_TurnOn, OnButton, true);
+			H.Label(OnButton, Localize("Turn on"), 9.5f, TEXTALIGN_MC, CCNeon::TEXT);
+			if(Clicked)
+			{
+				g_Config.m_CcLobby = 1;
+				g_Config.m_CcSharePresence = 1;
+			}
+		}
+		else
+		{
+			const int Invites = (int)Lobby.Invites().size();
+			const float InvitesH = Invites == 0 ? 40.0f : 24.0f + std::min(Invites, 2) * 32.0f;
+			CUIRect FriendsRect, InvitesRect;
+			Col.HSplitBottom(InvitesH, &FriendsRect, &InvitesRect);
+			FriendsRect.HSplitBottom(8.0f, &FriendsRect, nullptr);
+			RenderCcFriends(FriendsRect);
+			RenderCcInvites(InvitesRect);
+		}
+	}
+
+	// =====================================================================
 	// the stage
 	// =====================================================================
-	CCNeon::DrawFramed(Stage, CCNeon::CARD, CCNeon::LINE, CCNeon::Scaled(8.0f, Stage));
-	CUIRect Inner;
-	Stage.Margin(12.0f, &Inner);
+	CUIRect Stage = Center;
+	CUIRect TopRow, BottomRow;
+	Stage.HSplitTop(16.0f, &TopRow, &Stage);
+	Stage.HSplitBottom(34.0f, &Stage, &BottomRow);
 
-	// header: title, how many are in, leave
+	// the top: the lobby and the way out of it
 	{
-		CUIRect Head, Title;
-		Inner.HSplitTop(20.0f, &Head, &Inner);
-		Head.VSplitLeft(62.0f, &Title, &Head);
-		Label(Title, CCStyle::Upper(Localize("Lobby")).c_str(), 15.0f, TEXTALIGN_ML, CCNeon::ACCENT_TEXT);
-
-		char aCount[32];
-		str_format(aCount, sizeof(aCount), "%d/%d", (int)vPeople.size(), CCLobby::MAX_MEMBERS);
-		CUIRect Chip;
-		Head.VSplitLeft(32.0f, &Chip, &Head);
-		Chip.HMargin(3.0f, &Chip);
-		Pill(Chip, aCount, 8.0f, CCNeon::ACCENT_HI);
-
+		char aTitle[64];
+		if(Lobby.InLobby())
+			str_format(aTitle, sizeof(aTitle), "%s  %d/%d", CCStyle::Upper(Localize("Lobby")).c_str(), (int)vPeople.size(), CCLobby::MAX_MEMBERS);
+		else
+			str_copy(aTitle, CCStyle::Upper(Localize("Lobby")).c_str());
+		const float TitleW = TextRender()->TextWidth(8.5f, aTitle) + 18.0f;
+		const float LeaveW = Lobby.InLobby() ? 46.0f : 0.0f;
+		CUIRect Pill;
+		Pill.w = TitleW + (LeaveW > 0.0f ? LeaveW + 4.0f : 0.0f);
+		Pill.h = TopRow.h;
+		Pill.x = TopRow.x + (TopRow.w - Pill.w) / 2.0f;
+		Pill.y = TopRow.y;
+		CCNeon::DrawGlass(Pill, Pill.h / 2.0f, CCNeon::NEON, 0.5f, 0.7f);
+		CUIRect Title = Pill;
+		Title.w = TitleW;
+		H.Label(Title, aTitle, 8.5f, TEXTALIGN_MC, CCNeon::TEXT);
 		if(Lobby.InLobby())
 		{
-			Head.VSplitLeft(6.0f, nullptr, &Head);
-			CUIRect Role;
-			Head.VSplitLeft(52.0f, &Role, &Head);
-			Role.HMargin(3.0f, &Role);
-			Pill(Role, Lobby.IsLeader() ? Localize("Leader") : Localize("Member"), 7.5f, Lobby.IsLeader() ? CCNeon::ACCENT_TEXT : CCNeon::TEXT_SUB);
-
-			CUIRect LeaveRect;
-			Head.VSplitRight(56.0f, &Head, &LeaveRect);
-			LeaveRect.HMargin(1.0f, &LeaveRect);
+			CUIRect LeaveRect = Pill;
+			LeaveRect.x = Pill.x + TitleW;
+			LeaveRect.w = LeaveW;
+			LeaveRect.Margin(2.0f, &LeaveRect);
 			static CButtonContainer s_LeaveButton;
-			const bool Clicked = DoButton(&s_LeaveButton, LeaveRect, false, !Launching);
-			Label(LeaveRect, Localize("Leave"), 9.0f, TEXTALIGN_MC, Launching ? CCNeon::TEXT_DIM : CCNeon::TEXT);
+			const bool Clicked = H.Button(&s_LeaveButton, LeaveRect, false, !Launching);
+			H.Label(LeaveRect, Localize("Leave"), 8.0f, TEXTALIGN_MC, Launching ? CCNeon::TEXT_DIM : CCNeon::TEXT);
 			if(Clicked)
 				Lobby.Leave();
 		}
 	}
 
-	// bottom block: status, server, play
-	constexpr float StatusH = 11.0f;
-	constexpr float ServerH = 26.0f;
-	constexpr float PlayH = 38.0f;
-	const float BottomH = StatusH + 4.0f + ServerH + 6.0f + PlayH;
-	CUIRect Area, Bottom;
-	Inner.HSplitBottom(BottomH, &Area, &Bottom);
-	Area.HSplitBottom(6.0f, &Area, nullptr);
-	{
-		// the bottom block is a bit narrower than the stage so the button does not look stretched
-		const float Wide = std::min(Bottom.w, 270.0f);
-		CUIRect Centered;
-		Centered.x = Bottom.x + (Bottom.w - Wide) / 2.0f;
-		Centered.y = Bottom.y;
-		Centered.w = Wide;
-		Centered.h = Bottom.h;
-		Bottom = Centered;
-	}
-
 	// ---- the pads ----
-	Ui()->ClipEnable(&Stage);
+	// the lights of the pads may reach a little into the gaps between the columns
 	{
-		const float Cx = Area.x + Area.w / 2.0f;
-		constexpr float aScale[3] = {1.0f, 0.92f, 0.82f};
-		const float Rx = std::clamp(Area.w / 2.0f / 4.7f, 12.0f, 38.0f);
-		const float BaseY = Area.y + Area.h * 0.60f;
-		float aOffset[3];
-		aOffset[0] = 0.0f;
-		aOffset[1] = 1.06f * Rx * (aScale[0] + aScale[1]);
-		aOffset[2] = aOffset[1] + 1.06f * Rx * (aScale[1] + aScale[2]);
+		CUIRect ClipRect = Center;
+		ClipRect.x -= ColumnGap * 0.8f;
+		ClipRect.w += ColumnGap * 1.6f;
+		Ui()->ClipEnable(&ClipRect);
+	}
+	CUIRect StageArea = Stage;
+	{
+		const int Visible = std::clamp(std::max(3, (int)vPeople.size() + ((int)vPeople.size() < CCLobby::MAX_MEMBERS && Enabled ? 1 : 0)), 3, CCLobby::MAX_MEMBERS);
+		// the pads get smaller when more of them stand on the stage
+		const float HalfSpan = Visible > 3 ? 3.02f : 2.07f;
+		const float TargetR = std::clamp(std::min({Stage.w / 2.0f / HalfSpan - 2.0f, (Stage.h - 52.0f) / 2.04f, 60.0f}), 16.0f, 60.0f);
+		static float s_R = -1.0f;
+		if(s_R < 0.0f)
+			s_R = TargetR;
+		s_R += (TargetR - s_R) * std::clamp(Frame * 7.0f, 0.0f, 1.0f);
+		const float Rc = s_R;
+		const float Cx = Stage.x + Stage.w / 2.0f;
+		const float CenterY = Stage.y + Stage.h - Rc * 0.34f - Rc * 0.19f - 5.0f;
 
-		// the floor under the group, a soft light with a thin edge
+		// the floor under the group: a light that reaches over all pads
 		{
-			const vec2 FloorCenter(Cx, BaseY - 1.0f);
-			const vec2 FloorRadius(std::min(Area.w * 0.48f, aOffset[2] + Rx * 1.5f), Area.h * 0.30f);
-			for(int i = 0; i < 5; i++)
-				CCCosmetics::DrawEllipse(Graphics(), FloorCenter, vec2(FloorRadius.x * (1.0f - i * 0.17f), FloorRadius.y * (1.0f - i * 0.17f)), 0.0f, CCNeon::NEON.WithAlpha(0.028f));
-			CCCosmetics::DrawEllipseRing(Graphics(), FloorCenter, FloorRadius, 0.5f, CCNeon::NEON.WithAlpha(0.20f));
+			CCCosmetics::DrawEllipseGlow(Graphics(), vec2(Cx, CenterY + Rc * 0.05f), vec2(Rc * HalfSpan * 0.95f, Rc * 0.3f), CCNeon::NEON, 0.7f + 0.15f * std::sin(Time * 1.2f));
+			CCCosmetics::DrawEllipseRing(Graphics(), vec2(Cx, CenterY + Rc * 0.05f), vec2(Rc * HalfSpan * 0.92f, Rc * 0.30f), 0.4f, CCNeon::NEON.WithAlpha(0.10f));
 		}
 
 		// slot order: you in the middle, then left, right, left, right
+		const float aRadius[CCLobby::MAX_MEMBERS] = {Rc, Rc * 0.5f, Rc * 0.5f, Rc * 0.4f, Rc * 0.4f};
+		const float aOffset[CCLobby::MAX_MEMBERS] = {0.0f, 1.57f * Rc, 1.57f * Rc, 2.62f * Rc, 2.62f * Rc};
+		const float aRise[CCLobby::MAX_MEMBERS] = {0.0f, 0.20f * Rc, 0.20f * Rc, 0.32f * Rc, 0.32f * Rc};
 		constexpr int aSlotDepth[CCLobby::MAX_MEMBERS] = {0, 1, 1, 2, 2};
 		constexpr int aSlotSide[CCLobby::MAX_MEMBERS] = {0, -1, 1, -1, 1};
 		SSlot aSlots[CCLobby::MAX_MEMBERS];
 		for(int i = 0; i < CCLobby::MAX_MEMBERS; i++)
 		{
-			const int Depth = aSlotDepth[i];
-			aSlots[i].m_Scale = aScale[Depth];
-			aSlots[i].m_Depth = (float)Depth;
-			aSlots[i].m_Center = vec2(Cx + aSlotSide[i] * aOffset[Depth], BaseY - Depth * Area.h * 0.05f);
+			aSlots[i].m_Radius = aRadius[i];
+			aSlots[i].m_Depth = (float)aSlotDepth[i];
+			aSlots[i].m_Center = vec2(Cx + aSlotSide[i] * aOffset[i], CenterY - aRise[i]);
 		}
 
 		static CButtonContainer s_aEmptyPads[CCLobby::MAX_MEMBERS];
+		static float s_aShow[CCLobby::MAX_MEMBERS] = {1.0f, 1.0f, 1.0f, 0.0f, 0.0f};
 		// the back ones first, so the front ones are over them
 		for(int Pass = 2; Pass >= 0; Pass--)
 		{
@@ -237,53 +414,25 @@ void CMenus::RenderCcLobby(CUIRect MainView)
 			{
 				if(aSlotDepth[i] != Pass)
 					continue;
-				const SSlot &Slot = aSlots[i];
 				const bool Occupied = i < (int)vPeople.size();
-				const vec2 Radius(Rx * Slot.m_Scale, Rx * Slot.m_Scale * 0.40f);
-				const float Thick = Radius.y * 0.45f;
-				const vec2 C = Slot.m_Center;
+				const bool Shown = i < Visible;
+				s_aShow[i] += ((Shown ? 1.0f : 0.0f) - s_aShow[i]) * std::clamp(Frame * 8.0f, 0.0f, 1.0f);
+				if(s_aShow[i] < 0.02f && !Shown)
+					continue;
+				const SSlot &Slot = aSlots[i];
+				const float Appear = std::clamp(s_aShow[i], 0.0f, 1.0f);
+				const vec2 C(Slot.m_Center.x, Slot.m_Center.y + (1.0f - Appear) * 8.0f);
+				const float Radius = Slot.m_Radius * (0.85f + 0.15f * Appear);
+				const vec2 RadiusV(Radius, Radius * 0.34f);
+				const float Thick = RadiusV.y * 0.55f;
 				const CCLobby::SMember *pMember = Occupied ? &vPeople[i] : nullptr;
 				const bool IsSelf = Occupied && i == 0;
-
-				float Hover = 0.0f;
-				bool Clicked = false;
-				if(!Occupied && Ready && !Picking)
-				{
-					CUIRect Hit;
-					Hit.x = C.x - Radius.x;
-					Hit.y = C.y - Radius.y - 10.0f;
-					Hit.w = Radius.x * 2.0f;
-					Hit.h = Radius.y * 2.0f + 16.0f;
-					Hover = Ui()->HoverAnim(&s_aEmptyPads[i]);
-					Clicked = Ui()->DoButtonLogic(&s_aEmptyPads[i], 0, &Hit, BUTTONFLAG_LEFT) != 0;
-				}
-
-				if(!Occupied)
-				{
-					// an empty pad: dark and quiet until the mouse comes
-					const ColorRGBA Edge = CCNeon::TEXT_SUB;
-					CCCosmetics::DrawEllipseGlow(Graphics(), C, Radius, CCNeon::TEXT_SUB, 0.25f + 1.2f * Hover);
-					const ColorRGBA Side = CCNeon::Rgb(0x0C0911);
-					CCCosmetics::DrawEllipse(Graphics(), vec2(C.x, C.y + Thick), Radius, 0.0f, Side);
-					{
-						CUIRect Band;
-						Band.x = C.x - Radius.x;
-						Band.y = C.y;
-						Band.w = Radius.x * 2.0f;
-						Band.h = Thick;
-						Band.Draw(Side, IGraphics::CORNER_NONE, 0.0f);
-					}
-					CCCosmetics::DrawEllipseRing(Graphics(), vec2(C.x, C.y + Thick), Radius, 0.7f, Edge.WithAlpha(0.12f));
-					CCCosmetics::DrawEllipse(Graphics(), C, Radius, 0.0f, CCNeon::Rgb(0x17121E));
-					CCCosmetics::DrawEllipseRing(Graphics(), C, Radius, 1.3f, Edge.WithAlpha(0.30f + 0.5f * Hover));
-					CCCosmetics::DrawEllipseRing(Graphics(), C, vec2(Radius.x * 0.72f, Radius.y * 0.72f), 0.6f, Edge.WithAlpha(0.12f));
-				}
 
 				if(Occupied)
 				{
 					CCCosmetics::SStand Stand;
 					Stand.m_Center = C;
-					Stand.m_Radius = Radius.x;
+					Stand.m_Radius = Radius;
 					Stand.m_pSkin = pMember->m_Skin.c_str();
 					Stand.m_Custom = pMember->m_Custom;
 					Stand.m_Body = pMember->m_Body;
@@ -298,73 +447,153 @@ void CMenus::RenderCcLobby(CUIRect MainView)
 					Stand.m_Happy = Launching;
 					Stand.m_Look = Ui()->MousePos();
 					Stand.m_Depth = Slot.m_Depth;
+					Stand.m_PlateAbove = true;
+					Stand.m_Number = i + 1;
+					Stand.m_Energy = IsSelf ? 1.0f : 0.8f;
+					Stand.m_Seed = i;
+					if(Launching)
+					{
+						Stand.m_pStatus = Localize("Ready");
+						Stand.m_StatusColor = ColorRGBA(0.38f, 0.93f, 0.5f, 1.0f);
+					}
+					else if(Lobby.InLobby() && pMember->m_Leader)
+						Stand.m_pStatus = Localize("Leader");
+					else if(Lobby.InLobby())
+						Stand.m_pStatus = Localize("Ready");
+					else
+						Stand.m_pStatus = IsSelf ? Localize("Ready") : "";
+					if(Stand.m_pStatus[0] && str_comp(Stand.m_pStatus, Localize("Leader")) == 0)
+						Stand.m_StatusColor = CCNeon::ACCENT_TEXT;
 
-					// everybody plays the emote now and then, you also when you click your tee
+					// everybody plays the emote now and then, you also when you click your tee or an emote
 					const float EmoteLength = CCCosmetics::EmoteLength(Stand.m_pEmote);
-					const float Now = CcMenuTime();
 					if(IsSelf)
 					{
-						static float s_SelfEmoteStart = -100.0f;
-						float T = Now - s_SelfEmoteStart;
+						float T = Time - m_CcSelfEmoteStart;
 						if(T < 0.0f || T > EmoteLength + 7.0f)
 						{
-							s_SelfEmoteStart = Now;
+							m_CcSelfEmoteStart = Time;
 							T = 0.0f;
 						}
 						Stand.m_EmoteT = T;
 						static CButtonContainer s_SelfTee;
 						CUIRect TeeHit;
-						TeeHit.x = C.x - Radius.x;
-						TeeHit.y = C.y - Radius.x * 1.8f;
-						TeeHit.w = Radius.x * 2.0f;
-						TeeHit.h = Radius.x * 1.8f;
-						if(!Picking && Ui()->DoButtonLogic(&s_SelfTee, 0, &TeeHit, BUTTONFLAG_LEFT))
-							s_SelfEmoteStart = Now;
+						TeeHit.x = C.x - Radius;
+						TeeHit.y = C.y - Radius * 1.7f;
+						TeeHit.w = Radius * 2.0f;
+						TeeHit.h = Radius * 1.7f;
+						if(!Picking && !m_CcEmoteOpen && Ui()->DoButtonLogic(&s_SelfTee, 0, &TeeHit, BUTTONFLAG_LEFT))
+							m_CcSelfEmoteStart = Time;
 					}
 					else
 					{
 						const float Period = EmoteLength + 6.0f + i * 1.3f;
-						const float T = std::fmod(Now + i * 2.9f, Period);
+						const float T = std::fmod(Time + i * 2.9f, Period);
 						Stand.m_EmoteT = T < EmoteLength ? T : -1.0f;
 					}
 					RenderCcStand(Stand);
 				}
 				else if(Enabled)
 				{
-					// an empty pad: a round plus button, click it to write a nickname
-					CUIRect Plus;
-					Plus.w = 13.0f + 2.0f * Hover;
-					Plus.h = Plus.w;
-					Plus.x = C.x - Plus.w / 2.0f;
-					Plus.y = C.y - Plus.h / 2.0f - Radius.y * 0.1f;
-					CCCosmetics::DrawEllipseGlow(Graphics(), vec2(C.x, Plus.y + Plus.h / 2.0f), vec2(Plus.w / 2.0f, Plus.h / 2.0f), CCNeon::NEON, Hover * 1.4f);
-					CCCosmetics::DrawEllipse(Graphics(), vec2(C.x, Plus.y + Plus.h / 2.0f), vec2(Plus.w / 2.0f, Plus.h / 2.0f), 0.0f, CCNeon::Lerp(CCNeon::ELEVATED, CCNeon::ACCENT, Hover));
-					CCCosmetics::DrawEllipseRing(Graphics(), vec2(C.x, Plus.y + Plus.h / 2.0f), vec2(Plus.w / 2.0f, Plus.h / 2.0f), 0.6f, ColorRGBA(1.0f, 1.0f, 1.0f, 0.18f + 0.3f * Hover));
-					IconLabel(Plus, FontIcon::PLUS, 8.0f, CCNeon::TEXT);
-					CUIRect Caption;
-					Caption.w = Radius.x * 2.0f;
-					Caption.h = 10.0f;
-					Caption.x = C.x - Caption.w / 2.0f;
-					Caption.y = C.y + Radius.y + Thick + 4.0f;
-					Label(Caption, Localize("Invite"), 7.5f, TEXTALIGN_MC, CCNeon::TEXT_DIM.WithAlpha(0.6f + 0.4f * Hover));
+					// an empty pad: quiet, with a plus to invite somebody
+					CUIRect Hit;
+					Hit.x = C.x - RadiusV.x;
+					Hit.y = C.y - RadiusV.y - 12.0f;
+					Hit.w = RadiusV.x * 2.0f;
+					Hit.h = RadiusV.y * 2.0f + 18.0f;
+					const float Hover = Ui()->HoverAnim(&s_aEmptyPads[i]);
+					const bool Clicked = Ready && !Picking && !m_CcEmoteOpen && Ui()->DoButtonLogic(&s_aEmptyPads[i], 0, &Hit, BUTTONFLAG_LEFT);
+					const ColorRGBA Edge = CCNeon::Lerp(CCNeon::Rgb(0xB5A9E0), CCNeon::Rgb(0xFF7C9E), Hover);
+					CCCosmetics::DrawEllipseGlow(Graphics(), vec2(C.x, C.y + Thick * 0.5f), RadiusV, Edge, (0.55f + 1.1f * Hover) * Appear);
+					CCCosmetics::DrawPadLife(Graphics(), C, RadiusV, Edge, Time, 0.35f + 0.6f * Hover, i, false);
+					const ColorRGBA Side = CCNeon::Rgb(0x0A0710);
+					CCCosmetics::DrawEllipse(Graphics(), vec2(C.x, C.y + Thick), RadiusV, 0.0f, Side);
+					{
+						CUIRect Band;
+						Band.x = C.x - RadiusV.x;
+						Band.y = C.y;
+						Band.w = RadiusV.x * 2.0f;
+						Band.h = Thick;
+						Band.Draw4(Edge.WithAlpha(0.22f), Edge.WithAlpha(0.22f), Side, Side, IGraphics::CORNER_NONE, 0.0f);
+					}
+					CCCosmetics::DrawEllipseRing(Graphics(), vec2(C.x, C.y + Thick), RadiusV, 0.7f, Edge.WithAlpha(0.35f));
+					CCCosmetics::DrawEllipse(Graphics(), C, RadiusV, 0.0f, CCNeon::Rgb(0x17121E));
+					CCCosmetics::DrawEllipseRing(Graphics(), C, vec2(RadiusV.x * 1.01f, RadiusV.y * 1.01f), std::max(2.0f, Radius * 0.05f), Edge.WithAlpha(0.18f + 0.2f * Hover));
+					CCCosmetics::DrawEllipseRing(Graphics(), C, RadiusV, std::max(1.0f, Radius * 0.025f), Edge.WithAlpha(0.5f + 0.5f * Hover));
+					CCCosmetics::DrawEllipseRing(Graphics(), C, vec2(RadiusV.x * 0.72f, RadiusV.y * 0.72f), 0.5f, Edge.WithAlpha(0.2f));
+					CCCosmetics::DrawPadLife(Graphics(), C, RadiusV, Edge, Time, 0.35f + 0.6f * Hover, i, true);
+
+					// the plus floats over the pad
+					const float PlusD = std::clamp(Radius * 0.62f, 9.0f, 22.0f) * (1.0f + 0.1f * Hover);
+					const vec2 PlusC(C.x, C.y - PlusD * 0.95f - RadiusV.y * 0.4f + std::sin(Time * 2.0f + i) * 1.1f);
+					CCCosmetics::DrawGlowDot(Graphics(), PlusC, PlusD * 2.8f, CCNeon::NEON.WithAlpha(0.28f + 0.4f * Hover));
+					CCCosmetics::DrawEllipse(Graphics(), PlusC, vec2(PlusD / 2.0f, PlusD / 2.0f), 0.0f, CCNeon::Lerp(CCNeon::Rgb(0x1C1426), CCNeon::ACCENT, Hover));
+					CCCosmetics::DrawEllipseRing(Graphics(), PlusC, vec2(PlusD / 2.0f, PlusD / 2.0f), 0.9f, CCNeon::Lerp(CCNeon::Rgb(0xE8D9F5, 0.8f), CCNeon::Rgb(0xFFC2D2), Hover));
+					CUIRect PlusRect;
+					PlusRect.x = PlusC.x - PlusD / 2.0f;
+					PlusRect.y = PlusC.y - PlusD / 2.0f;
+					PlusRect.w = PlusD;
+					PlusRect.h = PlusD;
+					H.Icon(PlusRect, FontIcon::PLUS, PlusD * 0.5f, CCNeon::TEXT);
+					if(Clicked)
+					{
+						m_CcFocusInvite = true;
+						m_CcInviteFlash = Time;
+					}
 				}
-				if(Clicked)
-					Ui()->SetActiveItem(&s_InviteInput);
 			}
 		}
 	}
-	Ui()->ClipDisable();
 
-	// ---- status line, server and play ----
-	CUIRect ServerRect;
+	// ---- under the pads: the emotes, the locker and what is going on ----
 	{
-		CUIRect StatusRect, PlayRect;
-		Bottom.HSplitTop(StatusH, &StatusRect, &Bottom);
-		Bottom.HSplitTop(4.0f, nullptr, &Bottom);
-		Bottom.HSplitTop(ServerH, &ServerRect, &Bottom);
-		Bottom.HSplitTop(6.0f, nullptr, &Bottom);
-		PlayRect = Bottom;
+		const float CenterX = Center.x + Center.w / 2.0f;
+		CUIRect Buttons = BottomRow;
+		Buttons.h = 16.0f;
+		struct SPill
+		{
+			const char *m_pLabel;
+			const char *m_pIcon;
+		};
+		const SPill aPills[2] = {{Localize("Emotes"), FontIcon::HEART}, {Localize("Locker"), FontIcon::STAR}};
+		float aW[2];
+		for(int i = 0; i < 2; i++)
+			aW[i] = TextRender()->TextWidth(8.0f, CCStyle::Upper(aPills[i].m_pLabel).c_str()) + 28.0f;
+		float X = CenterX - (aW[0] + aW[1] + 6.0f) / 2.0f;
+		static CButtonContainer s_aPills[2];
+		for(int i = 0; i < 2; i++)
+		{
+			CUIRect Pill;
+			Pill.x = X;
+			Pill.y = Buttons.y;
+			Pill.w = aW[i];
+			Pill.h = Buttons.h;
+			X += aW[i] + 6.0f;
+			const bool Open = i == 0 && m_CcEmoteOpen;
+			const float Hover = Ui()->HoverAnim(&s_aPills[i]);
+			const bool Active = !Picking && !Launching;
+			CCNeon::DrawGlass(Pill, Pill.h / 2.0f, CCNeon::NEON, 0.3f + 1.0f * Hover + (Open ? 0.9f : 0.0f), 0.66f + 0.2f * Hover);
+			CUIRect IconRect, TextRect;
+			Pill.VSplitLeft(Pill.h + 2.0f, &IconRect, &TextRect);
+			IconRect.x += 3.0f;
+			H.Icon(IconRect, aPills[i].m_pIcon, 7.5f, CCNeon::Lerp(CCNeon::ACCENT_TEXT, CCNeon::TEXT, Hover));
+			H.Label(TextRect, CCStyle::Upper(aPills[i].m_pLabel).c_str(), 8.0f, TEXTALIGN_ML, CCNeon::Lerp(CCNeon::TEXT_SUB, CCNeon::TEXT, std::max(Hover, Open ? 1.0f : 0.0f)));
+			if(Active && Ui()->DoButtonLogic(&s_aPills[i], 0, &Pill, BUTTONFLAG_LEFT))
+			{
+				if(i == 0)
+				{
+					m_CcEmoteOpen = !m_CcEmoteOpen;
+					m_CcEmoteOpenedAt = Time;
+				}
+				else
+				{
+					m_CcEmoteOpen = false;
+					m_CcHubTab = HUB_TAB_LOCKER;
+				}
+			}
+		}
 
+		// what is going on
 		char aStatus[160];
 		ColorRGBA StatusColor = CCNeon::TEXT_DIM;
 		if(!Enabled)
@@ -382,365 +611,255 @@ void CMenus::RenderCcLobby(CUIRect MainView)
 			str_format(aStatus, sizeof(aStatus), Localize("%d players will join one locked team"), (int)vPeople.size());
 		else
 			str_copy(aStatus, Localize("Invite friends with a plus, then press play"));
-		Label(StatusRect, aStatus, 8.5f, TEXTALIGN_MC, StatusColor);
-
-		// server
-		{
-			static CButtonContainer s_ServerButton;
-			const bool CanPick = IsLeader && Enabled && !Launching && !Picking;
-			const bool Hot = CanPick && Ui()->HotItem() == &s_ServerButton;
-			CCNeon::DrawFramed(ServerRect, Hot ? CCNeon::HOVER : CCNeon::ELEVATED, Hot ? ColorRGBA(1.0f, 1.0f, 1.0f, 0.14f) : CCNeon::LINE, CCNeon::Scaled(6.0f, ServerRect));
-			CUIRect Text, IconRect, Caption;
-			ServerRect.Margin(5.0f, &Text);
-			Text.VSplitRight(12.0f, &Text, &IconRect);
-			Text.HSplitTop(8.0f, &Caption, &Text);
-			Label(Caption, CCStyle::Upper(Localize("Server")).c_str(), 6.5f, TEXTALIGN_ML, CCNeon::TEXT_DIM);
-			const bool HasServer = Lobby.HasServer();
-			Label(Text, HasServer ? Lobby.ServerName() : (IsLeader ? Localize("Choose a server") : Localize("The leader has not chosen yet")), 10.5f, TEXTALIGN_ML, HasServer ? CCNeon::TEXT : CCNeon::TEXT_SUB);
-			IconLabel(IconRect, IsLeader ? FontIcon::CHEVRON_DOWN : FontIcon::LOCK, 8.0f, CCNeon::TEXT_SUB);
-			if(CanPick && Ui()->DoButtonLogic(&s_ServerButton, 0, &ServerRect, BUTTONFLAG_LEFT))
-			{
-				m_CcLobbyPicking = true;
-				m_CcLobbyPickAsked = false;
-			}
-		}
-
-		// play
-		{
-			static CButtonContainer s_PlayButton;
-			const bool CanPlay = Lobby.CanPlay() && !Launching && !Picking && (!Lobby.InLobby() || Ready);
-			const bool Hot = CanPlay && Ui()->HotItem() == &s_PlayButton;
-			const bool Pressed = CanPlay && Ui()->CheckActiveItem(&s_PlayButton);
-			if(CanPlay)
-				CCNeon::DrawPrimary(PlayRect, Hot, Pressed, IGraphics::CORNER_ALL, 7.0f);
-			else
-				CCNeon::DrawFramed(PlayRect, CCNeon::Lerp(CCNeon::ELEVATED, CCNeon::ACCENT_LO, 0.25f), CCNeon::LINE, CCNeon::Scaled(7.0f, PlayRect));
-			char aPlay[96];
-			if(CanPlay)
-				str_copy(aPlay, CCStyle::Upper(Localize("Play", "Start menu")).c_str());
-			else if(Launching)
-				str_copy(aPlay, Localize("Joining..."));
-			else if(!IsLeader)
-				str_copy(aPlay, Localize("Waiting for the leader"));
-			else if(!Lobby.HasServer())
-				str_copy(aPlay, Localize("Choose a server"));
-			else
-				str_copy(aPlay, CCStyle::Upper(Localize("Play", "Start menu")).c_str());
-			CUIRect TextRect = PlayRect;
-			if(CanPlay)
-			{
-				CUIRect IconRect;
-				const float TextW = TextRender()->TextWidth(17.0f, aPlay);
-				TextRect.x = PlayRect.x + (PlayRect.w - TextW) / 2.0f + 8.0f;
-				TextRect.w = TextW + 4.0f;
-				IconRect.w = 14.0f;
-				IconRect.h = PlayRect.h;
-				IconRect.x = TextRect.x - IconRect.w - 4.0f;
-				IconRect.y = PlayRect.y;
-				IconLabel(IconRect, FontIcon::PLAY, 12.0f, CCNeon::TEXT);
-				Label(TextRect, aPlay, 17.0f, TEXTALIGN_MC, CCNeon::TEXT);
-			}
-			else
-				Label(PlayRect, aPlay, 11.0f, TEXTALIGN_MC, CCNeon::TEXT_SUB);
-			if(CanPlay && Ui()->DoButtonLogic(&s_PlayButton, 0, &PlayRect, BUTTONFLAG_LEFT))
-				Lobby.Play();
-		}
+		CUIRect StatusRect = BottomRow;
+		StatusRect.HSplitTop(Buttons.h + 4.0f, nullptr, &StatusRect);
+		H.Label(StatusRect, aStatus, 8.0f, TEXTALIGN_MC, StatusColor);
 	}
 
-	// ---- server picker, over the pads ----
+	// the emotes open over the lower part of the stage
+	if(m_CcEmoteOpen && !Picking)
+	{
+		CUIRect Panel;
+		Panel.w = std::min(Center.w, 250.0f);
+		Panel.h = std::min(Center.h - 40.0f, 104.0f);
+		Panel.x = Center.x + (Center.w - Panel.w) / 2.0f;
+		Panel.y = BottomRow.y - 4.0f - Panel.h;
+		RenderCcEmotePanel(Panel);
+	}
+	Ui()->ClipDisable();
+
+	// the list of servers covers the stage
 	if(Picking)
 	{
-		CUIRect Over;
-		Over.x = Inner.x;
-		Over.w = Inner.w;
-		Over.y = Area.y;
-		Over.h = std::max(ServerRect.y + ServerRect.h - Area.y, 60.0f);
-		const float R = CCNeon::Scaled(7.0f, Over);
-		CCNeon::Glow(Over, R, CCNeon::NEON, 0.8f);
-		CCNeon::DrawFramed(Over, CCNeon::PANEL, CCNeon::PRIMARY_EDGE.WithAlpha(0.35f), R);
-		CUIRect Body, Top;
-		Over.Margin(8.0f, &Body);
-		Body.HSplitTop(16.0f, &Top, &Body);
-		Body.HSplitTop(4.0f, nullptr, &Body);
+		CUIRect Over = Center;
+		Over.HMargin(0.0f, &Over);
+		RenderCcServerPicker(Over);
+	}
+}
 
-		CUIRect Close, Refresh;
-		Top.VSplitRight(16.0f, &Top, &Close);
-		Top.VSplitRight(20.0f, &Top, &Refresh);
-		Label(Top, CCStyle::Upper(Localize("Choose a server")).c_str(), 10.0f, TEXTALIGN_ML, CCNeon::ACCENT_TEXT);
-		static CButtonContainer s_CloseButton, s_RefreshButton;
-		Refresh.VSplitLeft(16.0f, &Refresh, nullptr);
-		if(DoButton(&s_RefreshButton, Refresh, false, true))
+// ---------------------------------------------------------------------------
+// the emotes of your tee, a tap plays one and wears it
+// ---------------------------------------------------------------------------
+
+void CMenus::RenderCcEmotePanel(CUIRect View)
+{
+	CCSeason &Season = GameClient()->m_CSeason;
+	const CCHubUi H(Ui(), TextRender(), Graphics());
+	const float Time = CcMenuTime();
+	CCNeon::DrawGlass(View, CCNeon::Scaled(8.0f, View), CCNeon::NEON, 1.0f, 0.9f);
+
+	CUIRect Body, Head;
+	View.Margin(8.0f, &Body);
+	Body.HSplitTop(11.0f, &Head, &Body);
+	Body.HSplitTop(4.0f, nullptr, &Body);
+	CUIRect Close;
+	Head.VSplitRight(11.0f, &Head, &Close);
+	H.Label(Head, CCStyle::Upper(Localize("Emotes")).c_str(), 8.5f, TEXTALIGN_ML, CCNeon::TEXT);
+	static CButtonContainer s_CloseButton;
+	if(Ui()->DoButtonLogic(&s_CloseButton, 0, &Close, BUTTONFLAG_LEFT))
+		m_CcEmoteOpen = false;
+	H.Icon(Close, FontIcon::XMARK, 7.0f, Ui()->HotItem() == &s_CloseButton ? CCNeon::TEXT : CCNeon::TEXT_SUB);
+
+	// a line under the tiles: the name of the one under the mouse and how it is unlocked
+	CUIRect Info;
+	Body.HSplitBottom(9.0f, &Body, &Info);
+	Body.HSplitBottom(3.0f, &Body, nullptr);
+
+	const CCSeason::SItem *apItems[48];
+	int NumItems = 0;
+	for(int i = 0; i < CCSeason::NumItems() && NumItems < 48; i++)
+		if(CCSeason::ItemAt(i).m_Cat == CCSeason::CAT_EMOTE)
+			apItems[NumItems++] = &CCSeason::ItemAt(i);
+
+	const float Tile = std::clamp(Body.h, 22.0f, 34.0f);
+	const int PerRow = std::max(1, (int)((Body.w + 4.0f) / (Tile + 4.0f)));
+	static CButtonContainer s_aTiles[48];
+	const CCSeason::SItem *pHovered = nullptr;
+	for(int i = 0; i < NumItems; i++)
+	{
+		const int Row = i / PerRow, Col = i % PerRow;
+		CUIRect Cell;
+		Cell.x = Body.x + Col * (Tile + 4.0f);
+		Cell.y = Body.y + Row * (Tile + 4.0f);
+		Cell.w = Tile;
+		Cell.h = Tile;
+		if(Cell.y + Cell.h > Body.y + Body.h + 0.5f)
+			break;
+		const CCSeason::SItem &Item = *apItems[i];
+		const bool Owned = Season.Owned(Item);
+		const bool Worn = str_comp(Season.Equipped(CCSeason::CAT_EMOTE), Item.m_pId) == 0;
+		const float Hover = Ui()->HoverAnim(&s_aTiles[i]);
+		const ColorRGBA Rare = CCSeason::RarityColor(Item.m_Rarity);
+		const float R = CCNeon::Scaled(5.0f, Cell);
+		if(Worn || Hover > 0.0f)
+			CCNeon::SoftGlow(Cell, 5.0f, Rare.WithAlpha((Worn ? 0.5f : 0.3f * Hover) * (Owned ? 1.0f : 0.5f)));
+		CCNeon::DrawFramed(Cell, CCNeon::Lerp(CCNeon::Rgb(0x120C1A), Rare, Worn ? 0.22f : 0.08f * (1.0f + Hover)), Owned ? Rare.WithAlpha(Worn ? 0.95f : 0.5f + 0.4f * Hover) : CCNeon::LINE, R);
+		CUIRect Icon;
+		Cell.Margin(3.0f, &Icon);
+		CcDrawItemIcon(Graphics(), GameClient(), H, Item, Icon, Time, !Owned);
+		if(!Owned)
+			H.Icon(Cell, FontIcon::LOCK, 7.0f, CCNeon::TEXT.WithAlpha(0.75f));
+		if(Ui()->DoButtonLogic(&s_aTiles[i], 0, &Cell, BUTTONFLAG_LEFT) && Owned)
 		{
-			ServerBrowser()->Refresh(IServerBrowser::TYPE_INTERNET, true);
-			m_CcLobbyPickAsked = true;
+			Season.Equip(CCSeason::CAT_EMOTE, Item.m_pId);
+			m_CcSelfEmoteStart = Time;
 		}
-		IconLabel(Refresh, FontIcon::ARROWS_ROTATE, 7.5f, CCNeon::TEXT);
-		if(DoButton(&s_CloseButton, Close, false, true))
+		if(Ui()->HotItem() == &s_aTiles[i])
+			pHovered = &Item;
+	}
+
+	char aInfo[160] = "";
+	ColorRGBA InfoColor = CCNeon::TEXT_DIM;
+	if(pHovered)
+	{
+		char aUnlock[64];
+		Season.UnlockText(*pHovered, aUnlock, sizeof(aUnlock));
+		if(Season.Owned(*pHovered))
+			str_copy(aInfo, Localize(pHovered->m_pName));
+		else
+			str_format(aInfo, sizeof(aInfo), "%s - %s", Localize(pHovered->m_pName), aUnlock);
+		InfoColor = CCSeason::RarityColor(pHovered->m_Rarity);
+	}
+	else
+		str_copy(aInfo, Localize("Tap an emote to play it and wear it"));
+	H.Label(Info, aInfo, 7.5f, TEXTALIGN_MC, InfoColor);
+
+	// a click anywhere else closes the panel
+	if(Time - m_CcEmoteOpenedAt > 0.2f && Ui()->MouseButtonClicked(0) && !Ui()->MouseHovered(&View))
+		m_CcEmoteOpen = false;
+}
+
+// ---------------------------------------------------------------------------
+// the list of servers the lobby can play on
+// ---------------------------------------------------------------------------
+
+void CMenus::RenderCcServerPicker(CUIRect Over)
+{
+	CCLobby &Lobby = GameClient()->m_CLobby;
+	const CCHubUi H(Ui(), TextRender(), Graphics());
+	static CLineInput s_ServerSearchInput(m_aCcLobbyServerSearch, sizeof(m_aCcLobbyServerSearch));
+	s_ServerSearchInput.SetEmptyText(Localize("Search a server"));
+	const auto Label = [&](const CUIRect &Rect, const char *pText, float Size, int Align, ColorRGBA Color) {
+		H.Label(Rect, pText, Size, Align, Color);
+	};
+	const auto IconLabel = [&](const CUIRect &Rect, const char *pIcon, float Size, ColorRGBA Color) {
+		H.Icon(Rect, pIcon, Size, Color);
+	};
+	const auto DoButton = [&](CButtonContainer *pId, const CUIRect &Rect, bool Primary, bool Active) {
+		return H.Button(pId, Rect, Primary, Active);
+	};
+	// the card hides the pads behind it
+	{
+		const CCNeon::CExactRounding Exact;
+		Over.Draw(ColorRGBA(0.02f, 0.01f, 0.04f, 0.55f), IGraphics::CORNER_ALL, 10.0f);
+	}
+	CUIRect Card = Over;
+	Card.Margin(4.0f, &Card);
+	CCNeon::DrawGlass(Card, CCNeon::Scaled(8.0f, Card), CCNeon::NEON, 1.0f, 0.93f);
+	Over = Card;
+	CUIRect Body, Top;
+	Over.Margin(8.0f, &Body);
+	Body.HSplitTop(16.0f, &Top, &Body);
+	Body.HSplitTop(4.0f, nullptr, &Body);
+
+	CUIRect Close, Refresh;
+	Top.VSplitRight(16.0f, &Top, &Close);
+	Top.VSplitRight(20.0f, &Top, &Refresh);
+	Label(Top, CCStyle::Upper(Localize("Choose a server")).c_str(), 10.0f, TEXTALIGN_ML, CCNeon::ACCENT_TEXT);
+	static CButtonContainer s_CloseButton, s_RefreshButton;
+	Refresh.VSplitLeft(16.0f, &Refresh, nullptr);
+	if(DoButton(&s_RefreshButton, Refresh, false, true))
+	{
+		ServerBrowser()->Refresh(IServerBrowser::TYPE_INTERNET, true);
+		m_CcLobbyPickAsked = true;
+	}
+	IconLabel(Refresh, FontIcon::ARROWS_ROTATE, 7.5f, CCNeon::TEXT);
+	if(DoButton(&s_CloseButton, Close, false, true))
+		m_CcLobbyPicking = false;
+	IconLabel(Close, FontIcon::XMARK, 7.5f, CCNeon::TEXT);
+
+	CUIRect Search;
+	Body.HSplitTop(17.0f, &Search, &Body);
+	Body.HSplitTop(5.0f, nullptr, &Body);
+	Ui()->DoClearableEditBox(&s_ServerSearchInput, &Search, 9.5f);
+
+	// the servers of the KoG community, the fullest first
+	std::vector<const CServerInfo *> vpServers;
+	const char *pSearch = m_aCcLobbyServerSearch;
+	for(int i = 0; i < ServerBrowser()->NumServers(); i++)
+	{
+		const CServerInfo *pInfo = ServerBrowser()->Get(i);
+		if(str_comp(pInfo->m_aCommunityId, "kog") != 0)
+			continue;
+		if(pSearch[0] && !str_find_nocase(pInfo->m_aName, pSearch) && !str_find_nocase(pInfo->m_aMap, pSearch))
+			continue;
+		vpServers.push_back(pInfo);
+	}
+	std::stable_sort(vpServers.begin(), vpServers.end(), [](const CServerInfo *pA, const CServerInfo *pB) {
+		if(pA->m_NumPlayers != pB->m_NumPlayers)
+			return pA->m_NumPlayers > pB->m_NumPlayers;
+		return str_comp(pA->m_aName, pB->m_aName) < 0;
+	});
+	if(vpServers.empty() && !m_CcLobbyPickAsked && !ServerBrowser()->IsRefreshing())
+	{
+		ServerBrowser()->Refresh(IServerBrowser::TYPE_INTERNET);
+		m_CcLobbyPickAsked = true;
+	}
+
+	static CScrollRegion s_ScrollRegion;
+	CScrollRegionParams ScrollParams;
+	ScrollParams.m_ScrollUnit = 40.0f;
+	s_ScrollRegion.Begin(&Body, &ScrollParams);
+	static std::vector<CButtonContainer> s_vServerButtons;
+	s_vServerButtons.resize(std::max(s_vServerButtons.size(), vpServers.size()));
+	char aCurrent[128];
+	str_copy(aCurrent, g_Config.m_CcLobbyServer);
+	for(size_t i = 0; i < vpServers.size(); i++)
+	{
+		const CServerInfo *pInfo = vpServers[i];
+		CUIRect Row;
+		Body.HSplitTop(21.0f, &Row, &Body);
+		Body.HSplitTop(2.0f, nullptr, &Body);
+		if(!s_ScrollRegion.AddRect(Row))
+			continue;
+		char aFirst[128];
+		str_copy(aFirst, pInfo->m_aAddress);
+		char *pSpace = const_cast<char *>(str_find(aFirst, " "));
+		if(pSpace)
+			*pSpace = '\0';
+		const bool Selected = str_comp(aFirst, aCurrent) == 0;
+		const float Hover = Ui()->HoverAnim(&s_vServerButtons[i]);
+		if(Selected)
+			CCNeon::DrawSelected(Row, 4.0f);
+		else
+			CCNeon::DrawFramed(Row, CCNeon::Lerp(CCNeon::ELEVATED, CCNeon::HOVER, Hover), CCNeon::LINE, CCNeon::Scaled(4.0f, Row));
+		if(Ui()->DoButtonLogic(&s_vServerButtons[i], 0, &Row, BUTTONFLAG_LEFT))
+		{
+			Lobby.SetServer(pInfo->m_aAddress, pInfo->m_aName);
 			m_CcLobbyPicking = false;
-		IconLabel(Close, FontIcon::XMARK, 7.5f, CCNeon::TEXT);
-
-		CUIRect Search;
-		Body.HSplitTop(17.0f, &Search, &Body);
-		Body.HSplitTop(5.0f, nullptr, &Body);
-		Ui()->DoClearableEditBox(&s_ServerSearchInput, &Search, 9.5f);
-
-		// the servers of the KoG community, the fullest first
-		std::vector<const CServerInfo *> vpServers;
-		const char *pSearch = m_aCcLobbyServerSearch;
-		for(int i = 0; i < ServerBrowser()->NumServers(); i++)
-		{
-			const CServerInfo *pInfo = ServerBrowser()->Get(i);
-			if(str_comp(pInfo->m_aCommunityId, "kog") != 0)
-				continue;
-			if(pSearch[0] && !str_find_nocase(pInfo->m_aName, pSearch) && !str_find_nocase(pInfo->m_aMap, pSearch))
-				continue;
-			vpServers.push_back(pInfo);
 		}
-		std::stable_sort(vpServers.begin(), vpServers.end(), [](const CServerInfo *pA, const CServerInfo *pB) {
-			if(pA->m_NumPlayers != pB->m_NumPlayers)
-				return pA->m_NumPlayers > pB->m_NumPlayers;
-			return str_comp(pA->m_aName, pB->m_aName) < 0;
-		});
-		if(vpServers.empty() && !m_CcLobbyPickAsked && !ServerBrowser()->IsRefreshing())
+		CUIRect Left, Right, Line;
+		Row.VMargin(6.0f, &Row);
+		Row.VSplitRight(46.0f, &Left, &Right);
+		Left.HSplitTop(11.0f, &Line, &Left);
+		Label(Line, pInfo->m_aName, 9.5f, TEXTALIGN_ML, CCNeon::TEXT);
+		Label(Left, pInfo->m_aMap, 7.0f, TEXTALIGN_ML, CCNeon::TEXT_DIM);
+		char aBuf[32];
+		Right.HSplitTop(11.0f, &Line, &Right);
+		str_format(aBuf, sizeof(aBuf), "%d/%d", pInfo->m_NumPlayers, pInfo->m_MaxPlayers);
+		Label(Line, aBuf, 9.0f, TEXTALIGN_MR, CCNeon::TEXT);
+		if(pInfo->m_Latency > 0)
 		{
-			ServerBrowser()->Refresh(IServerBrowser::TYPE_INTERNET);
-			m_CcLobbyPickAsked = true;
+			str_format(aBuf, sizeof(aBuf), "%d ms", pInfo->m_Latency);
+			Label(Right, aBuf, 7.0f, TEXTALIGN_MR, CCNeon::TEXT_DIM);
 		}
-
-		static CScrollRegion s_ScrollRegion;
-		CScrollRegionParams ScrollParams;
-		ScrollParams.m_ScrollUnit = 40.0f;
-		s_ScrollRegion.Begin(&Body, &ScrollParams);
-		static std::vector<CButtonContainer> s_vServerButtons;
-		s_vServerButtons.resize(std::max(s_vServerButtons.size(), vpServers.size()));
-		char aCurrent[128];
-		str_copy(aCurrent, g_Config.m_CcLobbyServer);
-		for(size_t i = 0; i < vpServers.size(); i++)
-		{
-			const CServerInfo *pInfo = vpServers[i];
-			CUIRect Row;
-			Body.HSplitTop(21.0f, &Row, &Body);
-			Body.HSplitTop(2.0f, nullptr, &Body);
-			if(!s_ScrollRegion.AddRect(Row))
-				continue;
-			char aFirst[128];
-			str_copy(aFirst, pInfo->m_aAddress);
-			char *pSpace = const_cast<char *>(str_find(aFirst, " "));
-			if(pSpace)
-				*pSpace = '\0';
-			const bool Selected = str_comp(aFirst, aCurrent) == 0;
-			const float Hover = Ui()->HoverAnim(&s_vServerButtons[i]);
-			if(Selected)
-				CCNeon::DrawSelected(Row, 4.0f);
-			else
-				CCNeon::DrawFramed(Row, CCNeon::Lerp(CCNeon::ELEVATED, CCNeon::HOVER, Hover), CCNeon::LINE, CCNeon::Scaled(4.0f, Row));
-			if(Ui()->DoButtonLogic(&s_vServerButtons[i], 0, &Row, BUTTONFLAG_LEFT))
-			{
-				Lobby.SetServer(pInfo->m_aAddress, pInfo->m_aName);
-				m_CcLobbyPicking = false;
-			}
-			CUIRect Left, Right, Line;
-			Row.VMargin(6.0f, &Row);
-			Row.VSplitRight(46.0f, &Left, &Right);
-			Left.HSplitTop(11.0f, &Line, &Left);
-			Label(Line, pInfo->m_aName, 9.5f, TEXTALIGN_ML, CCNeon::TEXT);
-			Label(Left, pInfo->m_aMap, 7.0f, TEXTALIGN_ML, CCNeon::TEXT_DIM);
-			char aBuf[32];
-			Right.HSplitTop(11.0f, &Line, &Right);
-			str_format(aBuf, sizeof(aBuf), "%d/%d", pInfo->m_NumPlayers, pInfo->m_MaxPlayers);
-			Label(Line, aBuf, 9.0f, TEXTALIGN_MR, CCNeon::TEXT);
-			if(pInfo->m_Latency > 0)
-			{
-				str_format(aBuf, sizeof(aBuf), "%d ms", pInfo->m_Latency);
-				Label(Right, aBuf, 7.0f, TEXTALIGN_MR, CCNeon::TEXT_DIM);
-			}
-		}
-		if(vpServers.empty())
-		{
-			CUIRect Empty;
-			Body.HSplitTop(30.0f, &Empty, &Body);
-			Label(Empty, ServerBrowser()->IsRefreshing() || ServerBrowser()->IsGettingServerlist() ? Localize("Loading servers...") : Localize("No servers found"), 9.5f, TEXTALIGN_MC, CCNeon::TEXT_DIM);
-		}
-		s_ScrollRegion.End();
 	}
-
-	// =====================================================================
-	// the side: invites, a nickname to invite, who is online
-	// =====================================================================
-	if(!Enabled)
+	if(vpServers.empty())
 	{
-		CCNeon::DrawFramed(Side, CCNeon::CARD, CCNeon::LINE, CCNeon::Scaled(8.0f, Side));
-		CUIRect Body, Line;
-		Side.Margin(12.0f, &Body);
-		Body.HSplitTop(14.0f, &Line, &Body);
-		Label(Line, CCStyle::Upper(Localize("The lobby is off")).c_str(), 10.0f, TEXTALIGN_ML, CCNeon::ACCENT_TEXT);
-		Body.HSplitTop(4.0f, nullptr, &Body);
-		CUIRect Text;
-		Body.HSplitTop(66.0f, &Text, &Body);
-		WrappedLabel(Text, Localize("Turn it on to invite friends and start a game together. Your nickname is then shared with other Cr1stal Client players."), 8.5f, TEXTALIGN_TL, CCNeon::TEXT_SUB);
-		CUIRect OnButton;
-		Body.HSplitTop(20.0f, &OnButton, &Body);
-		static CButtonContainer s_TurnOn;
-		const bool Clicked = DoButton(&s_TurnOn, OnButton, true, true);
-		Label(OnButton, Localize("Turn on"), 10.0f, TEXTALIGN_MC, CCNeon::TEXT);
-		if(Clicked)
-		{
-			g_Config.m_CcLobby = 1;
-			g_Config.m_CcSharePresence = 1;
-		}
-		return;
+		CUIRect Empty;
+		Body.HSplitTop(30.0f, &Empty, &Body);
+		Label(Empty, ServerBrowser()->IsRefreshing() || ServerBrowser()->IsGettingServerlist() ? Localize("Loading servers...") : Localize("No servers found"), 9.5f, TEXTALIGN_MC, CCNeon::TEXT_DIM);
 	}
+	s_ScrollRegion.End();
 
-	CUIRect SideRest = Side;
-
-	// invites
-	if(!Lobby.Invites().empty())
-	{
-		const int Shown = std::min((int)Lobby.Invites().size(), 3);
-		CUIRect Card;
-		SideRest.HSplitTop(26.0f + Shown * 27.0f, &Card, &SideRest);
-		SideRest.HSplitTop(8.0f, nullptr, &SideRest);
-		CCNeon::Glow(Card, CCNeon::Scaled(8.0f, Card), CCNeon::NEON, 0.6f);
-		CCNeon::DrawFramed(Card, CCNeon::CARD, CCNeon::PRIMARY_EDGE.WithAlpha(0.4f), CCNeon::Scaled(8.0f, Card));
-		CUIRect Body, Line;
-		Card.Margin(8.0f, &Body);
-		Body.HSplitTop(12.0f, &Line, &Body);
-		Body.HSplitTop(4.0f, nullptr, &Body);
-		Label(Line, CCStyle::Upper(Localize("Invites")).c_str(), 8.5f, TEXTALIGN_ML, CCNeon::ACCENT_TEXT);
-		static CButtonContainer s_aAccept[3], s_aDecline[3];
-		int Accepted = -1, Declined = -1;
-		for(int i = 0; i < Shown; i++)
-		{
-			// the newest one first
-			const int Index = (int)Lobby.Invites().size() - 1 - i;
-			const CCLobby::SInvite &Invite = Lobby.Invites()[Index];
-			CUIRect Row;
-			Body.HSplitTop(25.0f, &Row, &Body);
-			Body.HSplitTop(2.0f, nullptr, &Body);
-			Row.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.04f), IGraphics::CORNER_ALL, 5.0f);
-			Row.VMargin(5.0f, &Row);
-			CUIRect Decline, Join, Text;
-			Row.VSplitRight(16.0f, &Row, &Decline);
-			Row.VSplitRight(3.0f, &Row, nullptr);
-			Row.VSplitRight(34.0f, &Text, &Join);
-			Text.VSplitRight(3.0f, &Text, nullptr);
-			Join.HMargin(4.0f, &Join);
-			Decline.HMargin(4.0f, &Decline);
-			CUIRect NameLine = Text;
-			NameLine.h = Text.h * 0.5f + 1.0f;
-			NameLine.y = Text.y + Text.h * 0.5f - NameLine.h + 1.0f;
-			CUIRect SubLine = Text;
-			SubLine.y = NameLine.y + NameLine.h;
-			SubLine.h = Text.h * 0.5f;
-			Label(NameLine, Invite.m_FromName.c_str(), 9.5f, TEXTALIGN_BL, CCNeon::TEXT);
-			Label(SubLine, Localize("invites you"), 7.0f, TEXTALIGN_TL, CCNeon::TEXT_DIM);
-			if(DoButton(&s_aAccept[i], Join, true, true))
-				Accepted = Index;
-			Label(Join, Localize("Join"), 8.0f, TEXTALIGN_MC, CCNeon::TEXT);
-			if(DoButton(&s_aDecline[i], Decline, false, true))
-				Declined = Index;
-			IconLabel(Decline, FontIcon::XMARK, 6.5f, CCNeon::TEXT_SUB);
-		}
-		if(Accepted >= 0)
-			Lobby.Accept(Accepted);
-		else if(Declined >= 0)
-			Lobby.Decline(Declined);
-	}
-
-	// invite by nickname
-	{
-		CUIRect Card;
-		SideRest.HSplitTop(52.0f, &Card, &SideRest);
-		SideRest.HSplitTop(8.0f, nullptr, &SideRest);
-		CCNeon::DrawFramed(Card, CCNeon::CARD, CCNeon::LINE, CCNeon::Scaled(8.0f, Card));
-		CUIRect Body, Line, Input, InviteRect;
-		Card.Margin(8.0f, &Body);
-		Body.HSplitTop(12.0f, &Line, &Body);
-		Body.HSplitTop(3.0f, nullptr, &Body);
-		Label(Line, CCStyle::Upper(Localize("Invite a player")).c_str(), 8.5f, TEXTALIGN_ML, CCNeon::ACCENT_TEXT);
-		Body.VSplitRight(44.0f, &Input, &InviteRect);
-		Input.VSplitRight(4.0f, &Input, nullptr);
-		Ui()->DoClearableEditBox(&s_InviteInput, &Input, 9.5f);
-
-		const bool CanInvite = Ready && m_aCcLobbyInvite[0] && !Lobby.IsFull() && !Launching && str_comp(m_aCcLobbyInvite, pOwnName) != 0;
-		static CButtonContainer s_InviteButton;
-		bool Send = DoButton(&s_InviteButton, InviteRect, true, CanInvite);
-		Label(InviteRect, Localize("Invite"), 9.0f, TEXTALIGN_MC, CanInvite ? CCNeon::TEXT : CCNeon::TEXT_DIM);
-		if(CanInvite && s_InviteInput.IsActive() && Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER))
-			Send = true;
-		if(Send)
-		{
-			Lobby.Invite(m_aCcLobbyInvite);
-			s_InviteInput.Clear();
-		}
-	}
-
-	// who is online right now (friends first); the box above filters it
-	{
-		CCNeon::DrawFramed(SideRest, CCNeon::CARD, CCNeon::LINE, CCNeon::Scaled(8.0f, SideRest));
-		CUIRect Body, Line;
-		SideRest.Margin(8.0f, &Body);
-
-		std::vector<const std::string *> vpOnline;
-		for(const std::string &Name : Lobby.OnlineNames())
-			if(!m_aCcLobbyInvite[0] || str_find_nocase(Name.c_str(), m_aCcLobbyInvite))
-				vpOnline.push_back(&Name);
-		std::stable_partition(vpOnline.begin(), vpOnline.end(), [&](const std::string *pName) { return IsFriendName(pName->c_str()); });
-
-		Body.HSplitTop(12.0f, &Line, &Body);
-		Body.HSplitTop(4.0f, nullptr, &Body);
-		char aTitle[64];
-		str_format(aTitle, sizeof(aTitle), "%s  %d", CCStyle::Upper(Localize("Online")).c_str(), (int)vpOnline.size());
-		Label(Line, aTitle, 8.5f, TEXTALIGN_ML, CCNeon::ACCENT_TEXT);
-
-		static CScrollRegion s_OnlineScroll;
-		CScrollRegionParams ScrollParams;
-		ScrollParams.m_ScrollUnit = 30.0f;
-		s_OnlineScroll.Begin(&Body, &ScrollParams);
-		static std::vector<CButtonContainer> s_vInviteButtons;
-		s_vInviteButtons.resize(std::max(s_vInviteButtons.size(), vpOnline.size()));
-		for(size_t i = 0; i < vpOnline.size(); i++)
-		{
-			const std::string &Name = *vpOnline[i];
-			CUIRect Row;
-			Body.HSplitTop(19.0f, &Row, &Body);
-			Body.HSplitTop(2.0f, nullptr, &Body);
-			if(!s_OnlineScroll.AddRect(Row))
-				continue;
-			bool InLobby = false;
-			for(const CCLobby::SMember &Member : Lobby.Members())
-				if(Member.m_Name == Name)
-					InLobby = true;
-			const bool Invited = Lobby.InvitedRecently(Name.c_str());
-			const bool CanInviteHim = Ready && !InLobby && !Invited && !Lobby.IsFull() && !Launching;
-			Row.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.035f + 0.04f * Ui()->HoverAnim(&s_vInviteButtons[i])), IGraphics::CORNER_ALL, 5.0f);
-			Row.VMargin(5.0f, &Row);
-			CUIRect NameRect, Action;
-			Row.VSplitRight(34.0f, &NameRect, &Action);
-			if(IsFriendName(Name.c_str()))
-			{
-				CUIRect Heart;
-				NameRect.VSplitLeft(9.0f, &Heart, &NameRect);
-				IconLabel(Heart, FontIcon::HEART, 6.0f, CCNeon::ACCENT_TEXT);
-			}
-			Label(NameRect, Name.c_str(), 9.0f, TEXTALIGN_ML, CCNeon::TEXT);
-			if(CanInviteHim)
-			{
-				Action.HMargin(2.0f, &Action);
-				Action.VSplitRight(30.0f, nullptr, &Action);
-				if(DoButton(&s_vInviteButtons[i], Action, false, true))
-					Lobby.Invite(Name.c_str());
-				IconLabel(Action, FontIcon::PLUS, 7.0f, CCNeon::TEXT);
-			}
-			else
-				Label(Action, InLobby ? Localize("In lobby") : (Invited ? Localize("Invited") : ""), 7.0f, TEXTALIGN_MR, CCNeon::TEXT_DIM);
-		}
-		if(vpOnline.empty())
-		{
-			CUIRect Empty;
-			Body.HSplitTop(40.0f, &Empty, &Body);
-			WrappedLabel(Empty, !Ready ? Localize("Connecting...") : (m_aCcLobbyInvite[0] ? Localize("Nobody with this name is online. You can still send the invite.") : Localize("Nobody else is online right now")), 8.0f, TEXTALIGN_MC, CCNeon::TEXT_DIM);
-		}
-		s_OnlineScroll.End();
-	}
 }

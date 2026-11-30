@@ -69,7 +69,7 @@ struct CCHubUi
 	// a framed card with a small title in the accent colour, the rest of the card is returned
 	CUIRect Card(const CUIRect &Rect, const char *pTitle, float Radius = 8.0f) const
 	{
-		CCNeon::DrawFramed(Rect, CCNeon::CARD, CCNeon::LINE, CCNeon::Scaled(Radius, Rect));
+		CCNeon::DrawGlass(Rect, CCNeon::Scaled(Radius, Rect), CCNeon::NEON, 0.5f, 0.74f);
 		CUIRect Body, Line;
 		Rect.Margin(9.0f, &Body);
 		if(pTitle && pTitle[0])

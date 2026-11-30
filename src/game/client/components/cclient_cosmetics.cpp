@@ -103,15 +103,80 @@ void DrawEllipseArc(IGraphics *pGraphics, vec2 Center, vec2 Radius, float Thickn
 	DrawArcInternal(pGraphics, Center, Radius, std::clamp(1.0f - Thickness / std::max(Radius.x, 0.01f), 0.0f, 0.99f), From, To, Color);
 }
 
+static IGraphics::CTextureHandle s_GlowTexture;
+
+void SetGlowTexture(IGraphics::CTextureHandle Texture)
+{
+	s_GlowTexture = Texture;
+}
+
+void DrawGlowDot(IGraphics *pGraphics, vec2 Center, float Size, ColorRGBA Color)
+{
+	if(Color.a <= 0.0f || Size <= 0.0f || !s_GlowTexture.IsValid() || s_GlowTexture.IsNullTexture())
+		return;
+	pGraphics->TextureSet(s_GlowTexture);
+	pGraphics->QuadsBegin();
+	pGraphics->SetColor(Color);
+	const IGraphics::CQuadItem Quad(Center.x - Size / 2.0f, Center.y - Size / 2.0f, Size, Size);
+	pGraphics->QuadsDrawTL(&Quad, 1);
+	pGraphics->QuadsEnd();
+}
+
 void DrawEllipseGlow(IGraphics *pGraphics, vec2 Center, vec2 Radius, ColorRGBA Color, float Strength)
 {
 	if(Strength <= 0.0f)
 		return;
+	if(s_GlowTexture.IsValid() && !s_GlowTexture.IsNullTexture())
+	{
+		// the picture is brightest in the middle and fades to nothing at its edge
+		pGraphics->TextureSet(s_GlowTexture);
+		pGraphics->QuadsBegin();
+		pGraphics->SetColor(Color.r, Color.g, Color.b, std::min(0.9f, Color.a * Strength * 0.42f));
+		const vec2 Half(Radius.x * 1.75f, Radius.y * 2.5f + Radius.x * 0.06f);
+		const IGraphics::CQuadItem Quad(Center.x - Half.x, Center.y - Half.y, Half.x * 2.0f, Half.y * 2.0f);
+		pGraphics->QuadsDrawTL(&Quad, 1);
+		pGraphics->QuadsEnd();
+		return;
+	}
 	for(int i = 7; i >= 1; i--)
 	{
 		const float Grow = i * 1.5f;
 		DrawEllipse(pGraphics, Center, vec2(Radius.x + Grow, Radius.y + Grow * 0.45f), 0.0f, Color.WithAlpha(Color.a * Strength * 0.04f));
 	}
+}
+
+void DrawBeam(IGraphics *pGraphics, vec2 Base, float WidthBottom, float WidthTop, float Height, ColorRGBA Color)
+{
+	if(Color.a <= 0.0f || Height <= 0.0f)
+		return;
+	const IGraphics::CFreeformItem Item(
+		vec2(Base.x - WidthTop / 2.0f, Base.y - Height), vec2(Base.x + WidthTop / 2.0f, Base.y - Height),
+		vec2(Base.x - WidthBottom / 2.0f, Base.y), vec2(Base.x + WidthBottom / 2.0f, Base.y));
+	pGraphics->TextureClear();
+	pGraphics->QuadsBegin();
+	pGraphics->SetColor4(Color.WithAlpha(0.0f), Color.WithAlpha(0.0f), Color, Color);
+	pGraphics->QuadsDrawFreeform(&Item, 1);
+	pGraphics->QuadsEnd();
+}
+
+void DrawCrown(IGraphics *pGraphics, vec2 C, float Size, ColorRGBA Color)
+{
+	if(Color.a <= 0.0f || Size <= 0.0f)
+		return;
+	// a band with three points on top
+	const float W = Size, H = Size * 0.62f;
+	const float Left = C.x - W / 2.0f, Right = C.x + W / 2.0f;
+	const float Bottom = C.y + H / 2.0f, Rim = C.y + H * 0.15f, Tip = C.y - H / 2.0f;
+	const IGraphics::CFreeformItem aItems[4] = {
+		IGraphics::CFreeformItem(vec2(Left, Rim), vec2(Right, Rim), vec2(Left, Bottom), vec2(Right, Bottom)),
+		IGraphics::CFreeformItem(vec2(Left, Tip), vec2(Left + W * 0.22f, Rim), vec2(Left, Rim), vec2(Left + W * 0.40f, Rim)),
+		IGraphics::CFreeformItem(vec2(C.x, Tip - H * 0.12f), vec2(C.x + W * 0.24f, Rim), vec2(C.x - W * 0.24f, Rim), vec2(C.x, Rim)),
+		IGraphics::CFreeformItem(vec2(Right, Tip), vec2(Right, Rim), vec2(Right - W * 0.22f, Rim), vec2(Right - W * 0.40f, Rim))};
+	pGraphics->TextureClear();
+	pGraphics->QuadsBegin();
+	pGraphics->SetColor(Color);
+	pGraphics->QuadsDrawFreeform(aItems, 4);
+	pGraphics->QuadsEnd();
 }
 
 void DrawDiamond(IGraphics *pGraphics, vec2 Center, float Width, float Height, float Rotation, ColorRGBA Color)
@@ -336,6 +401,49 @@ void DrawPadDecor(IGraphics *pGraphics, const SPadStyle &Style, vec2 C, vec2 R, 
 		break;
 	default:
 		break;
+	}
+}
+
+void DrawPadLife(IGraphics *pGraphics, vec2 C, vec2 R, ColorRGBA Edge, float Time, float Energy, int Seed, bool Front)
+{
+	if(Energy <= 0.0f)
+		return;
+	const float Offset = Hash01(Seed, 40) * 10.0f;
+	const float T = Time + Offset;
+	if(!Front)
+	{
+		// a column of light over the pad, it breathes
+		const float Breath = 0.75f + 0.25f * std::sin(T * 1.9f);
+		DrawBeam(pGraphics, C + vec2(0.0f, -R.y * 0.1f), R.x * 1.55f, R.x * 0.9f, R.x * 2.5f, Edge.WithAlpha(0.20f * Energy * Breath));
+		// waves that spread over the floor
+		for(int i = 0; i < 2; i++)
+		{
+			const float Phase = Fract(T * 0.42f + i * 0.5f);
+			const float Scale = 0.5f + 0.75f * Phase;
+			const float Fade = std::pow(1.0f - Phase, 1.6f);
+			DrawEllipseRing(pGraphics, C, vec2(R.x * Scale, R.y * Scale), std::max(0.5f, R.x * 0.022f), Edge.WithAlpha(0.55f * Energy * Fade));
+		}
+		return;
+	}
+	// light that runs along the rim
+	for(int i = 0; i < 3; i++)
+	{
+		const float A = T * (0.9f + 0.15f * i) + i * 2.0f * pi / 3.0f;
+		const float Len = 0.5f + 0.25f * std::sin(T * 1.3f + i);
+		DrawEllipseArc(pGraphics, C, vec2(R.x * 1.03f, R.y * 1.03f), std::max(1.2f, R.x * 0.045f), A, A + Len, ColorRGBA(1.0f, 1.0f, 1.0f, 0.85f * Energy).WithAlpha(0.85f * Energy));
+		DrawEllipseArc(pGraphics, C, vec2(R.x * 1.03f, R.y * 1.03f), std::max(2.4f, R.x * 0.09f), A, A + Len, Edge.WithAlpha(0.35f * Energy));
+	}
+	// sparks rise from the pad
+	constexpr int NUM_SPARKS = 11;
+	for(int i = 0; i < NUM_SPARKS; i++)
+	{
+		const float Phase = Fract(T * (0.16f + 0.14f * Hash01(i, Seed + 41)) + Hash01(i, Seed + 42));
+		const float X = C.x + (Hash01(i, Seed + 43) * 2.0f - 1.0f) * R.x * 0.85f + std::sin(T * 1.4f + i * 1.7f) * R.x * 0.05f;
+		const float Y = C.y - Phase * R.x * 1.9f;
+		const float Size = R.x * (0.03f + 0.035f * Hash01(i, Seed + 44));
+		const float Fade = std::sin(pi * Phase) * Energy;
+		DrawGlowDot(pGraphics, vec2(X, Y), Size * 6.0f, Edge.WithAlpha(0.35f * Fade));
+		DrawDiamond(pGraphics, vec2(X, Y), Size, Size * 2.6f, 0.0f, ColorRGBA(1.0f, 1.0f, 1.0f, 0.9f * Fade));
 	}
 }
 

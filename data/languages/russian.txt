@@ -3581,3 +3581,45 @@ Wave
 and one more
 == и ещё одна
 
+%d SP to go
+== Ещё %d ОС
+
+Accept
+== Принять
+
+All rewards unlocked
+== Все награды открыты
+
+Decline
+== Отклонить
+
+Emotes
+== Эмоции
+
+Invitations
+== Приглашения
+
+King of Gores
+== King of Gores
+
+Learn more
+== Подробнее
+
+Next reward
+== Следующая награда
+
+No invitations
+== Приглашений нет
+
+Offline
+== Не в сети
+
+Ready
+== Готов
+
+Tap an emote to play it and wear it
+== Нажмите на эмоцию, чтобы сыграть её и надеть
+
+players
+== игроков
+

@@ -19,8 +19,15 @@ void DrawEllipse(IGraphics *pGraphics, vec2 Center, vec2 Radius, float InnerScal
 void DrawEllipseRing(IGraphics *pGraphics, vec2 Center, vec2 Radius, float Thickness, ColorRGBA Color);
 // A part of a ring, angles in radians
 void DrawEllipseArc(IGraphics *pGraphics, vec2 Center, vec2 Radius, float Thickness, float From, float To, ColorRGBA Color);
-// Faint copies of an ellipse around it, a soft neon glow
+// A soft neon glow around an ellipse (one baked picture when SetGlowTexture was called, else faint copies)
+void SetGlowTexture(IGraphics::CTextureHandle Texture);
 void DrawEllipseGlow(IGraphics *pGraphics, vec2 Center, vec2 Radius, ColorRGBA Color, float Strength);
+// A soft round light, Size is its diameter
+void DrawGlowDot(IGraphics *pGraphics, vec2 Center, float Size, ColorRGBA Color);
+// A column of light that fades out towards the top; Base is the middle of its bottom edge
+void DrawBeam(IGraphics *pGraphics, vec2 Base, float WidthBottom, float WidthTop, float Height, ColorRGBA Color);
+// A small crown, Size is its width
+void DrawCrown(IGraphics *pGraphics, vec2 Center, float Size, ColorRGBA Color);
 void DrawDiamond(IGraphics *pGraphics, vec2 Center, float Width, float Height, float Rotation, ColorRGBA Color);
 void DrawSnowflake(IGraphics *pGraphics, vec2 Center, float Size, float Rotation, ColorRGBA Color);
 // A check mark made of two bars
@@ -49,6 +56,9 @@ struct SPadStyle
 SPadStyle PadStyle(const char *pId);
 // Decoration of a pad. Back is drawn before the tee, front after it. Time in seconds.
 void DrawPadDecor(IGraphics *pGraphics, const SPadStyle &Style, vec2 Center, vec2 Radius, float Time, bool Front);
+// The life of a pad that every pad has: waves that spread over the floor, light that runs along the rim,
+// a column of light and sparks that rise. Energy 0..1 (an empty pad is quiet), Seed makes pads differ.
+void DrawPadLife(IGraphics *pGraphics, vec2 Center, vec2 Radius, ColorRGBA Edge, float Time, float Energy, int Seed, bool Front);
 
 // ---- name plates ----
 struct SPlateStyle
@@ -98,8 +108,14 @@ struct SStand
 	bool m_Leader = false;
 	bool m_Happy = false; // happy eyes outside of an emote
 	bool m_NoPlate = false;
-	vec2 m_Look = vec2(1.0f, 0.1f); // where the tee looks at
+	vec2 m_Look = vec2(1.0f, 0.1f); // a point on the screen the tee looks at
 	float m_Depth = 0.0f; // 0 in front, 1 and 2 further back (only for the text size)
+	bool m_PlateAbove = false; // the name plate floats over the head instead of lying under the pad
+	int m_Number = 0; // the place on the stage, shown in a small badge next to the name (0 for none)
+	const char *m_pStatus = ""; // a short line under the plate ("Ready", "Leader")
+	ColorRGBA m_StatusColor = ColorRGBA(0.45f, 1.0f, 0.55f, 1.0f);
+	float m_Energy = 1.0f; // how lively the pad is, 0..1
+	int m_Seed = 0;
 };
 
 // snow falling over a rectangle (the menu while a winter season runs)

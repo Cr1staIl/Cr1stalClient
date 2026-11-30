@@ -3220,3 +3220,48 @@ new in %d min
 pts
 == очк.
 
+%d SP to go
+== Ще %d ОС
+
+Accept
+== Прийняти
+
+All rewards unlocked
+== Усі нагороди відкрито
+
+Decline
+== Відхилити
+
+Emotes
+== Емоції
+
+Exit
+== Вихід
+
+Invitations
+== Запрошення
+
+King of Gores
+== King of Gores
+
+Learn more
+== Докладніше
+
+Next reward
+== Наступна нагорода
+
+No invitations
+== Запрошень немає
+
+Offline
+== Не в мережі
+
+Ready
+== Готовий
+
+Tap an emote to play it and wear it
+== Натисніть на емоцію, щоб зіграти її та одягнути
+
+players
+== гравців
+

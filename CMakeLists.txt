@@ -1493,6 +1493,7 @@ set(EXPECTED_DATA
   BestClient/bc_icon.png
   cclient/badge.png
   cclient/glow.png
+  cclient/neon_rect.png
   BestClient/bc_light_icon.png
   BestClient/gui_logo.png
   BestClient/languages/russian.txt
@@ -3065,6 +3066,7 @@ if(CLIENT)
     components/menus_cc_hub.cpp
     components/menus_cc_locker.cpp
     components/menus_cc_season.cpp
+    components/menus_cc_side.cpp
     components/menus_cc_ui.h
     components/menus_cc_lobby.cpp
     components/menus_cc_stats.cpp

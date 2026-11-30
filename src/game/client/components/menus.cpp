@@ -1087,6 +1087,9 @@ void CMenus::OnInit()
 	// bestclient
 	m_BcLogoTexture = Graphics()->LoadTexture("BestClient/gui_logo.png", IStorage::TYPE_ALL);
 	m_CcGlowTexture = Graphics()->LoadTexture("cclient/glow.png", IStorage::TYPE_ALL);
+	m_CcNeonRectTexture = Graphics()->LoadTexture("cclient/neon_rect.png", IStorage::TYPE_ALL);
+	CCNeon::InitSoftGlow(Graphics(), m_CcNeonRectTexture);
+	CCCosmetics::SetGlowTexture(m_CcGlowTexture);
 	// bestclient
 
 	// setup load amount

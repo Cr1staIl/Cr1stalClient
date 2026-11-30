@@ -250,7 +250,7 @@ void CMenus::RenderCcLocker(CUIRect View)
 	// =====================================================================
 	// the things you can wear
 	// =====================================================================
-	CCNeon::DrawFramed(Right, CCNeon::CARD, CCNeon::LINE, CCNeon::Scaled(8.0f, Right));
+	CCNeon::DrawGlass(Right, CCNeon::Scaled(8.0f, Right), CCNeon::NEON, 0.5f, 0.74f);
 	CUIRect Body, Tabs;
 	Right.Margin(9.0f, &Body);
 	Body.HSplitTop(18.0f, &Tabs, &Body);

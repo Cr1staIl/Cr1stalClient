@@ -773,6 +773,7 @@ protected:
 	// bestclient
 	IGraphics::CTextureHandle m_BcLogoTexture;
 	IGraphics::CTextureHandle m_CcGlowTexture; // soft round neon glow, drawn with a tint
+	IGraphics::CTextureHandle m_CcNeonRectTexture; // soft glow of a rounded rectangle, stretched in nine parts
 
 public:
 	const IGraphics::CTextureHandle &BcLogoTexture() const { return m_BcLogoTexture; }
@@ -853,6 +854,21 @@ public:
 	void RenderCcDailyMap(CUIRect Card);
 	// a tee on its pad with its plate, the lobby and the locker draw their people with it
 	void RenderCcStand(const CCCosmetics::SStand &Stand);
+	// the cards around the stage of the main menu
+	void RenderCcPromo(CUIRect View);
+	void RenderCcFriends(CUIRect View);
+	void RenderCcInvites(CUIRect View);
+	void RenderCcStatusCard(CUIRect View);
+	void RenderCcServerPicker(CUIRect View);
+	void RenderCcEmotePanel(CUIRect View);
+	// the moving light and sparks behind everything; pStage is where the pads are (or null)
+	void RenderCcHubBackdrop(CUIRect Screen, const CUIRect *pStage);
+	bool m_CcEmoteOpen = false;
+	float m_CcEmoteOpenedAt = -100.0f;
+	float m_CcSelfEmoteStart = -100.0f;
+	bool m_CcFocusInvite = false;
+	float m_CcInviteFlash = -100.0f;
+	bool m_CcHubQuitRequest = false;
 	// the time in seconds for animations of the new menu
 	static float CcMenuTime();
 
