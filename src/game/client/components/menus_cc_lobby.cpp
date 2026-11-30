@@ -74,6 +74,9 @@ void CMenus::RenderCcLobby(CUIRect View)
 			Self.m_Pad = Season.Equipped(CCSeason::CAT_PAD);
 			Self.m_Plate = Season.Equipped(CCSeason::CAT_PLATE);
 			Self.m_Title = Season.Equipped(CCSeason::CAT_TITLE);
+			Self.m_Hat = Season.Equipped(CCSeason::CAT_HAT);
+			Self.m_Face = Season.Equipped(CCSeason::CAT_FACE);
+			Self.m_Acc = Season.Equipped(CCSeason::CAT_ACC);
 		}
 		vPeople.push_back(Self);
 		for(const CCLobby::SMember &Member : Lobby.Members())
@@ -90,6 +93,44 @@ void CMenus::RenderCcLobby(CUIRect View)
 	Center.VSplitLeft(ColumnGap, nullptr, &Center);
 	Center.VSplitRight(RightW, &Center, &Right);
 	Center.VSplitRight(ColumnGap, &Center, nullptr);
+
+	// ---- the stage in the middle, five places in a crown ----
+	// You stand in front and big. A pair stands beside you a little further back and another pair behind, between you and the sides.
+	// x and rise are in radii of your pad, scale is the size of the pad.
+	struct SShape
+	{
+		float m_X;
+		float m_Rise;
+		float m_Scale;
+		int m_Depth;
+	};
+	static const SShape s_aShapes[CCLobby::MAX_MEMBERS] = {
+		{0.0f, 0.0f, 1.0f, 0},
+		{-1.62f, 0.26f, 0.80f, 1},
+		{1.62f, 0.26f, 0.80f, 1},
+		{-0.88f, 0.98f, 0.62f, 2},
+		{0.88f, 0.98f, 0.62f, 2}};
+	CUIRect Stage = Center;
+	CUIRect TopRow, BottomRow;
+	Stage.HSplitTop(16.0f, &TopRow, &Stage);
+	Stage.HSplitBottom(34.0f, &Stage, &BottomRow);
+	const int Visible = std::clamp(std::max(3, (int)vPeople.size() + ((int)vPeople.size() < CCLobby::MAX_MEMBERS && Enabled ? 1 : 0)), 3, CCLobby::MAX_MEMBERS);
+	float Rc, Cx, CenterY;
+	{
+		// the pads get bigger when the stage allows it, and fit between the two columns
+		const float HalfSpan = 1.62f + 0.80f;
+		const float HeightNeeded = Visible > 3 ? 2.45f : 2.05f;
+		const float TargetR = std::clamp(std::min({Stage.w / 2.0f / HalfSpan - 1.5f, (Stage.h - 42.0f) / HeightNeeded, 72.0f}), 18.0f, 72.0f);
+		static float s_R = -1.0f;
+		if(s_R < 0.0f)
+			s_R = TargetR;
+		s_R += (TargetR - s_R) * std::clamp(Frame * 7.0f, 0.0f, 1.0f);
+		Rc = s_R;
+		Cx = Stage.x + Stage.w / 2.0f;
+		CenterY = Stage.y + Stage.h - Rc * 0.34f - Rc * 0.19f - 5.0f;
+	}
+	// the hall behind everything (also behind the columns, which are glass)
+	RenderCcLobbyBackdrop(View, vec2(Cx, CenterY), Rc);
 
 	const bool Picking = m_CcLobbyPicking && IsLeader;
 	if(!IsLeader)
@@ -326,11 +367,6 @@ void CMenus::RenderCcLobby(CUIRect View)
 	// =====================================================================
 	// the stage
 	// =====================================================================
-	CUIRect Stage = Center;
-	CUIRect TopRow, BottomRow;
-	Stage.HSplitTop(16.0f, &TopRow, &Stage);
-	Stage.HSplitBottom(34.0f, &Stage, &BottomRow);
-
 	// the top: the lobby and the way out of it
 	{
 		char aTitle[64];
@@ -371,38 +407,13 @@ void CMenus::RenderCcLobby(CUIRect View)
 		ClipRect.w += ColumnGap * 1.6f;
 		Ui()->ClipEnable(&ClipRect);
 	}
-	CUIRect StageArea = Stage;
 	{
-		const int Visible = std::clamp(std::max(3, (int)vPeople.size() + ((int)vPeople.size() < CCLobby::MAX_MEMBERS && Enabled ? 1 : 0)), 3, CCLobby::MAX_MEMBERS);
-		// the pads get smaller when more of them stand on the stage
-		const float HalfSpan = Visible > 3 ? 3.02f : 2.07f;
-		const float TargetR = std::clamp(std::min({Stage.w / 2.0f / HalfSpan - 2.0f, (Stage.h - 52.0f) / 2.04f, 60.0f}), 16.0f, 60.0f);
-		static float s_R = -1.0f;
-		if(s_R < 0.0f)
-			s_R = TargetR;
-		s_R += (TargetR - s_R) * std::clamp(Frame * 7.0f, 0.0f, 1.0f);
-		const float Rc = s_R;
-		const float Cx = Stage.x + Stage.w / 2.0f;
-		const float CenterY = Stage.y + Stage.h - Rc * 0.34f - Rc * 0.19f - 5.0f;
-
-		// the floor under the group: a light that reaches over all pads
-		{
-			CCCosmetics::DrawEllipseGlow(Graphics(), vec2(Cx, CenterY + Rc * 0.05f), vec2(Rc * HalfSpan * 0.95f, Rc * 0.3f), CCNeon::NEON, 0.7f + 0.15f * std::sin(Time * 1.2f));
-			CCCosmetics::DrawEllipseRing(Graphics(), vec2(Cx, CenterY + Rc * 0.05f), vec2(Rc * HalfSpan * 0.92f, Rc * 0.30f), 0.4f, CCNeon::NEON.WithAlpha(0.10f));
-		}
-
-		// slot order: you in the middle, then left, right, left, right
-		const float aRadius[CCLobby::MAX_MEMBERS] = {Rc, Rc * 0.5f, Rc * 0.5f, Rc * 0.4f, Rc * 0.4f};
-		const float aOffset[CCLobby::MAX_MEMBERS] = {0.0f, 1.57f * Rc, 1.57f * Rc, 2.62f * Rc, 2.62f * Rc};
-		const float aRise[CCLobby::MAX_MEMBERS] = {0.0f, 0.20f * Rc, 0.20f * Rc, 0.32f * Rc, 0.32f * Rc};
-		constexpr int aSlotDepth[CCLobby::MAX_MEMBERS] = {0, 1, 1, 2, 2};
-		constexpr int aSlotSide[CCLobby::MAX_MEMBERS] = {0, -1, 1, -1, 1};
 		SSlot aSlots[CCLobby::MAX_MEMBERS];
 		for(int i = 0; i < CCLobby::MAX_MEMBERS; i++)
 		{
-			aSlots[i].m_Radius = aRadius[i];
-			aSlots[i].m_Depth = (float)aSlotDepth[i];
-			aSlots[i].m_Center = vec2(Cx + aSlotSide[i] * aOffset[i], CenterY - aRise[i]);
+			aSlots[i].m_Radius = Rc * s_aShapes[i].m_Scale;
+			aSlots[i].m_Depth = (float)s_aShapes[i].m_Depth;
+			aSlots[i].m_Center = vec2(Cx + s_aShapes[i].m_X * Rc, CenterY - s_aShapes[i].m_Rise * Rc);
 		}
 
 		static CButtonContainer s_aEmptyPads[CCLobby::MAX_MEMBERS];
@@ -412,7 +423,7 @@ void CMenus::RenderCcLobby(CUIRect View)
 		{
 			for(int i = 0; i < CCLobby::MAX_MEMBERS; i++)
 			{
-				if(aSlotDepth[i] != Pass)
+				if(s_aShapes[i].m_Depth != Pass)
 					continue;
 				const bool Occupied = i < (int)vPeople.size();
 				const bool Shown = i < Visible;
@@ -441,6 +452,9 @@ void CMenus::RenderCcLobby(CUIRect View)
 					Stand.m_pPad = pMember->m_Pad.c_str();
 					Stand.m_pPlate = pMember->m_Plate.c_str();
 					Stand.m_pTitle = pMember->m_Title.c_str();
+					Stand.m_pHat = pMember->m_Hat.c_str();
+					Stand.m_pFace = pMember->m_Face.c_str();
+					Stand.m_pAcc = pMember->m_Acc.c_str();
 					Stand.m_pEmote = pMember->m_Emote.c_str();
 					Stand.m_Self = IsSelf;
 					Stand.m_Leader = pMember->m_Leader;

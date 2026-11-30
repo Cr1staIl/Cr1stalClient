@@ -46,3 +46,5 @@ MACRO_CONFIG_STR(CcLobbyServerName, cc_lobby_server_name, 48, "", CFGFLAG_CLIENT
 MACRO_CONFIG_INT(CcSeasonSnow, cc_season_snow, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Snow in the main menu while a winter season runs")
 MACRO_CONFIG_INT(CcMenuMusic, cc_menu_music, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Play the own menu soundtrack of the client in the main menu")
 MACRO_CONFIG_INT(CcMenuMusicVolume, cc_menu_music_volume, 45, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Volume of the menu soundtrack")
+MACRO_CONFIG_INT(CcEmoteKeySet, cc_emote_key_set, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the key E was given to the wheel of season emotes once (set by the client)")
+MACRO_CONFIG_INT(CcInGameDress, cc_in_game_dress, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show the hat, face and accessory of the locker and the season emotes on your own tee in the game (only you see them)")

@@ -517,23 +517,54 @@ SPlateStyle PlateStyle(const char *pId)
 
 float EmoteLength(const char *pId)
 {
-	if(str_comp(pId, "e_wave") == 0)
-		return 2.4f;
-	if(str_comp(pId, "e_spin") == 0)
-		return 1.5f;
-	if(str_comp(pId, "e_snowflake") == 0)
-		return 3.4f;
-	if(str_comp(pId, "e_hop") == 0)
-		return 2.6f;
-	if(str_comp(pId, "e_shiver") == 0)
-		return 2.8f;
-	if(str_comp(pId, "e_heart") == 0)
-		return 3.0f;
-	if(str_comp(pId, "e_salute") == 0)
-		return 3.6f;
-	if(str_comp(pId, "e_crystal") == 0)
-		return 3.8f;
+	static const struct
+	{
+		const char *m_pId;
+		float m_Length;
+	} s_aLengths[] = {
+		{"e_wave", 2.4f},
+		{"e_spin", 1.5f},
+		{"e_snowflake", 3.4f},
+		{"e_hop", 2.6f},
+		{"e_shiver", 2.8f},
+		{"e_heart", 3.0f},
+		{"e_salute", 3.6f},
+		{"e_crystal", 3.8f},
+		{"e_clap", 2.4f},
+		{"e_cheer", 2.8f},
+		{"e_disco", 3.6f},
+		{"e_robot", 3.6f},
+		{"e_floss", 3.4f},
+		{"e_shuffle", 3.2f},
+		{"e_angel", 3.8f},
+	};
+	for(const auto &Entry : s_aLengths)
+	{
+		if(str_comp(pId, Entry.m_pId) == 0)
+			return Entry.m_Length;
+	}
 	return 0.0f;
+}
+
+static ColorRGBA HueColor(float Hue, float Alpha)
+{
+	Hue = Fract(Hue) * 6.0f;
+	const float X = 1.0f - std::fabs(std::fmod(Hue, 2.0f) - 1.0f);
+	float R = 0.0f, G = 0.0f, B = 0.0f;
+	if(Hue < 1.0f)
+		R = 1.0f, G = X;
+	else if(Hue < 2.0f)
+		R = X, G = 1.0f;
+	else if(Hue < 3.0f)
+		G = 1.0f, B = X;
+	else if(Hue < 4.0f)
+		G = X, B = 1.0f;
+	else if(Hue < 5.0f)
+		R = X, B = 1.0f;
+	else
+		R = 1.0f, B = X;
+	// a bit lighter, so it reads as light and not as paint
+	return ColorRGBA(0.25f + R * 0.75f, 0.25f + G * 0.75f, 0.25f + B * 0.75f, Alpha);
 }
 
 SPose EmotePose(const char *pId, float T, float S)
@@ -544,12 +575,23 @@ SPose EmotePose(const char *pId, float T, float S)
 		return Pose;
 	const float U = T / Length;
 	const float Envelope = std::sin(pi * U);
+	// the arms come out of the body at the start and go back in at the end
+	const float Raise = Smooth(T / 0.25f) * Smooth((Length - T) / 0.25f);
+	const vec2 RestL(-0.30f, 0.22f), RestR(0.30f, 0.22f);
+	const auto Hands = [&](vec2 L, vec2 R, bool Front = false) {
+		Pose.m_Arms = true;
+		Pose.m_ArmsFront = Front;
+		Pose.m_ArmsAlpha = Front ? Raise : 1.0f;
+		Pose.m_HandL = Front ? L : RestL + (L - RestL) * Raise;
+		Pose.m_HandR = Front ? R : RestR + (R - RestR) * Raise;
+	};
 
 	if(str_comp(pId, "e_wave") == 0)
 	{
 		Pose.m_Eye = EMOTE_HAPPY;
 		Pose.m_BodyAngle = std::sin(T * 9.0f) * 0.20f * Envelope;
 		Pose.m_Offset.y = -std::fabs(std::sin(T * 9.0f)) * S * 0.04f * Envelope;
+		Hands(vec2(-0.56f, 0.38f), vec2(0.66f + std::sin(T * 11.0f) * 0.11f, -0.52f));
 	}
 	else if(str_comp(pId, "e_spin") == 0)
 	{
@@ -557,11 +599,13 @@ SPose EmotePose(const char *pId, float T, float S)
 		const float Turn = std::min(1.0f, T / 1.1f);
 		Pose.m_BodyAngle = Pose.m_FeetAngle = Smooth(Turn) * 2.0f * pi;
 		Pose.m_Offset.y = -std::sin(pi * Turn) * S * 0.22f;
+		Hands(vec2(-0.76f, -0.04f), vec2(0.76f, -0.04f));
 	}
 	else if(str_comp(pId, "e_snowflake") == 0)
 	{
 		Pose.m_Eye = EMOTE_HAPPY;
 		Pose.m_BodyAngle = std::sin(T * 3.0f) * 0.09f * Envelope;
+		Hands(vec2(-0.64f, -0.30f + std::sin(T * 3.0f) * 0.12f), vec2(0.64f, -0.30f - std::sin(T * 3.0f) * 0.12f));
 	}
 	else if(str_comp(pId, "e_hop") == 0)
 	{
@@ -570,12 +614,14 @@ SPose EmotePose(const char *pId, float T, float S)
 		Pose.m_Offset.y = -Height * S * 0.30f;
 		const float Squash = 1.0f - 0.16f * std::pow(1.0f - Height, 4.0f);
 		Pose.m_BodyScale = vec2(1.0f / std::sqrt(Squash), Squash);
+		Hands(vec2(-0.60f, 0.10f - Height * 0.72f), vec2(0.60f, 0.10f - Height * 0.72f));
 	}
 	else if(str_comp(pId, "e_shiver") == 0)
 	{
 		Pose.m_Eye = EMOTE_PAIN;
 		Pose.m_BodyAngle = std::sin(T * 61.0f) * 0.05f * Envelope;
 		Pose.m_Offset.x = std::sin(T * 47.0f) * S * 0.018f * Envelope;
+		Hands(vec2(0.20f, 0.30f), vec2(-0.20f, 0.34f), true);
 	}
 	else if(str_comp(pId, "e_heart") == 0)
 	{
@@ -583,11 +629,14 @@ SPose EmotePose(const char *pId, float T, float S)
 		const float Pulse = 1.0f + 0.08f * std::sin(T * 9.0f) * Envelope;
 		Pose.m_BodyScale = vec2(Pulse, Pulse);
 		Pose.m_Offset.y = -std::fabs(std::sin(T * 4.5f)) * S * 0.05f * Envelope;
+		const float Bob = std::sin(T * 4.5f) * 0.03f;
+		Hands(vec2(-0.12f, -0.80f + Bob), vec2(0.12f, -0.80f + Bob));
 	}
 	else if(str_comp(pId, "e_salute") == 0)
 	{
 		Pose.m_Eye = EMOTE_HAPPY;
 		Pose.m_BodyAngle = -0.14f * Smooth(std::min(1.0f, T / 0.4f)) * (1.0f - Smooth((T - 3.1f) / 0.5f));
+		Hands(vec2(-0.56f, 0.38f), vec2(0.34f, -0.50f), true);
 	}
 	else if(str_comp(pId, "e_crystal") == 0)
 	{
@@ -595,8 +644,164 @@ SPose EmotePose(const char *pId, float T, float S)
 		const float Turn = std::min(1.0f, T / 3.0f);
 		Pose.m_BodyAngle = Pose.m_FeetAngle = Smooth(Turn) * 4.0f * pi;
 		Pose.m_Offset.y = -std::sin(pi * Turn) * S * 0.28f;
+		Hands(vec2(-0.80f, -0.36f + std::sin(T * 5.0f) * 0.14f), vec2(0.80f, -0.36f - std::sin(T * 5.0f) * 0.14f));
+	}
+	else if(str_comp(pId, "e_clap") == 0)
+	{
+		Pose.m_Eye = EMOTE_HAPPY;
+		const float Apart = 0.5f + 0.5f * std::cos(T * 13.0f);
+		Pose.m_Offset.y = -std::fabs(std::sin(T * 6.5f)) * S * 0.035f * Envelope;
+		Pose.m_BodyAngle = std::sin(T * 6.5f) * 0.05f * Envelope;
+		Hands(vec2(-0.09f - Apart * 0.40f, 0.12f - Apart * 0.08f), vec2(0.09f + Apart * 0.40f, 0.12f - Apart * 0.08f), true);
+	}
+	else if(str_comp(pId, "e_cheer") == 0)
+	{
+		Pose.m_Eye = EMOTE_HAPPY;
+		const float Height = std::fabs(std::sin(T * pi / 0.7f));
+		Pose.m_Offset.y = -Height * S * 0.24f * Smooth(T / 0.3f);
+		const float Squash = 1.0f - 0.12f * std::pow(1.0f - Height, 4.0f);
+		Pose.m_BodyScale = vec2(1.0f / std::sqrt(Squash), Squash);
+		Hands(vec2(-0.68f, -0.64f - Height * 0.14f), vec2(0.68f, -0.64f - Height * 0.14f));
+	}
+	else if(str_comp(pId, "e_disco") == 0)
+	{
+		Pose.m_Eye = EMOTE_HAPPY;
+		const float Beats = T / 0.45f;
+		const int Step = (int)Beats;
+		const float Phase = Beats - Step;
+		const float Blend = Smooth(Phase * 3.0f);
+		const auto Side = [](int Index) { return Index % 2 == 0 ? 1.0f : -1.0f; };
+		const float Now = Side(Step), Before = Side(Step - 1);
+		const auto Point = [&](float SideNow, vec2 &Left, vec2 &Right) {
+			const vec2 Up(SideNow * 0.64f, -0.74f), Down(-SideNow * 0.50f, 0.52f);
+			Left = SideNow < 0.0f ? Up : Down;
+			Right = SideNow < 0.0f ? Down : Up;
+		};
+		vec2 L0, R0, L1, R1;
+		Point(Before, L0, R0);
+		Point(Now, L1, R1);
+		Hands(L0 + (L1 - L0) * Blend, R0 + (R1 - R0) * Blend);
+		Pose.m_BodyAngle = (Before + (Now - Before) * Blend) * 0.15f * Envelope;
+		Pose.m_Offset.y = -std::sin(pi * Phase) * S * 0.05f * Envelope;
+		Pose.m_Offset.x = (Before + (Now - Before) * Blend) * S * 0.05f * Envelope;
+	}
+	else if(str_comp(pId, "e_robot") == 0)
+	{
+		const int Step = (int)(T / 0.4f);
+		const float Phase = T / 0.4f - Step;
+		static const vec2 s_aPoses[6][2] = {
+			{vec2(-0.64f, -0.12f), vec2(0.64f, -0.12f)},
+			{vec2(-0.52f, -0.68f), vec2(0.64f, -0.12f)},
+			{vec2(-0.52f, -0.68f), vec2(0.52f, -0.68f)},
+			{vec2(-0.64f, -0.12f), vec2(0.52f, -0.68f)},
+			{vec2(-0.34f, 0.04f), vec2(0.34f, 0.04f)},
+			{vec2(-0.64f, 0.42f), vec2(0.64f, 0.42f)}};
+		static const float s_aTilt[6] = {0.0f, 0.17f, 0.0f, -0.17f, 0.12f, -0.12f};
+		const int Current = Step % 6, Previous = (Step + 5) % 6;
+		const float Snap = Smooth(Phase * 8.0f);
+		Hands(s_aPoses[Previous][0] + (s_aPoses[Current][0] - s_aPoses[Previous][0]) * Snap,
+			s_aPoses[Previous][1] + (s_aPoses[Current][1] - s_aPoses[Previous][1]) * Snap);
+		Pose.m_BodyAngle = (s_aTilt[Previous] + (s_aTilt[Current] - s_aTilt[Previous]) * Snap) * Envelope;
+		Pose.m_Offset.y = (Step % 2 ? -1.0f : 0.0f) * S * 0.018f;
+		Pose.m_Offset.x = (Step % 3 - 1) * S * 0.012f;
+	}
+	else if(str_comp(pId, "e_floss") == 0)
+	{
+		Pose.m_Eye = EMOTE_HAPPY;
+		const float Swing = std::sin(T * 9.5f);
+		Pose.m_Offset.x = -Swing * S * 0.10f * Envelope;
+		Pose.m_BodyAngle = -Swing * 0.12f * Envelope;
+		Hands(vec2(Swing * 0.56f - 0.10f, 0.34f), vec2(Swing * 0.56f + 0.10f, 0.28f), true);
+	}
+	else if(str_comp(pId, "e_shuffle") == 0)
+	{
+		Pose.m_Eye = EMOTE_HAPPY;
+		const float Wave = std::sin(T * pi / 0.5f);
+		const float A = 0.5f + 0.5f * Wave;
+		Pose.m_Offset.x = Wave * S * 0.06f * Envelope;
+		Pose.m_Offset.y = -std::fabs(std::sin(T * pi / 0.25f)) * S * 0.02f;
+		Pose.m_BodyAngle = Wave * 0.10f * Envelope;
+		Pose.m_FeetScale = vec2(1.0f + 0.40f * std::fabs(Wave) * Envelope, 1.0f);
+		Pose.m_FeetAngle = Wave * 0.12f * Envelope;
+		Hands(vec2(-0.58f, 0.10f - 0.60f * A), vec2(0.58f, 0.10f - 0.60f * (1.0f - A)));
+	}
+	else if(str_comp(pId, "e_angel") == 0)
+	{
+		Pose.m_Eye = EMOTE_HAPPY;
+		const float A = 0.5f - 0.5f * std::cos(T * 2.0f * pi / 1.2f);
+		const float Phi = 0.6f + 2.4f * A;
+		const float X = 0.30f + 0.42f * std::sin(Phi), Y = 0.60f * std::cos(Phi);
+		Pose.m_FeetScale = vec2(1.0f + 0.38f * A * Envelope, 1.0f);
+		Pose.m_Offset.y = -A * S * 0.04f * Envelope;
+		Pose.m_BodyAngle = std::sin(T * 2.0f) * 0.04f * Envelope;
+		Hands(vec2(-X, Y), vec2(X, Y));
 	}
 	return Pose;
+}
+
+void DrawArms(IGraphics *pGraphics, const SPose &Pose, vec2 BodyMid, float S, ColorRGBA Color, float Alpha)
+{
+	Alpha *= Pose.m_ArmsAlpha;
+	if(!Pose.m_Arms || Alpha <= 0.0f)
+		return;
+	const float Cos = std::cos(Pose.m_BodyAngle), Sin = std::sin(Pose.m_BodyAngle);
+	const auto Place = [&](vec2 Local) {
+		Local.x *= Pose.m_BodyScale.x;
+		Local.y *= Pose.m_BodyScale.y;
+		return BodyMid + vec2(Local.x * Cos - Local.y * Sin, Local.x * Sin + Local.y * Cos) * S;
+	};
+	const auto Limb = [&](vec2 A, vec2 B, float Width, ColorRGBA Paint) {
+		vec2 Dir = B - A;
+		const float Len = length(Dir);
+		if(Len < 0.001f)
+			return;
+		Dir = Dir / Len;
+		const vec2 Normal(-Dir.y, Dir.x);
+		const float Half = Width * 0.5f;
+		const IGraphics::CFreeformItem Item(A - Normal * Half, A + Normal * Half, B - Normal * Half, B + Normal * Half);
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		pGraphics->SetColor(Paint);
+		pGraphics->QuadsDrawFreeform(&Item, 1);
+		pGraphics->QuadsEnd();
+		DrawEllipse(pGraphics, A, vec2(Half, Half), 0.0f, Paint);
+		DrawEllipse(pGraphics, B, vec2(Half, Half), 0.0f, Paint);
+	};
+
+	const ColorRGBA Outline(0.07f, 0.05f, 0.10f, Alpha);
+	const ColorRGBA Fill(Color.r, Color.g, Color.b, Alpha);
+	const ColorRGBA HandFill(std::min(1.0f, Color.r + 0.06f), std::min(1.0f, Color.g + 0.06f), std::min(1.0f, Color.b + 0.06f), Alpha);
+	for(int Pass = 0; Pass < 2; Pass++)
+	{
+		for(int Side = -1; Side <= 1; Side += 2)
+		{
+			const vec2 Shoulder(Side * 0.30f, 0.12f);
+			const vec2 Hand = Side < 0 ? Pose.m_HandL : Pose.m_HandR;
+			const vec2 D = Hand - Shoulder;
+			const float Dist = length(D);
+			// the bones stretch a little when the hand is further away than they reach
+			const float Bone = std::max(0.27f, Dist * 0.5f * 1.03f);
+			const float Rise = std::sqrt(std::max(0.0f, Bone * Bone - Dist * Dist * 0.25f));
+			vec2 Perp = Dist > 0.001f ? vec2(-D.y, D.x) / Dist : vec2(0.0f, 1.0f);
+			const vec2 Want(Side * 0.6f, 0.8f * Pose.m_Bend);
+			if(dot(Perp, Want) < 0.0f)
+				Perp = -Perp;
+			const vec2 Elbow = Shoulder + D * 0.5f + Perp * Rise;
+			const vec2 P0 = Place(Shoulder), P1 = Place(Elbow), P2 = Place(Hand);
+			if(Pass == 0)
+			{
+				Limb(P0, P1, S * 0.155f, Outline);
+				Limb(P1, P2, S * 0.155f, Outline);
+				DrawEllipse(pGraphics, P2, vec2(S * 0.105f, S * 0.105f), 0.0f, Outline);
+			}
+			else
+			{
+				Limb(P0, P1, S * 0.105f, Fill);
+				Limb(P1, P2, S * 0.105f, Fill);
+				DrawEllipse(pGraphics, P2, vec2(S * 0.085f, S * 0.085f), 0.0f, HandFill);
+			}
+		}
+	}
 }
 
 void DrawEmoteFx(CGameClient *pGameClient, const char *pId, float T, vec2 Mid, vec2 Feet, float S)
@@ -681,6 +886,148 @@ void DrawEmoteFx(CGameClient *pGameClient, const char *pId, float T, vec2 Mid, v
 		{
 			const float A = T * 3.0f + i * pi / 3.0f;
 			DrawDiamond(pGraphics, Mid + vec2(std::cos(A) * S * 0.72f, std::sin(A) * S * 0.30f), S * 0.12f, S * 0.26f, 0.0f, ColorRGBA(0.82f + 0.1f * std::sin(A), 0.92f, 1.0f, 0.85f * Envelope * (0.6f + 0.4f * std::sin(A + 1.0f))));
+		}
+	}
+	else if(str_comp(pId, "e_clap") == 0)
+	{
+		// a small burst every time the hands meet
+		const float Cycle = T * 13.0f / (2.0f * pi);
+		const float Since = Fract(Cycle + 0.5f) * (2.0f * pi / 13.0f);
+		if(Since < 0.16f)
+		{
+			const float Fade = 1.0f - Since / 0.16f;
+			const vec2 Spot = Mid + vec2(0.0f, S * 0.14f);
+			for(int i = 0; i < 7; i++)
+			{
+				const float A = -pi / 2.0f + (i - 3) * 0.42f;
+				const vec2 Dir(std::cos(A), std::sin(A));
+				DrawDiamond(pGraphics, Spot + Dir * S * (0.16f + 0.14f * (1.0f - Fade)), S * 0.035f, S * 0.14f, A + pi / 2.0f, ColorRGBA(1.0f, 0.95f, 0.65f, Fade * Envelope));
+			}
+		}
+	}
+	else if(str_comp(pId, "e_cheer") == 0)
+	{
+		for(int i = 0; i < 26; i++)
+		{
+			const float Start = Hash01(i, 21) * 1.6f;
+			const float Age = T - Start;
+			if(Age < 0.0f || Age > 1.5f)
+				continue;
+			const float X = Mid.x + (Hash01(i, 22) - 0.5f) * S * 2.0f + std::sin(Age * 4.0f + i) * S * 0.08f;
+			const float Y = Mid.y - S * 1.35f + Age * S * 1.7f;
+			DrawDiamond(pGraphics, vec2(X, Y), S * 0.07f, S * 0.15f, Age * 5.0f + i, HueColor(Hash01(i, 23), std::sin(pi * Age / 1.5f)));
+		}
+	}
+	else if(str_comp(pId, "e_disco") == 0)
+	{
+		const float Hue = T * 0.5f;
+		DrawEllipseRing(pGraphics, Feet, vec2(S * (0.55f + 0.1f * Envelope), S * 0.22f), 1.0f, HueColor(Hue, 0.7f * Envelope));
+		// the mirror ball
+		const vec2 Ball = Mid + vec2(0.0f, -S * 1.12f);
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		pGraphics->SetColor(0.8f, 0.85f, 1.0f, 0.6f * Envelope);
+		const IGraphics::CQuadItem String(Ball.x - 0.4f, Ball.y - S * 0.8f, 0.8f, S * 0.8f);
+		pGraphics->QuadsDrawTL(&String, 1);
+		pGraphics->QuadsEnd();
+		DrawGlowDot(pGraphics, Ball, S * 1.0f, HueColor(Hue + 0.3f, 0.5f * Envelope));
+		DrawEllipse(pGraphics, Ball, vec2(S * 0.15f, S * 0.15f), 0.0f, ColorRGBA(0.78f, 0.82f, 0.95f, Envelope));
+		DrawEllipse(pGraphics, Ball + vec2(-S * 0.04f, -S * 0.04f), vec2(S * 0.08f, S * 0.06f), 0.0f, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f * Envelope));
+		for(int i = 0; i < 6; i++)
+		{
+			const float A = T * 4.0f + i * pi / 3.0f;
+			const float Tw = 0.5f + 0.5f * std::sin(T * 9.0f + i * 1.7f);
+			DrawDiamond(pGraphics, Ball + vec2(std::cos(A) * S * 0.27f, std::sin(A) * S * 0.27f), S * 0.04f, S * 0.15f * Tw, A, ColorRGBA(1.0f, 1.0f, 1.0f, Tw * Envelope));
+		}
+		// coloured light that swings over the floor
+		for(int i = 0; i < 3; i++)
+		{
+			const float X = std::sin(T * 2.2f + i * 2.1f) * S * 0.9f;
+			DrawBeam(pGraphics, Feet + vec2(X, 0.0f), S * 0.5f, S * 0.18f, S * 1.5f, HueColor(Hue + i * 0.33f, 0.22f * Envelope));
+		}
+	}
+	else if(str_comp(pId, "e_robot") == 0)
+	{
+		const int Step = (int)(T / 0.4f);
+		const ColorRGBA Cyan(0.3f, 0.95f, 1.0f, 1.0f);
+		// a scan line over the tee
+		const float Scan = Fract(T * 0.9f);
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		pGraphics->SetColor4(Cyan.WithAlpha(0.0f), Cyan.WithAlpha(0.0f), Cyan.WithAlpha(0.5f * Envelope), Cyan.WithAlpha(0.5f * Envelope));
+		const IGraphics::CQuadItem Line(Mid.x - S * 0.7f, Mid.y - S * 0.6f + Scan * S * 1.3f - S * 0.12f, S * 1.4f, S * 0.12f);
+		pGraphics->QuadsDrawTL(&Line, 1);
+		pGraphics->QuadsEnd();
+		// pixels pop out at every move
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		for(int Back = 0; Back < 2; Back++)
+		{
+			const int K = Step - Back;
+			const float Age = T - K * 0.4f;
+			if(K < 0 || Age > 0.45f)
+				continue;
+			const float Fade = 1.0f - Age / 0.45f;
+			for(int i = 0; i < 6; i++)
+			{
+				const float A = Hash01(K, i) * 2.0f * pi;
+				const float R = S * (0.55f + 0.25f * Hash01(K, i + 9) + Age * 0.5f);
+				const float Size = S * (0.045f + 0.03f * Hash01(K, i + 4));
+				pGraphics->SetColor(Cyan.r, Cyan.g, Cyan.b, Fade * Envelope);
+				const IGraphics::CQuadItem Pixel(Mid.x + std::cos(A) * R - Size / 2.0f, Mid.y + std::sin(A) * R * 0.8f - Size / 2.0f, Size, Size);
+				pGraphics->QuadsDrawTL(&Pixel, 1);
+			}
+		}
+		pGraphics->QuadsEnd();
+		DrawEllipseRing(pGraphics, Feet, vec2(S * 0.55f, S * 0.22f), 0.8f, Cyan.WithAlpha(0.5f * Envelope));
+	}
+	else if(str_comp(pId, "e_floss") == 0)
+	{
+		const float Swing = std::sin(T * 9.5f);
+		const ColorRGBA Pink(1.0f, 0.5f, 0.85f, 1.0f);
+		DrawEllipseRing(pGraphics, Feet, vec2(S * 0.55f, S * 0.22f), 0.9f, Pink.WithAlpha(0.45f * Envelope));
+		// the light that follows the swing
+		for(int i = 1; i <= 4; i++)
+		{
+			const float Past = std::sin((T - i * 0.045f) * 9.5f);
+			DrawGlowDot(pGraphics, Mid + vec2(Past * S * 0.62f, S * 0.34f), S * (0.5f - i * 0.06f), HueColor(T * 0.4f + i * 0.04f, 0.28f * Envelope * (1.0f - i * 0.18f)));
+		}
+		DrawGlowDot(pGraphics, Mid + vec2(Swing * S * 0.62f, S * 0.34f), S * 0.5f, ColorRGBA(1.0f, 1.0f, 1.0f, 0.2f * Envelope));
+	}
+	else if(str_comp(pId, "e_shuffle") == 0)
+	{
+		const float Wave = std::sin(T * pi / 0.5f);
+		const ColorRGBA Gold(1.0f, 0.82f, 0.35f, 1.0f);
+		const float Pulse = Fract(T / 0.5f);
+		DrawEllipseRing(pGraphics, Feet, vec2(S * (0.4f + 0.55f * Pulse), S * (0.16f + 0.2f * Pulse)), 0.9f, Gold.WithAlpha((1.0f - Pulse) * 0.65f * Envelope));
+		for(int Side = -1; Side <= 1; Side += 2)
+		{
+			const float Slide = std::fabs(Wave);
+			DrawDiamond(pGraphics, Feet + vec2(Side * S * (0.38f + 0.2f * Slide), -S * 0.04f), S * 0.05f, S * (0.12f + 0.2f * Slide), Side * (pi / 2.0f - 0.2f), Gold.WithAlpha(0.7f * Slide * Envelope));
+		}
+		for(int i = 0; i < 2; i++)
+		{
+			const float Age = Fract(T / 1.2f + i * 0.5f) * 1.2f;
+			DrawEmoticon(pGameClient, EMOTICON_MUSIC, Mid + vec2((i ? 1.0f : -1.0f) * S * 0.62f, -S * 0.2f - Age * S * 0.4f), S * 0.3f, std::sin(pi * Age / 1.2f) * Envelope);
+		}
+	}
+	else if(str_comp(pId, "e_angel") == 0)
+	{
+		const float A = 0.5f - 0.5f * std::cos(T * 2.0f * pi / 1.2f);
+		DrawGlowDot(pGraphics, Feet, S * (1.6f + 0.4f * A), ColorRGBA(0.7f, 0.9f, 1.0f, 0.28f * Envelope));
+		// what the arms and legs leave in the snow
+		for(int Side = -1; Side <= 1; Side += 2)
+		{
+			DrawDiamond(pGraphics, Feet + vec2(Side * S * (0.5f + 0.2f * A), S * 0.02f), S * 0.13f, S * (0.5f + 0.2f * A), Side * (0.9f - 0.5f * A), ColorRGBA(0.9f, 0.97f, 1.0f, 0.45f * Envelope));
+		}
+		for(int i = 0; i < 6; i++)
+		{
+			const float Age = T - i * 0.5f;
+			if(Age < 0.0f || Age > 2.0f)
+				continue;
+			const float X = Mid.x + std::sin(i * 2.9f + Age * 1.7f) * S * 0.6f;
+			const float Y = Mid.y - S * 1.0f + Age * S * 0.9f;
+			DrawSnowflake(pGraphics, vec2(X, Y), S * (0.12f + 0.05f * Hash01(i, 31)), Age * 1.3f + i, ColorRGBA(0.88f, 0.96f, 1.0f, std::sin(pi * Age / 2.0f)));
 		}
 	}
 }

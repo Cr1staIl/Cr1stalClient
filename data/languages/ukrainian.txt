@@ -3265,3 +3265,201 @@ Tap an emote to play it and wear it
 players
 == гравців
 
+%d / %d rewards
+== %d / %d нагород
+
+%d of %d done
+== Виконано %d з %d
+
+[Locker]
+Accessories
+== Аксесуари
+
+[Locker]
+Faces
+== Обличчя
+
+[Locker]
+Hats
+== Капелюшки
+
+Blizzard
+== Заметіль
+
+Bow tie
+== Метелик
+
+Cap
+== Кепка
+
+Clap
+== Оплески
+
+Countdown
+== Зворотний відлік
+
+Crystal orbit
+== Кришталева орбіта
+
+Crystal tiara
+== Кришталева тіара
+
+Cyber visor
+== Кібер-візор
+
+Dancer
+== Танцюрист
+
+Disco
+== Диско
+
+Do 3 daily quests on %d days
+== Виконайте 3 щоденні завдання за %d дн.
+
+Finish %d maps of Hard or higher
+== Пройдіть карти складності Hard і вище: %d
+
+Floss
+== Флосс
+
+Frost mask
+== Морозна маска
+
+Frostfire plate
+== Табличка «Морозний вогонь»
+
+Halo
+== Німб
+
+Headphones
+== Навушники
+
+Ice crown
+== Крижана корона
+
+Icicle
+== Бурулька
+
+Midnight plate
+== Табличка «Північ»
+
+Midnight sun
+== Опівнічне сонце
+
+Mint swirl
+== М'ятний вихор
+
+Monocle
+== Монокль
+
+Neon aura
+== Неонова аура
+
+New in %s
+== Нові через %s
+
+No accessory
+== Без аксесуара
+
+No face item
+== Без прикраси обличчя
+
+No hat
+== Без капелюшка
+
+Northern light
+== Північне сяйво
+
+Party hat
+== Святковий ковпак
+
+Red scarf
+== Червоний шарф
+
+Reindeer antlers
+== Роги оленя
+
+Resolution
+== Обіцянка
+
+Reward of tier %d
+== Нагорода рівня %d
+
+Robot dance
+== Танець робота
+
+Rose plate
+== Рожева табличка
+
+Rose quartz
+== Рожевий кварц
+
+Rosy cheeks
+== Рум'яні щоки
+
+Royal stage
+== Королівська сцена
+
+Santa beard
+== Борода Діда Мороза
+
+Santa hat
+== Ковпак Діда Мороза
+
+Season champion
+== Чемпіон сезону
+
+Shades
+== Темні окуляри
+
+Show hat, face and emotes of the locker on my tee in the game
+== Показувати капелюшок, обличчя та емоції з шафки на моїй тіші в грі
+
+Shuffle
+== Шафл
+
+Snow angel
+== Сніговий ангел
+
+Snow sprite
+== Сніговий дух
+
+Snow wings
+== Сніжні крила
+
+Snowdrift plate
+== Табличка «Кучугура»
+
+Snowstorm
+== Хуртовина
+
+Star eyes
+== Зоряні очі
+
+Top hat
+== Циліндр
+
+Trendsetter
+== Законодавець моди
+
+Victory
+== Перемога
+
+Violet nova
+== Фіолетова нова
+
+Wear
+== Одягнути
+
+Weekly quests
+== Завдання тижня
+
+Winter beanie
+== Зимова шапка
+
+Winter cape
+== Зимовий плащ
+
+Wizard hat
+== Капелюх чарівника
+

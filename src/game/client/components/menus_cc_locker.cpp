@@ -1,5 +1,6 @@
 /* Cr1stal Client: the locker, where the look of your tee in the lobby is chosen. Based on DDNet, see licence.txt. */
 #include "cclient_cosmetics.h"
+#include "cclient_dress.h"
 #include "cclient_neon.h"
 #include "cclient_season.h"
 #include "cclient_style.h"
@@ -79,6 +80,78 @@ void CcDrawItemIcon(IGraphics *pGraphics, CGameClient *pGameClient, const CCHubU
 			CCCosmetics::DrawDiamond(pGraphics, C, S * 0.3f, S * 0.58f, 0.0f, ColorRGBA(0.82f, 0.92f, 1.0f, Fade));
 			CCCosmetics::DrawDiamond(pGraphics, C, S * 0.14f, S * 0.58f, 0.0f, ColorRGBA(1.0f, 1.0f, 1.0f, 0.7f * Fade));
 		}
+		else if(str_comp(pId, "e_clap") == 0)
+		{
+			const float Apart = 0.5f + 0.5f * std::cos(Time * 8.0f);
+			const float X = S * (0.05f + 0.17f * Apart);
+			for(int Side = -1; Side <= 1; Side += 2)
+				CCCosmetics::DrawEllipse(pGraphics, C + vec2(Side * X, 0.0f), vec2(S * 0.12f, S * 0.15f), 0.0f, ColorRGBA(1.0f, 0.82f, 0.6f, Fade));
+			if(Apart < 0.2f)
+			{
+				for(int i = 0; i < 5; i++)
+				{
+					const float A = -pi / 2.0f + (i - 2) * 0.5f;
+					CCCosmetics::DrawDiamond(pGraphics, C + vec2(std::cos(A), std::sin(A)) * S * 0.3f, S * 0.04f, S * 0.14f, A + pi / 2.0f, ColorRGBA(1.0f, 0.95f, 0.6f, Fade));
+				}
+			}
+		}
+		else if(str_comp(pId, "e_cheer") == 0)
+		{
+			for(int i = 0; i < 9; i++)
+			{
+				const float Phase = std::fmod(Time * 0.6f + i * 0.13f, 1.0f);
+				const vec2 P = C + vec2((i % 5 - 2) * S * 0.14f + std::sin(Time * 2.0f + i) * S * 0.03f, -S * 0.34f + Phase * S * 0.68f);
+				const float Hue = std::fmod(i * 0.19f, 1.0f);
+				CCCosmetics::DrawDiamond(pGraphics, P, S * 0.07f, S * 0.15f, Time * 3.0f + i, ColorRGBA(0.6f + 0.4f * std::sin(Hue * 6.28f), 0.6f + 0.4f * std::sin(Hue * 6.28f + 2.1f), 0.6f + 0.4f * std::sin(Hue * 6.28f + 4.2f), Fade * std::sin(pi * Phase)));
+			}
+		}
+		else if(str_comp(pId, "e_disco") == 0)
+		{
+			CCCosmetics::DrawGlowDot(pGraphics, C, S * 0.9f, ColorRGBA(0.8f, 0.5f, 1.0f, 0.5f * Fade));
+			CCCosmetics::DrawEllipse(pGraphics, C, vec2(S * 0.25f, S * 0.25f), 0.0f, ColorRGBA(0.72f, 0.76f, 0.92f, Fade));
+			for(int i = 0; i < 6; i++)
+			{
+				const float A = Time * 2.0f + i * pi / 3.0f;
+				const float Tw = 0.5f + 0.5f * std::sin(Time * 6.0f + i * 1.7f);
+				CCCosmetics::DrawDiamond(pGraphics, C + vec2(std::cos(A) * S * 0.12f, std::sin(A) * S * 0.12f), S * 0.05f, S * 0.12f * Tw + S * 0.03f, A, ColorRGBA(1.0f, 1.0f, 1.0f, Fade * (0.4f + 0.6f * Tw)));
+			}
+		}
+		else if(str_comp(pId, "e_robot") == 0)
+		{
+			const ColorRGBA Cyan(0.3f, 0.95f, 1.0f, 1.0f);
+			const int Step = (int)(Time * 3.0f);
+			for(int Y = 0; Y < 3; Y++)
+			{
+				for(int X = 0; X < 3; X++)
+				{
+					const bool On = ((X * 7 + Y * 3 + Step) % 4) != 0;
+					CCCosmetics::DrawDiamond(pGraphics, C + vec2((X - 1) * S * 0.2f, (Y - 1) * S * 0.2f), S * 0.13f, S * 0.13f, pi / 4.0f, Cyan.WithAlpha(Fade * (On ? 0.95f : 0.2f)));
+				}
+			}
+		}
+		else if(str_comp(pId, "e_floss") == 0)
+		{
+			const float Swing = std::sin(Time * 6.0f);
+			for(int i = 3; i >= 0; i--)
+				CCCosmetics::DrawGlowDot(pGraphics, C + vec2(std::sin(Time * 6.0f - i * 0.3f) * S * 0.28f, S * 0.04f), S * (0.5f - i * 0.07f), ColorRGBA(1.0f, 0.5f, 0.85f, Fade * (0.55f - i * 0.12f)));
+			CCCosmetics::DrawEllipse(pGraphics, C + vec2(Swing * S * 0.28f, S * 0.04f), vec2(S * 0.09f, S * 0.09f), 0.0f, ColorRGBA(1.0f, 1.0f, 1.0f, Fade));
+			CCCosmetics::DrawDiamond(pGraphics, C + vec2(-Swing * S * 0.1f, -S * 0.2f), S * 0.18f, S * 0.34f, Swing * 0.3f, ColorRGBA(1.0f, 0.82f, 0.4f, Fade));
+		}
+		else if(str_comp(pId, "e_shuffle") == 0)
+		{
+			const float Wave = std::sin(Time * 6.0f);
+			for(int Side = -1; Side <= 1; Side += 2)
+				CCCosmetics::DrawEllipse(pGraphics, C + vec2(Side * S * (0.12f + 0.12f * std::fabs(Wave)), S * 0.2f), vec2(S * 0.1f, S * 0.06f), 0.0f, ColorRGBA(1.0f, 0.82f, 0.4f, Fade));
+			CCCosmetics::DrawEmoticon(pGameClient, EMOTICON_MUSIC, C + vec2(Wave * S * 0.06f, -S * 0.1f), S * 0.46f, Fade);
+		}
+		else if(str_comp(pId, "e_angel") == 0)
+		{
+			const float A = 0.5f - 0.5f * std::cos(Time * 3.0f);
+			CCCosmetics::DrawGlowDot(pGraphics, C, S * 0.9f, ColorRGBA(0.7f, 0.9f, 1.0f, 0.4f * Fade));
+			for(int Side = -1; Side <= 1; Side += 2)
+				CCCosmetics::DrawDiamond(pGraphics, C + vec2(Side * S * (0.2f + 0.04f * A), S * 0.04f), S * 0.14f, S * (0.42f + 0.1f * A), Side * (0.9f - 0.5f * A), ColorRGBA(0.9f, 0.97f, 1.0f, Fade));
+			CCCosmetics::DrawEllipse(pGraphics, C + vec2(0.0f, -S * 0.2f), vec2(S * 0.1f, S * 0.1f), 0.0f, ColorRGBA(1.0f, 1.0f, 1.0f, Fade));
+		}
 		break;
 	case CCSeason::CAT_PAD:
 	{
@@ -117,6 +190,16 @@ void CcDrawItemIcon(IGraphics *pGraphics, CGameClient *pGameClient, const CCHubU
 		else
 			CCNeon::DrawFramed(Rect, Plate.m_Fill.WithAlpha(Plate.m_Fill.a * Fade), Plate.m_Edge.WithAlpha(Plate.m_Edge.a * Fade), R);
 		H.Label(Rect, g_Config.m_PlayerName[0] ? g_Config.m_PlayerName : "Name", 7.0f, TEXTALIGN_MC, Plate.m_Text.WithAlpha(Fade));
+		break;
+	}
+	case CCSeason::CAT_HAT:
+	case CCSeason::CAT_FACE:
+	case CCSeason::CAT_ACC:
+	{
+		const bool None = str_endswith(pId, "_none") != nullptr;
+		CCCosmetics::DrawDressIcon(pGraphics, pId, C, S * 0.86f, Time, None ? Fade * 0.6f : Fade);
+		if(None)
+			CCCosmetics::DrawDiamond(pGraphics, C, S * 0.05f, S * 0.7f, pi / 4.0f, CCNeon::TEXT_DIM.WithAlpha(Fade));
 		break;
 	}
 	default:
@@ -170,7 +253,9 @@ void CMenus::RenderCcLocker(CUIRect View)
 		Body.HSplitBottom(58.0f, &Stage, &Info);
 
 		CCCosmetics::SStand Stand;
-		const float Rx = std::clamp(std::min(Stage.w * 0.30f, Stage.h * 0.34f), 18.0f, 52.0f);
+		// a tall hat must still fit into the picture
+		const float HatH = CCCosmetics::HatHeight(Shown(CCSeason::CAT_HAT));
+		const float Rx = std::clamp(std::min({Stage.w * 0.30f, Stage.h * 0.34f, (Stage.h * 0.64f - 3.0f) / (1.35f * (0.93f + HatH))}), 18.0f, 52.0f);
 		Stand.m_Radius = Rx;
 		Stand.m_Center = vec2(Stage.x + Stage.w / 2.0f, Stage.y + Stage.h * 0.64f);
 		Stand.m_pSkin = g_Config.m_ClPlayerSkin;
@@ -182,6 +267,9 @@ void CMenus::RenderCcLocker(CUIRect View)
 		Stand.m_pPlate = Shown(CCSeason::CAT_PLATE);
 		Stand.m_pTitle = Shown(CCSeason::CAT_TITLE);
 		Stand.m_pEmote = Shown(CCSeason::CAT_EMOTE);
+		Stand.m_pHat = Shown(CCSeason::CAT_HAT);
+		Stand.m_pFace = Shown(CCSeason::CAT_FACE);
+		Stand.m_pAcc = Shown(CCSeason::CAT_ACC);
 		Stand.m_Self = true;
 		Stand.m_Look = Ui()->MousePos();
 
@@ -253,34 +341,46 @@ void CMenus::RenderCcLocker(CUIRect View)
 	CCNeon::DrawGlass(Right, CCNeon::Scaled(8.0f, Right), CCNeon::NEON, 0.5f, 0.74f);
 	CUIRect Body, Tabs;
 	Right.Margin(9.0f, &Body);
-	Body.HSplitTop(18.0f, &Tabs, &Body);
+	Body.HSplitTop(29.0f, &Tabs, &Body);
 	Body.HSplitTop(7.0f, nullptr, &Body);
 
-	for(int Cat = 0; Cat < CCSeason::NUM_CATS; Cat++)
+	// the categories stand in two rows
+	constexpr int aRowSizes[2] = {4, 3};
+	static_assert(aRowSizes[0] + aRowSizes[1] == CCSeason::NUM_CATS, "every category needs a tab");
 	{
-		int Owned = 0, Total = 0;
-		for(int i = 0; i < CCSeason::NumItems(); i++)
+		int Cat = 0;
+		for(int Row = 0; Row < 2; Row++)
 		{
-			const CCSeason::SItem &Item = CCSeason::ItemAt(i);
-			if(Item.m_Cat != Cat)
-				continue;
-			Total++;
-			Owned += Season.Owned(Item) ? 1 : 0;
+			CUIRect RowRect;
+			Tabs.HSplitTop(13.5f, &RowRect, &Tabs);
+			Tabs.HSplitTop(2.0f, nullptr, &Tabs);
+			for(int Index = 0; Index < aRowSizes[Row]; Index++, Cat++)
+			{
+				int Owned = 0, Total = 0;
+				for(int i = 0; i < CCSeason::NumItems(); i++)
+				{
+					const CCSeason::SItem &Item = CCSeason::ItemAt(i);
+					if(Item.m_Cat != Cat)
+						continue;
+					Total++;
+					Owned += Season.Owned(Item) ? 1 : 0;
+				}
+				CUIRect Tab;
+				const int Remaining = aRowSizes[Row] - Index;
+				RowRect.VSplitLeft((RowRect.w - 4.0f * (Remaining - 1)) / Remaining, &Tab, &RowRect);
+				RowRect.VSplitLeft(4.0f, nullptr, &RowRect);
+				const bool Selected = s_Cat == Cat;
+				if(Selected)
+					CCNeon::DrawSelected(Tab, 5.0f);
+				else
+					CCNeon::DrawSecondary(Tab, Ui()->HotItem() == &s_aCatButtons[Cat], Ui()->CheckActiveItem(&s_aCatButtons[Cat]), IGraphics::CORNER_ALL, 5.0f);
+				char aLabel[64];
+				str_format(aLabel, sizeof(aLabel), "%s  %d/%d", CCStyle::Upper(Localize(CCSeason::CategoryName(Cat), "Locker")).c_str(), Owned, Total);
+				H.Label(Tab, aLabel, 7.5f, TEXTALIGN_MC, Selected ? CCNeon::ACCENT_TEXT : CCNeon::TEXT_SUB);
+				if(Ui()->DoButtonLogic(&s_aCatButtons[Cat], 0, &Tab, BUTTONFLAG_LEFT))
+					s_Cat = Cat;
+			}
 		}
-		CUIRect Tab;
-		const int Remaining = CCSeason::NUM_CATS - Cat;
-		Tabs.VSplitLeft((Tabs.w - 4.0f * (Remaining - 1)) / Remaining, &Tab, &Tabs);
-		Tabs.VSplitLeft(4.0f, nullptr, &Tabs);
-		const bool Selected = s_Cat == Cat;
-		if(Selected)
-			CCNeon::DrawSelected(Tab, 5.0f);
-		else
-			CCNeon::DrawSecondary(Tab, Ui()->HotItem() == &s_aCatButtons[Cat], Ui()->CheckActiveItem(&s_aCatButtons[Cat]), IGraphics::CORNER_ALL, 5.0f);
-		char aLabel[64];
-		str_format(aLabel, sizeof(aLabel), "%s  %d/%d", CCStyle::Upper(Localize(CCSeason::CategoryName(Cat), "Locker")).c_str(), Owned, Total);
-		H.Label(Tab, aLabel, 8.5f, TEXTALIGN_MC, Selected ? CCNeon::ACCENT_TEXT : CCNeon::TEXT_SUB);
-		if(Ui()->DoButtonLogic(&s_aCatButtons[Cat], 0, &Tab, BUTTONFLAG_LEFT))
-			s_Cat = Cat;
 	}
 
 	// the grid

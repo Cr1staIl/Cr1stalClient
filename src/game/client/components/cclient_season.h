@@ -23,6 +23,9 @@ public:
 		CAT_PAD,
 		CAT_PLATE,
 		CAT_TITLE,
+		CAT_HAT,
+		CAT_FACE,
+		CAT_ACC,
 		NUM_CATS,
 	};
 	enum
@@ -42,9 +45,10 @@ public:
 		int m_Level; // client level that gives it, 0 when not from a level
 	};
 
-	static constexpr int NUM_TIERS = 24;
-	static constexpr int SP_PER_TIER = 200;
-	static constexpr int NUM_QUESTS = 3;
+	static constexpr int NUM_TIERS = 40;
+	static constexpr int SP_PER_TIER = 250;
+	static constexpr int NUM_QUESTS = 5;
+	static constexpr int NUM_WEEKLY = 3;
 
 	enum EPhase
 	{
@@ -61,6 +65,7 @@ public:
 		QUEST_DAILY_MAP, // the map of the day
 		QUEST_HARD, // a map of Hard or higher
 		NUM_QUEST_TYPES,
+		QUEST_DAYS = NUM_QUEST_TYPES, // weekly only: days on which three daily quests were done
 	};
 	struct SQuest
 	{
@@ -109,6 +114,11 @@ public:
 	int QuestProgress(int Index) const;
 	bool QuestDone(int Index) const;
 	int SecondsToNewQuests() const;
+	// the quests of the week: bigger goals, bigger rewards
+	SQuest Weekly(int Index) const;
+	int WeeklyProgress(int Index) const;
+	bool WeeklyDone(int Index) const;
+	int SecondsToNewWeek() const;
 	static void QuestText(const SQuest &Quest, char *pBuf, int BufSize);
 	// called by the playtime when you finish a map (Category is a CCPlaytime category)
 	void OnFinish(int Category);
@@ -131,6 +141,16 @@ private:
 	int m_TodayHard = 0;
 	int m_PaidMask = 0;
 
+	// the quests of the week
+	int64_t m_WeekIndex = -1;
+	int64_t m_WeekSnapSeconds = 0;
+	int m_WeekSnapPoints = 0;
+	int m_WeekFinishes = 0;
+	int m_WeekHard = 0;
+	int m_WeekDays = 0;
+	int64_t m_WeekDayCounted = -1;
+	int m_WeekPaidMask = 0;
+
 	char m_aToast[96] = "";
 	int64_t m_ToastTime = 0;
 	int64_t m_NextCheck = 0;
@@ -141,6 +161,8 @@ private:
 	void Load();
 	void Save();
 	void NewDay(int64_t Day);
+	void NewWeek(int64_t Week);
+	static int64_t WeekOf(int64_t Day) { return (Day + 3) / 7; }
 	void CheckQuests();
 	void ShowToast(const char *pText);
 	static int64_t Today();

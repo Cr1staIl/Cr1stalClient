@@ -45,33 +45,49 @@ static int64_t SeasonEnd() { return (DaysFromCivil(2027, 1, 12) + 1) * 86400; }
 
 using SItem = CCSeason::SItem;
 static const SItem s_aItems[] = {
-	// emotes: the tee plays them on its pad
+	// emotes: the tee plays them on its pad (and in the game, on the second page of the emote wheel)
 	{"e_none", CCSeason::CAT_EMOTE, Localizable("No emote"), CCSeason::RARITY_COMMON, 0, 0},
 	{"e_wave", CCSeason::CAT_EMOTE, Localizable("Wave"), CCSeason::RARITY_COMMON, 0, 0},
 	{"e_spin", CCSeason::CAT_EMOTE, Localizable("Spin"), CCSeason::RARITY_COMMON, 0, 3},
 	{"e_snowflake", CCSeason::CAT_EMOTE, Localizable("Snow flurry"), CCSeason::RARITY_COMMON, 4, 0},
+	{"e_clap", CCSeason::CAT_EMOTE, Localizable("Clap"), CCSeason::RARITY_COMMON, 6, 0},
 	{"e_hop", CCSeason::CAT_EMOTE, Localizable("Jingle hop"), CCSeason::RARITY_RARE, 8, 0},
+	{"e_cheer", CCSeason::CAT_EMOTE, Localizable("Victory"), CCSeason::RARITY_COMMON, 11, 0},
 	{"e_shiver", CCSeason::CAT_EMOTE, Localizable("Frozen shiver"), CCSeason::RARITY_RARE, 12, 0},
+	{"e_disco", CCSeason::CAT_EMOTE, Localizable("Disco"), CCSeason::RARITY_RARE, 15, 0},
 	{"e_heart", CCSeason::CAT_EMOTE, Localizable("Heart pop"), CCSeason::RARITY_EPIC, 16, 0},
+	{"e_robot", CCSeason::CAT_EMOTE, Localizable("Robot dance"), CCSeason::RARITY_RARE, 18, 0},
 	{"e_salute", CCSeason::CAT_EMOTE, Localizable("Fireworks"), CCSeason::RARITY_LEGENDARY, 20, 0},
-	{"e_crystal", CCSeason::CAT_EMOTE, Localizable("Crystal dance"), CCSeason::RARITY_LEGENDARY, 24, 0},
+	{"e_floss", CCSeason::CAT_EMOTE, Localizable("Floss"), CCSeason::RARITY_EPIC, 22, 0},
+	{"e_shuffle", CCSeason::CAT_EMOTE, Localizable("Shuffle"), CCSeason::RARITY_EPIC, 25, 0},
+	{"e_angel", CCSeason::CAT_EMOTE, Localizable("Snow angel"), CCSeason::RARITY_EPIC, 28, 0},
+	{"e_crystal", CCSeason::CAT_EMOTE, Localizable("Crystal dance"), CCSeason::RARITY_LEGENDARY, 30, 0},
 	// pads
 	{"p_neon", CCSeason::CAT_PAD, Localizable("Neon ring"), CCSeason::RARITY_COMMON, 0, 0},
 	{"p_ember", CCSeason::CAT_PAD, Localizable("Ember"), CCSeason::RARITY_RARE, 0, 10},
 	{"p_frost", CCSeason::CAT_PAD, Localizable("Frost ring"), CCSeason::RARITY_COMMON, 2, 0},
+	{"p_mint", CCSeason::CAT_PAD, Localizable("Mint swirl"), CCSeason::RARITY_COMMON, 4, 0},
 	{"p_candy", CCSeason::CAT_PAD, Localizable("Candy cane"), CCSeason::RARITY_COMMON, 5, 0},
 	{"p_gold", CCSeason::CAT_PAD, Localizable("Golden star"), CCSeason::RARITY_RARE, 9, 0},
 	{"p_aurora", CCSeason::CAT_PAD, Localizable("Aurora"), CCSeason::RARITY_EPIC, 13, 0},
 	{"p_snowglobe", CCSeason::CAT_PAD, Localizable("Snow globe"), CCSeason::RARITY_EPIC, 17, 0},
-	{"p_crown", CCSeason::CAT_PAD, Localizable("Crystal crown"), CCSeason::RARITY_LEGENDARY, 21, 0},
+	{"p_rose", CCSeason::CAT_PAD, Localizable("Rose quartz"), CCSeason::RARITY_RARE, 21, 0},
+	{"p_crown", CCSeason::CAT_PAD, Localizable("Crystal crown"), CCSeason::RARITY_LEGENDARY, 25, 0},
+	{"p_violet", CCSeason::CAT_PAD, Localizable("Violet nova"), CCSeason::RARITY_EPIC, 29, 0},
+	{"p_sun", CCSeason::CAT_PAD, Localizable("Midnight sun"), CCSeason::RARITY_LEGENDARY, 33, 0},
+	{"p_royal", CCSeason::CAT_PAD, Localizable("Royal stage"), CCSeason::RARITY_LEGENDARY, 40, 0},
 	// name plates
 	{"n_classic", CCSeason::CAT_PLATE, Localizable("Classic plate"), CCSeason::RARITY_COMMON, 0, 0},
 	{"n_frost", CCSeason::CAT_PLATE, Localizable("Frost plate"), CCSeason::RARITY_COMMON, 1, 0},
 	{"n_candy", CCSeason::CAT_PLATE, Localizable("Candy plate"), CCSeason::RARITY_COMMON, 6, 0},
+	{"n_snow", CCSeason::CAT_PLATE, Localizable("Snowdrift plate"), CCSeason::RARITY_COMMON, 8, 0},
 	{"n_gold", CCSeason::CAT_PLATE, Localizable("Gold plate"), CCSeason::RARITY_RARE, 10, 0},
 	{"n_aurora", CCSeason::CAT_PLATE, Localizable("Aurora plate"), CCSeason::RARITY_EPIC, 14, 0},
 	{"n_ember", CCSeason::CAT_PLATE, Localizable("Ember plate"), CCSeason::RARITY_EPIC, 18, 0},
-	{"n_crystal", CCSeason::CAT_PLATE, Localizable("Crystal plate"), CCSeason::RARITY_LEGENDARY, 22, 0},
+	{"n_crystal", CCSeason::CAT_PLATE, Localizable("Crystal plate"), CCSeason::RARITY_LEGENDARY, 24, 0},
+	{"n_midnight", CCSeason::CAT_PLATE, Localizable("Midnight plate"), CCSeason::RARITY_EPIC, 27, 0},
+	{"n_rose", CCSeason::CAT_PLATE, Localizable("Rose plate"), CCSeason::RARITY_RARE, 31, 0},
+	{"n_frostfire", CCSeason::CAT_PLATE, Localizable("Frostfire plate"), CCSeason::RARITY_LEGENDARY, 39, 0},
 	// titles: shown on the plate
 	{"t_none", CCSeason::CAT_TITLE, Localizable("No title"), CCSeason::RARITY_COMMON, 0, 0},
 	{"t_hooksman", CCSeason::CAT_TITLE, Localizable("Hooksman"), CCSeason::RARITY_COMMON, 0, 5},
@@ -83,10 +99,50 @@ static const SItem s_aItems[] = {
 	{"t_snow_hooker", CCSeason::CAT_TITLE, Localizable("Snow hooker"), CCSeason::RARITY_COMMON, 3, 0},
 	{"t_gift_giver", CCSeason::CAT_TITLE, Localizable("Gift giver"), CCSeason::RARITY_RARE, 7, 0},
 	{"t_frostbite", CCSeason::CAT_TITLE, Localizable("Frostbite"), CCSeason::RARITY_RARE, 11, 0},
+	{"t_dancer", CCSeason::CAT_TITLE, Localizable("Dancer"), CCSeason::RARITY_RARE, 14, 0},
 	{"t_midwinter", CCSeason::CAT_TITLE, Localizable("Midwinter"), CCSeason::RARITY_EPIC, 15, 0},
 	{"t_new_year_pro", CCSeason::CAT_TITLE, Localizable("New Year pro"), CCSeason::RARITY_LEGENDARY, 19, 0},
+	{"t_trendsetter", CCSeason::CAT_TITLE, Localizable("Trendsetter"), CCSeason::RARITY_RARE, 21, 0},
 	{"t_santa", CCSeason::CAT_TITLE, Localizable("Santa's helper"), CCSeason::RARITY_LEGENDARY, 23, 0},
-	{"t_midnight", CCSeason::CAT_TITLE, Localizable("Midnight crystal"), CCSeason::RARITY_LEGENDARY, 24, 0},
+	{"t_blizzard", CCSeason::CAT_TITLE, Localizable("Blizzard"), CCSeason::RARITY_EPIC, 26, 0},
+	{"t_icicle", CCSeason::CAT_TITLE, Localizable("Icicle"), CCSeason::RARITY_RARE, 29, 0},
+	{"t_snowstorm", CCSeason::CAT_TITLE, Localizable("Snowstorm"), CCSeason::RARITY_RARE, 31, 0},
+	{"t_aurora", CCSeason::CAT_TITLE, Localizable("Northern light"), CCSeason::RARITY_EPIC, 32, 0},
+	{"t_countdown", CCSeason::CAT_TITLE, Localizable("Countdown"), CCSeason::RARITY_EPIC, 33, 0},
+	{"t_resolution", CCSeason::CAT_TITLE, Localizable("Resolution"), CCSeason::RARITY_EPIC, 35, 0},
+	{"t_midnight", CCSeason::CAT_TITLE, Localizable("Midnight crystal"), CCSeason::RARITY_LEGENDARY, 38, 0},
+	{"t_champion", CCSeason::CAT_TITLE, Localizable("Season champion"), CCSeason::RARITY_LEGENDARY, 40, 0},
+	// hats: they sit on the head of the tee
+	{"h_none", CCSeason::CAT_HAT, Localizable("No hat"), CCSeason::RARITY_COMMON, 0, 0},
+	{"h_cap", CCSeason::CAT_HAT, Localizable("Cap"), CCSeason::RARITY_COMMON, 0, 4},
+	{"h_beanie", CCSeason::CAT_HAT, Localizable("Winter beanie"), CCSeason::RARITY_COMMON, 1, 0},
+	{"h_party", CCSeason::CAT_HAT, Localizable("Party hat"), CCSeason::RARITY_COMMON, 5, 0},
+	{"h_santa", CCSeason::CAT_HAT, Localizable("Santa hat"), CCSeason::RARITY_RARE, 10, 0},
+	{"h_antlers", CCSeason::CAT_HAT, Localizable("Reindeer antlers"), CCSeason::RARITY_RARE, 12, 0},
+	{"h_tophat", CCSeason::CAT_HAT, Localizable("Top hat"), CCSeason::RARITY_RARE, 19, 0},
+	{"h_wizard", CCSeason::CAT_HAT, Localizable("Wizard hat"), CCSeason::RARITY_EPIC, 22, 0},
+	{"h_icecrown", CCSeason::CAT_HAT, Localizable("Ice crown"), CCSeason::RARITY_EPIC, 28, 0},
+	{"h_halo", CCSeason::CAT_HAT, Localizable("Halo"), CCSeason::RARITY_LEGENDARY, 35, 0},
+	{"h_tiara", CCSeason::CAT_HAT, Localizable("Crystal tiara"), CCSeason::RARITY_LEGENDARY, 36, 0},
+	// faces: what the tee wears over its eyes and mouth
+	{"f_none", CCSeason::CAT_FACE, Localizable("No face item"), CCSeason::RARITY_COMMON, 0, 0},
+	{"f_shades", CCSeason::CAT_FACE, Localizable("Shades"), CCSeason::RARITY_COMMON, 0, 8},
+	{"f_blush", CCSeason::CAT_FACE, Localizable("Rosy cheeks"), CCSeason::RARITY_COMMON, 2, 0},
+	{"f_mono", CCSeason::CAT_FACE, Localizable("Monocle"), CCSeason::RARITY_RARE, 13, 0},
+	{"f_mask", CCSeason::CAT_FACE, Localizable("Frost mask"), CCSeason::RARITY_RARE, 17, 0},
+	{"f_beard", CCSeason::CAT_FACE, Localizable("Santa beard"), CCSeason::RARITY_EPIC, 23, 0},
+	{"f_stars", CCSeason::CAT_FACE, Localizable("Star eyes"), CCSeason::RARITY_EPIC, 27, 0},
+	{"f_cyber", CCSeason::CAT_FACE, Localizable("Cyber visor"), CCSeason::RARITY_LEGENDARY, 34, 0},
+	// accessories: scarves, wings and things that float around the tee
+	{"a_none", CCSeason::CAT_ACC, Localizable("No accessory"), CCSeason::RARITY_COMMON, 0, 0},
+	{"a_bow", CCSeason::CAT_ACC, Localizable("Bow tie"), CCSeason::RARITY_COMMON, 0, 7},
+	{"a_scarf", CCSeason::CAT_ACC, Localizable("Red scarf"), CCSeason::RARITY_COMMON, 3, 0},
+	{"a_headphones", CCSeason::CAT_ACC, Localizable("Headphones"), CCSeason::RARITY_RARE, 16, 0},
+	{"a_cape", CCSeason::CAT_ACC, Localizable("Winter cape"), CCSeason::RARITY_RARE, 20, 0},
+	{"a_wings", CCSeason::CAT_ACC, Localizable("Snow wings"), CCSeason::RARITY_EPIC, 24, 0},
+	{"a_orbit", CCSeason::CAT_ACC, Localizable("Crystal orbit"), CCSeason::RARITY_EPIC, 26, 0},
+	{"a_sprite", CCSeason::CAT_ACC, Localizable("Snow sprite"), CCSeason::RARITY_EPIC, 30, 0},
+	{"a_aura", CCSeason::CAT_ACC, Localizable("Neon aura"), CCSeason::RARITY_LEGENDARY, 37, 0},
 };
 static constexpr int s_NumItems = (int)(sizeof(s_aItems) / sizeof(s_aItems[0]));
 
@@ -109,6 +165,9 @@ const char *CCSeason::CategoryName(int Cat)
 	case CAT_PAD: return Localizable("Pads", "Locker");
 	case CAT_PLATE: return Localizable("Plates", "Locker");
 	case CAT_TITLE: return Localizable("Titles", "Locker");
+	case CAT_HAT: return Localizable("Hats", "Locker");
+	case CAT_FACE: return Localizable("Faces", "Locker");
+	case CAT_ACC: return Localizable("Accessories", "Locker");
 	}
 	return "";
 }
@@ -142,6 +201,9 @@ const char *CCSeason::DefaultItem(int Cat)
 	case CAT_EMOTE: return "e_wave";
 	case CAT_PAD: return "p_neon";
 	case CAT_PLATE: return "n_classic";
+	case CAT_HAT: return "h_none";
+	case CAT_FACE: return "f_none";
+	case CAT_ACC: return "a_none";
 	}
 	return "t_none";
 }
@@ -280,11 +342,11 @@ CCSeason::SQuest CCSeason::Quest(int Index) const
 	Quest.m_Type = (int)((Seed % NUM_QUEST_TYPES + Index) % NUM_QUEST_TYPES);
 	const int Variant = (int)(((Seed >> 8) + Index) % 3);
 	static const int s_aPlayGoals[3] = {20, 30, 45};
-	static const int s_aPlayRewards[3] = {50, 70, 100};
+	static const int s_aPlayRewards[3] = {40, 60, 90};
 	static const int s_aFinishGoals[3] = {1, 2, 3};
-	static const int s_aFinishRewards[3] = {60, 90, 120};
+	static const int s_aFinishRewards[3] = {50, 80, 110};
 	static const int s_aPointGoals[3] = {5, 10, 15};
-	static const int s_aPointRewards[3] = {70, 100, 130};
+	static const int s_aPointRewards[3] = {60, 90, 120};
 	switch(Quest.m_Type)
 	{
 	case QUEST_PLAY:
@@ -301,14 +363,115 @@ CCSeason::SQuest CCSeason::Quest(int Index) const
 		break;
 	case QUEST_DAILY_MAP:
 		Quest.m_Goal = 1;
-		Quest.m_Reward = 120;
+		Quest.m_Reward = 100;
 		break;
 	default:
 		Quest.m_Goal = 1;
-		Quest.m_Reward = 100;
+		Quest.m_Reward = 90;
 		break;
 	}
 	return Quest;
+}
+
+// ---------------------------------------------------------------------------
+// the quests of the week
+// ---------------------------------------------------------------------------
+
+CCSeason::SQuest CCSeason::Weekly(int Index) const
+{
+	const int64_t Week = m_WeekIndex >= 0 ? m_WeekIndex : WeekOf(Today());
+	char aSeed[48];
+	str_format(aSeed, sizeof(aSeed), "week%lld/weekly", (long long)Week);
+	const uint32_t Seed = CCDailyPick::Hash(aSeed);
+	SQuest Quest;
+	// five kinds, three of them each week: the steps of two never meet
+	static const int s_aKinds[5] = {QUEST_PLAY, QUEST_FINISH, QUEST_POINTS, QUEST_HARD, QUEST_DAYS};
+	Quest.m_Type = s_aKinds[(Seed % 5 + Index * 2) % 5];
+	const int Variant = (int)(((Seed >> 8) + Index) % 3);
+	static const int s_aPlayGoals[3] = {90, 150, 240};
+	static const int s_aPlayRewards[3] = {250, 350, 500};
+	static const int s_aFinishGoals[3] = {6, 10, 15};
+	static const int s_aFinishRewards[3] = {250, 350, 450};
+	static const int s_aPointGoals[3] = {30, 50, 80};
+	static const int s_aPointRewards[3] = {280, 380, 500};
+	static const int s_aHardGoals[3] = {2, 4, 6};
+	static const int s_aHardRewards[3] = {250, 350, 450};
+	static const int s_aDayGoals[3] = {3, 4, 5};
+	static const int s_aDayRewards[3] = {300, 400, 500};
+	switch(Quest.m_Type)
+	{
+	case QUEST_PLAY:
+		Quest.m_Goal = s_aPlayGoals[Variant];
+		Quest.m_Reward = s_aPlayRewards[Variant];
+		break;
+	case QUEST_FINISH:
+		Quest.m_Goal = s_aFinishGoals[Variant];
+		Quest.m_Reward = s_aFinishRewards[Variant];
+		break;
+	case QUEST_POINTS:
+		Quest.m_Goal = s_aPointGoals[Variant];
+		Quest.m_Reward = s_aPointRewards[Variant];
+		break;
+	case QUEST_HARD:
+		Quest.m_Goal = s_aHardGoals[Variant];
+		Quest.m_Reward = s_aHardRewards[Variant];
+		break;
+	default:
+		Quest.m_Goal = s_aDayGoals[Variant];
+		Quest.m_Reward = s_aDayRewards[Variant];
+		break;
+	}
+	return Quest;
+}
+
+int CCSeason::WeeklyProgress(int Index) const
+{
+	const SQuest Quest = Weekly(Index);
+	int Value = 0;
+	switch(Quest.m_Type)
+	{
+	case QUEST_PLAY:
+		Value = (int)std::max<int64_t>(0, (GameClient()->m_CPlaytime.Total() - m_WeekSnapSeconds) / 60);
+		break;
+	case QUEST_FINISH:
+		Value = m_WeekFinishes;
+		break;
+	case QUEST_POINTS:
+		Value = std::max(0, GameClient()->m_CPlaytime.Points() - m_WeekSnapPoints);
+		break;
+	case QUEST_HARD:
+		Value = m_WeekHard;
+		break;
+	default:
+		Value = m_WeekDays;
+		break;
+	}
+	return std::min(Value, Quest.m_Goal);
+}
+
+bool CCSeason::WeeklyDone(int Index) const
+{
+	return WeeklyProgress(Index) >= Weekly(Index).m_Goal;
+}
+
+int CCSeason::SecondsToNewWeek() const
+{
+	const int64_t Next = WeekOf(Today()) + 1;
+	// the first day of week W is the day D with (D + 3) / 7 == W, which is W * 7 - 3
+	return (int)(((Next * 7 - 3) * 86400) - time_timestamp());
+}
+
+void CCSeason::NewWeek(int64_t Week)
+{
+	m_WeekIndex = Week;
+	m_WeekSnapSeconds = GameClient()->m_CPlaytime.Total();
+	m_WeekSnapPoints = GameClient()->m_CPlaytime.Points();
+	m_WeekFinishes = 0;
+	m_WeekHard = 0;
+	m_WeekDays = 0;
+	m_WeekDayCounted = -1;
+	m_WeekPaidMask = 0;
+	m_Dirty = true;
 }
 
 int CCSeason::QuestProgress(int Index) const
@@ -362,8 +525,11 @@ void CCSeason::QuestText(const SQuest &Quest, char *pBuf, int BufSize)
 	case QUEST_DAILY_MAP:
 		str_copy(pBuf, Localize("Finish the map of the day"), BufSize);
 		break;
+	case QUEST_DAYS:
+		str_format(pBuf, BufSize, Localize("Do 3 daily quests on %d days"), Quest.m_Goal);
+		break;
 	default:
-		str_copy(pBuf, Localize("Finish a map of Hard or higher"), BufSize);
+		str_format(pBuf, BufSize, Quest.m_Goal > 1 ? Localize("Finish %d maps of Hard or higher") : Localize("Finish a map of Hard or higher"), Quest.m_Goal);
 		break;
 	}
 }
@@ -372,9 +538,15 @@ void CCSeason::OnFinish(int Category)
 {
 	if(m_QuestDay != Today())
 		NewDay(Today());
+	if(m_WeekIndex != WeekOf(Today()))
+		NewWeek(WeekOf(Today()));
 	m_TodayFinishes++;
+	m_WeekFinishes++;
 	if(Category == CCPlaytime::CAT_HARD || Category == CCPlaytime::CAT_INSANE || Category == CCPlaytime::CAT_EXTREME)
+	{
 		m_TodayHard++;
+		m_WeekHard++;
+	}
 	m_Dirty = true;
 	m_NextCheck = 0;
 }
@@ -426,6 +598,8 @@ void CCSeason::OnUpdate()
 
 	if(m_QuestDay != Today())
 		NewDay(Today());
+	if(m_WeekIndex != WeekOf(Today()))
+		NewWeek(WeekOf(Today()));
 	// the experience of the client when the season began for you
 	if(Phase() != PHASE_BEFORE && m_BaseXp < 0)
 	{
@@ -480,6 +654,26 @@ void CCSeason::Load()
 			}
 			else if(str_startswith(pLine, "paid "))
 				m_PaidMask = str_toint(pLine + 5);
+			else if(str_startswith(pLine, "week "))
+				m_WeekIndex = str_toint64_base(pLine + 5);
+			else if(str_startswith(pLine, "wsnap "))
+			{
+				m_WeekSnapSeconds = str_toint64_base(pLine + 6);
+				const char *pSpace = str_find(pLine + 6, " ");
+				m_WeekSnapPoints = pSpace ? str_toint(pSpace + 1) : 0;
+			}
+			else if(str_startswith(pLine, "wtoday "))
+			{
+				m_WeekFinishes = str_toint(pLine + 7);
+				const char *pSpace = str_find(pLine + 7, " ");
+				m_WeekHard = pSpace ? str_toint(pSpace + 1) : 0;
+				const char *pSpace2 = pSpace ? str_find(pSpace + 1, " ") : nullptr;
+				m_WeekDays = pSpace2 ? str_toint(pSpace2 + 1) : 0;
+			}
+			else if(str_startswith(pLine, "wcount "))
+				m_WeekDayCounted = str_toint64_base(pLine + 7);
+			else if(str_startswith(pLine, "wpaid "))
+				m_WeekPaidMask = str_toint(pLine + 6);
 			pLine = pEnd ? pEnd + 1 : nullptr;
 		}
 		free(pFile);
@@ -487,6 +681,8 @@ void CCSeason::Load()
 	// a different day than the one that was saved: new quests
 	if(m_QuestDay != Today())
 		NewDay(Today());
+	if(m_WeekIndex != WeekOf(Today()))
+		NewWeek(WeekOf(Today()));
 	// an item that is not yours any more (the level went back, a new install) is taken off
 	for(int Cat = 0; Cat < NUM_CATS; Cat++)
 	{
@@ -510,6 +706,9 @@ void CCSeason::Save()
 	}
 	str_format(aLine, sizeof(aLine), "base %lld\nbonus %lld\nday %lld\nsnap %lld %d\ntoday %d %d\npaid %d\n",
 		(long long)m_BaseXp, (long long)m_Bonus, (long long)m_QuestDay, (long long)m_SnapSeconds, m_SnapPoints, m_TodayFinishes, m_TodayHard, m_PaidMask);
+	io_write(File, aLine, str_length(aLine));
+	str_format(aLine, sizeof(aLine), "week %lld\nwsnap %lld %d\nwtoday %d %d %d\nwcount %lld\nwpaid %d\n",
+		(long long)m_WeekIndex, (long long)m_WeekSnapSeconds, m_WeekSnapPoints, m_WeekFinishes, m_WeekHard, m_WeekDays, (long long)m_WeekDayCounted, m_WeekPaidMask);
 	io_write(File, aLine, str_length(aLine));
 	io_close(File);
 	m_Dirty = false;

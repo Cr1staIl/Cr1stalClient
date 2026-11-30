@@ -225,6 +225,7 @@ void CGameClient::OnConsoleInit()
 					      &m_RollbackDemo, // bestclient
 					      &m_Spectator,
 					      &m_Emoticon,
+					      &m_CcEmoteWheel, // Cr1stal Client
 					      &m_SpecPauseRadio, // bestclient
 					      &m_BindChat, // TClient
 					      &m_BindWheel, // TClient
@@ -271,6 +272,7 @@ void CGameClient::OnConsoleInit()
 						  &m_BindWheel, // TClient
 						  &m_FastActions, // bestclient
 						  &m_Emoticon,
+						  &m_CcEmoteWheel, // Cr1stal Client
 						  &m_CDeathMap, // Cr1stal Client
 						  &m_ImportantAlert,
 						  &m_AdminPanel, // bestclient
@@ -6237,6 +6239,8 @@ const char *CGameClient::GetComponentName(const CComponent *pComp) const
 		return "Spectator";
 	if(pComp == &m_Emoticon)
 		return "Emoticon";
+	if(pComp == &m_CcEmoteWheel)
+		return "CcEmoteWheel";
 	if(pComp == &m_SpecPauseRadio)
 		return "SpecPauseRadio";
 	if(pComp == &m_BindChat)

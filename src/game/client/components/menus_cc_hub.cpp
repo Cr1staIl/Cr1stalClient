@@ -1,5 +1,6 @@
 /* Cr1stal Client: the main menu, a hub with a top bar like a game. Based on DDNet, see licence.txt. */
 #include "cclient_cosmetics.h"
+#include "cclient_dress.h"
 #include "cclient_neon.h"
 #include "cclient_season.h"
 #include "cclient_style.h"
@@ -88,7 +89,27 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 	vec2 Dir = S.m_Look - Mid;
 	Dir = length(Dir) < 1.0f ? vec2(1.0f, 0.1f) : normalize(Dir);
 	const int Eye = Playing ? Pose.m_Eye : (S.m_Happy ? EMOTE_HAPPY : EMOTE_NORMAL);
+	// what the tee wears and the arms of its emote are pictures drawn around the body
+	const vec2 BodyMid(Mid.x, Mid.y + OffsetToMid.y - TeeInfo.m_Size * 4.0f / 64.0f);
+	const ColorRGBA ArmColor = TeeInfo.m_CustomColoredSkin ? TeeInfo.m_ColorBody : TeeInfo.m_BloodColor;
+	CCCosmetics::SDress Dress;
+	Dress.m_pHat = S.m_pHat;
+	Dress.m_pFace = S.m_pFace;
+	Dress.m_pAcc = S.m_pAcc;
+	CCCosmetics::SDressView DressView;
+	DressView.m_Body = BodyMid;
+	DressView.m_Size = TeeInfo.m_Size;
+	DressView.m_Dir = Dir;
+	DressView.m_Angle = Pose.m_BodyAngle;
+	DressView.m_Scale = Pose.m_BodyScale;
+	DressView.m_Time = Time + S.m_Seed * 0.37f;
+	CCCosmetics::DrawDressBack(Graphics(), Dress, DressView);
+	if(!Pose.m_ArmsFront)
+		CCCosmetics::DrawArms(Graphics(), Pose, BodyMid, TeeInfo.m_Size, ArmColor, 1.0f);
 	RenderTools()->RenderTee(pIdle, &TeeInfo, Eye, Dir, vec2(Mid.x, Mid.y + OffsetToMid.y), 1.0f, false, Pose.m_BodyScale, Pose.m_FeetScale, Pose.m_BodyAngle, Pose.m_FeetAngle);
+	if(Pose.m_ArmsFront)
+		CCCosmetics::DrawArms(Graphics(), Pose, BodyMid, TeeInfo.m_Size, ArmColor, 1.0f);
+	CCCosmetics::DrawDressFront(Graphics(), Dress, DressView);
 	if(Playing)
 		CCCosmetics::DrawEmoteFx(GameClient(), S.m_pEmote, S.m_EmoteT, vec2(C.x, MidY), C, TeeInfo.m_Size);
 	CCCosmetics::DrawPadDecor(Graphics(), Pad, C, Radius, Time, true);
@@ -114,7 +135,7 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 	PlateRect.x = C.x - PlateW / 2.0f;
 	const bool HasTitle = str_comp(S.m_pTitle, "t_none") != 0 && CCSeason::Find(S.m_pTitle) != nullptr;
 	if(S.m_PlateAbove)
-		PlateRect.y = MidY - TeeInfo.m_Size * 0.62f - PlateH - (S.m_pStatus[0] ? NameSize * 1.05f : 0.0f) - (HasTitle ? 8.5f : 0.0f) - 5.0f;
+		PlateRect.y = MidY - TeeInfo.m_Size * (0.62f + CCCosmetics::HatHeight(S.m_pHat)) - PlateH - (S.m_pStatus[0] ? NameSize * 1.05f : 0.0f) - (HasTitle ? 8.5f : 0.0f) - 5.0f;
 	else
 		PlateRect.y = C.y + Radius.y + Thick + 3.0f;
 	const float R = PlateRect.h / 2.0f;
@@ -449,6 +470,208 @@ void CMenus::RenderCcHubBackdrop(CUIRect Screen, const CUIRect *pStage)
 }
 
 // ---------------------------------------------------------------------------
+// the hall behind the pads of the play page
+// ---------------------------------------------------------------------------
+
+// a line that fades from one colour to the other, drawn inside QuadsBegin / QuadsEnd
+static void CcGradLine(IGraphics *pGraphics, vec2 A, vec2 B, float WidthA, float WidthB, ColorRGBA ColorA, ColorRGBA ColorB)
+{
+	vec2 Dir = B - A;
+	const float Length = length(Dir);
+	if(Length < 0.01f || (ColorA.a <= 0.0f && ColorB.a <= 0.0f))
+		return;
+	Dir = Dir / Length;
+	const vec2 Normal(-Dir.y, Dir.x);
+	const IGraphics::CFreeformItem Item(A - Normal * WidthA * 0.5f, A + Normal * WidthA * 0.5f, B - Normal * WidthB * 0.5f, B + Normal * WidthB * 0.5f);
+	pGraphics->SetColor4(ColorA, ColorA, ColorB, ColorB);
+	pGraphics->QuadsDrawFreeform(&Item, 1);
+}
+
+void CMenus::RenderCcLobbyBackdrop(CUIRect View, vec2 Mid, float R)
+{
+	const float Time = CcMenuTime();
+	IGraphics *pGraphics = Graphics();
+	const ColorRGBA Pink = CCNeon::Rgb(0xFF3F6E), Soft = CCNeon::Rgb(0xFF7C9E), Violet = CCNeon::Rgb(0x8A4DFF), Cyan = CCNeon::Rgb(0x6FE3FF);
+	const ColorRGBA Shade(0.02f, 0.01f, 0.04f, 1.0f);
+	const float Bottom = View.y + View.h;
+	const float Horizon = std::clamp(Mid.y - R * 1.35f, View.y + View.h * 0.32f, View.y + View.h * 0.56f);
+	Ui()->ClipEnable(&View);
+
+	// the wall is dark and the floor darker, with a line of light where they meet
+	{
+		CUIRect Wall = View;
+		Wall.h = Horizon - View.y;
+		Wall.Draw4(Shade.WithAlpha(0.42f), Shade.WithAlpha(0.42f), Shade.WithAlpha(0.22f), Shade.WithAlpha(0.22f), IGraphics::CORNER_NONE, 0.0f);
+		CUIRect Floor = View;
+		Floor.y = Horizon;
+		Floor.h = Bottom - Horizon;
+		Floor.Draw4(Shade.WithAlpha(0.22f), Shade.WithAlpha(0.22f), Shade.WithAlpha(0.6f), Shade.WithAlpha(0.6f), IGraphics::CORNER_NONE, 0.0f);
+		const float Breath = 0.8f + 0.2f * std::sin(Time * 0.9f);
+		CUIRect Glow = View;
+		Glow.y = Horizon - 26.0f;
+		Glow.h = 26.0f;
+		Glow.Draw4(Pink.WithAlpha(0.0f), Pink.WithAlpha(0.0f), Pink.WithAlpha(0.24f * Breath), Pink.WithAlpha(0.24f * Breath), IGraphics::CORNER_NONE, 0.0f);
+		Glow.y = Horizon;
+		Glow.h = 18.0f;
+		Glow.Draw4(Pink.WithAlpha(0.24f * Breath), Pink.WithAlpha(0.24f * Breath), Pink.WithAlpha(0.0f), Pink.WithAlpha(0.0f), IGraphics::CORNER_NONE, 0.0f);
+	}
+
+	// a lattice on the wall that a wave of light runs over
+	{
+		constexpr float Spacing = 26.0f;
+		constexpr float Slope = 0.58f;
+		const float WallH = Horizon - View.y;
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		for(int Family = 0; Family < 2; Family++)
+		{
+			const float Sign = Family == 0 ? 1.0f : -1.0f;
+			for(float X = View.x - WallH * Slope; X < View.x + View.w + WallH * Slope; X += Spacing)
+			{
+				const vec2 Foot(X, Horizon);
+				const vec2 Head(X + Sign * WallH * Slope, View.y);
+				const float Wave = 0.5f + 0.5f * std::sin(Foot.x * 0.022f - Time * 1.1f + Family * 1.3f);
+				const float Near = 1.0f - std::min(1.0f, std::fabs(Foot.x - Mid.x) / (View.w * 0.6f));
+				const float Alpha = (0.035f + 0.075f * Wave) * (0.35f + 0.65f * Near);
+				CcGradLine(pGraphics, Foot, Head, 0.7f, 0.5f, Soft.WithAlpha(Alpha), Soft.WithAlpha(0.0f));
+			}
+		}
+		pGraphics->QuadsEnd();
+	}
+
+	// the crystal in the middle of the hall, its pieces float
+	const float GemH = (Horizon - View.y) * 0.96f;
+	const vec2 GemMid(Mid.x, View.y + GemH * 0.5f + 4.0f + std::sin(Time * 0.7f) * 2.0f);
+	{
+		// rays of light that sweep slowly
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		for(int i = 0; i < 7; i++)
+		{
+			const float A = -pi / 2.0f + std::sin(Time * 0.16f + i * 1.7f) * 1.25f;
+			const float W = 0.045f + 0.03f * (0.5f + 0.5f * std::sin(Time * 0.4f + i));
+			const float L = View.w * 0.62f;
+			const IGraphics::CFreeformItem Item(GemMid, GemMid, GemMid + vec2(std::cos(A - W), std::sin(A - W)) * L, GemMid + vec2(std::cos(A + W), std::sin(A + W)) * L);
+			const ColorRGBA Color = i % 2 ? Violet : Pink;
+			pGraphics->SetColor4(Color.WithAlpha(0.10f), Color.WithAlpha(0.10f), Color.WithAlpha(0.0f), Color.WithAlpha(0.0f));
+			pGraphics->QuadsDrawFreeform(&Item, 1);
+		}
+		pGraphics->QuadsEnd();
+	}
+	CCCosmetics::DrawGlowDot(pGraphics, GemMid, GemH * 1.9f, Pink.WithAlpha(0.16f + 0.05f * std::sin(Time * 1.2f)));
+	const auto Gem = [&](vec2 Center, float Height, float Tilt, ColorRGBA Color, float Alpha, float EdgeWidth) {
+		const float W = Height * 0.34f;
+		const float Cos = std::cos(Tilt), Sin = std::sin(Tilt);
+		const auto Point = [&](float X, float Y) { return Center + vec2(X * Cos - Y * Sin, X * Sin + Y * Cos); };
+		const vec2 T = Point(0.0f, -Height / 2.0f), Rt = Point(W / 2.0f, -Height * 0.12f), B = Point(0.0f, Height / 2.0f), Lt = Point(-W / 2.0f, -Height * 0.12f);
+		const vec2 Core = Point(0.0f, -Height * 0.12f);
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		// the faces: lighter on the right
+		{
+			const IGraphics::CFreeformItem UpperRight(T, Rt, Core, Core), UpperLeft(T, Core, Lt, Lt), LowerRight(Core, Rt, B, B), LowerLeft(Lt, Core, B, B);
+			pGraphics->SetColor4(Color.WithAlpha(0.0f), Color.WithAlpha(0.20f * Alpha), Color.WithAlpha(0.12f * Alpha), Color.WithAlpha(0.12f * Alpha));
+			pGraphics->QuadsDrawFreeform(&UpperRight, 1);
+			pGraphics->SetColor4(Color.WithAlpha(0.0f), Color.WithAlpha(0.12f * Alpha), Color.WithAlpha(0.07f * Alpha), Color.WithAlpha(0.07f * Alpha));
+			pGraphics->QuadsDrawFreeform(&UpperLeft, 1);
+			pGraphics->SetColor4(Color.WithAlpha(0.12f * Alpha), Color.WithAlpha(0.16f * Alpha), Color.WithAlpha(0.0f), Color.WithAlpha(0.0f));
+			pGraphics->QuadsDrawFreeform(&LowerRight, 1);
+			pGraphics->SetColor4(Color.WithAlpha(0.07f * Alpha), Color.WithAlpha(0.10f * Alpha), Color.WithAlpha(0.0f), Color.WithAlpha(0.0f));
+			pGraphics->QuadsDrawFreeform(&LowerLeft, 1);
+		}
+		const ColorRGBA Edge = Color.WithAlpha(0.55f * Alpha), Faint = Color.WithAlpha(0.0f);
+		CcGradLine(pGraphics, T, Rt, EdgeWidth, EdgeWidth, Edge.WithAlpha(0.1f * Alpha), Edge);
+		CcGradLine(pGraphics, T, Lt, EdgeWidth, EdgeWidth, Edge.WithAlpha(0.1f * Alpha), Edge);
+		CcGradLine(pGraphics, Rt, B, EdgeWidth, EdgeWidth, Edge, Edge.WithAlpha(0.15f * Alpha));
+		CcGradLine(pGraphics, Lt, B, EdgeWidth, EdgeWidth, Edge, Edge.WithAlpha(0.15f * Alpha));
+		CcGradLine(pGraphics, Lt, Rt, EdgeWidth * 0.8f, EdgeWidth * 0.8f, Edge.WithAlpha(0.5f * Alpha), Edge.WithAlpha(0.5f * Alpha));
+		CcGradLine(pGraphics, T, B, EdgeWidth * 0.6f, EdgeWidth * 0.6f, Edge.WithAlpha(0.2f * Alpha), Edge.WithAlpha(0.2f * Alpha));
+		(void)Faint;
+		pGraphics->QuadsEnd();
+	};
+	Gem(GemMid, GemH, 0.0f, Soft, 1.0f, 1.0f);
+	Gem(GemMid + vec2(-View.w * 0.215f, GemH * 0.13f + std::sin(Time * 0.9f + 1.0f) * 2.5f), GemH * 0.58f, -0.17f, Violet, 0.9f, 0.8f);
+	Gem(GemMid + vec2(View.w * 0.215f, GemH * 0.13f + std::sin(Time * 0.8f + 2.5f) * 2.5f), GemH * 0.58f, 0.17f, Violet, 0.9f, 0.8f);
+	Gem(GemMid + vec2(-View.w * 0.36f, GemH * 0.26f + std::sin(Time * 0.6f + 4.0f) * 2.0f), GemH * 0.36f, -0.3f, Cyan, 0.6f, 0.7f);
+	Gem(GemMid + vec2(View.w * 0.36f, GemH * 0.26f + std::sin(Time * 0.65f + 0.5f) * 2.0f), GemH * 0.36f, 0.3f, Cyan, 0.6f, 0.7f);
+	// rings that spread out of the crystal
+	for(int i = 0; i < 3; i++)
+	{
+		const float Phase = std::fmod(Time * 0.16f + i / 3.0f, 1.0f);
+		const float Scale = 1.0f + Phase * 1.35f;
+		const float Fade = std::pow(1.0f - Phase, 1.5f);
+		const float H = GemH * Scale, W = H * 0.34f;
+		const vec2 T(GemMid.x, GemMid.y - H / 2.0f), Rt(GemMid.x + W / 2.0f, GemMid.y - H * 0.12f), B(GemMid.x, GemMid.y + H / 2.0f), Lt(GemMid.x - W / 2.0f, GemMid.y - H * 0.12f);
+		const ColorRGBA Color = Soft.WithAlpha(0.2f * Fade);
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		CcGradLine(pGraphics, T, Rt, 0.7f, 0.7f, Color, Color);
+		CcGradLine(pGraphics, Rt, B, 0.7f, 0.7f, Color, Color);
+		CcGradLine(pGraphics, B, Lt, 0.7f, 0.7f, Color, Color);
+		CcGradLine(pGraphics, Lt, T, 0.7f, 0.7f, Color, Color);
+		pGraphics->QuadsEnd();
+	}
+
+	// the floor: lines that meet in the distance, and lines that come closer
+	{
+		const vec2 Vanish(Mid.x, Horizon);
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		for(int i = -18; i <= 18; i++)
+		{
+			const vec2 Foot(Mid.x + i * 36.0f, Bottom);
+			const float Fade = 1.0f - std::min(1.0f, std::fabs((float)i) / 20.0f);
+			CcGradLine(pGraphics, Vanish, Foot, 0.5f, 1.1f, Soft.WithAlpha(0.0f), Soft.WithAlpha(0.20f * Fade + 0.02f));
+		}
+		for(int j = 0; j < 9; j++)
+		{
+			const float Near = std::fmod(j / 9.0f + Time * 0.045f, 1.0f);
+			const float Depth = Near * Near;
+			const float Y = Horizon + (Bottom - Horizon) * Depth;
+			const float Reach = View.w * (0.15f + 0.85f * Depth) * 0.9f;
+			const ColorRGBA Color = Soft.WithAlpha(0.22f * Depth + 0.01f);
+			CcGradLine(pGraphics, vec2(Mid.x - Reach, Y), vec2(Mid.x + Reach, Y), 0.4f + 0.8f * Depth, 0.4f + 0.8f * Depth, Color.WithAlpha(0.0f), Color);
+			CcGradLine(pGraphics, vec2(Mid.x, Y), vec2(Mid.x + Reach, Y), 0.4f + 0.8f * Depth, 0.4f + 0.8f * Depth, Color, Color.WithAlpha(0.0f));
+		}
+		pGraphics->QuadsEnd();
+	}
+
+	// two rings of light on the floor around the pads, with lights that run along them
+	{
+		const vec2 Ring(Mid.x, Mid.y + R * 0.14f);
+		const vec2 Outer(R * 2.7f, R * 0.66f), Inner(R * 1.95f, R * 0.48f);
+		CCCosmetics::DrawEllipseGlow(pGraphics, Ring, vec2(Outer.x * 0.9f, Outer.y * 0.6f), Pink, 0.55f + 0.1f * std::sin(Time * 1.3f));
+		CCCosmetics::DrawEllipseRing(pGraphics, Ring, Outer, 0.5f, Soft.WithAlpha(0.14f));
+		CCCosmetics::DrawEllipseRing(pGraphics, Ring, Inner, 0.4f, Violet.WithAlpha(0.18f));
+		for(int i = 0; i < 12; i++)
+		{
+			const float A = Time * 0.22f + i * 2.0f * pi / 12.0f;
+			CCCosmetics::DrawEllipseArc(pGraphics, Ring, Outer, 1.5f, A, A + 0.17f, Soft.WithAlpha(0.34f));
+		}
+		for(int i = 0; i < 8; i++)
+		{
+			const float A = -Time * 0.3f + i * 2.0f * pi / 8.0f;
+			CCCosmetics::DrawEllipseArc(pGraphics, Ring, Inner, 1.2f, A, A + 0.22f, Violet.WithAlpha(0.42f));
+		}
+	}
+
+	// small crystals rise from the floor
+	for(int i = 0; i < 22; i++)
+	{
+		const float Speed = 0.035f + 0.05f * HubHash(i, 31);
+		const float Phase = std::fmod(HubHash(i, 32) + Time * Speed, 1.0f);
+		const float X = Mid.x + (HubHash(i, 33) - 0.5f) * View.w * 0.82f + std::sin(Time * 0.6f + i * 1.9f) * 5.0f;
+		const float Y = Bottom - 4.0f - Phase * (Bottom - View.y) * 0.92f;
+		const float Size = 3.0f + 5.0f * HubHash(i, 34);
+		const float Alpha = std::sin(pi * Phase) * (0.45f + 0.35f * std::sin(Time * 2.0f + i));
+		const ColorRGBA Color = i % 3 == 0 ? Cyan : (i % 3 == 1 ? Violet : Soft);
+		CCCosmetics::DrawGlowDot(pGraphics, vec2(X, Y), Size * 3.6f, Color.WithAlpha(0.22f * Alpha));
+		CCCosmetics::DrawDiamond(pGraphics, vec2(X, Y), Size * 0.55f, Size * 1.2f, std::sin(Time + i) * 0.4f, Color.WithAlpha(0.8f * std::max(0.0f, Alpha)));
+	}
+	Ui()->ClipDisable();
+}
+
+// ---------------------------------------------------------------------------
 // the hub
 // ---------------------------------------------------------------------------
 
@@ -501,7 +724,7 @@ void CMenus::RenderCcHub(CUIRect Screen)
 	Content.HSplitBottom(6.0f, &Content, nullptr);
 
 	// moving light and sparks behind everything, the snow of a winter season
-	RenderCcHubBackdrop(Screen, m_CcHubTab == HUB_TAB_PLAY ? &Content : nullptr);
+	RenderCcHubBackdrop(Screen, nullptr);
 	if(Season.SnowOn())
 		CCCosmetics::DrawSnow(Graphics(), Screen.x, Screen.y, Screen.w, Screen.h, Time, 0.9f);
 
@@ -629,40 +852,56 @@ void CMenus::RenderCcHub(CUIRect Screen)
 		}
 
 		static CButtonContainer s_aTabButtons[NUM_HUB_TABS];
+		CUIRect aTabs[NUM_HUB_TABS];
 		float X = Left.x;
 		for(int i = 0; i < NUM_HUB_TABS; i++)
 		{
-			CUIRect Tab;
-			Tab.x = X;
-			Tab.y = Inner.y;
-			Tab.w = aWidths[i];
-			Tab.h = Inner.h;
-			X += Tab.w + 4.0f;
+			aTabs[i].x = X;
+			aTabs[i].y = Inner.y;
+			aTabs[i].w = aWidths[i];
+			aTabs[i].h = Inner.h;
+			X += aWidths[i] + 4.0f;
+		}
+
+		// the lit pill slides from one tab to the next
+		static float s_IndicatorX = -1.0f, s_IndicatorW = 0.0f;
+		const float Frame = std::min(Client()->RenderFrameTime(), 0.05f);
+		if(s_IndicatorX < 0.0f)
+		{
+			s_IndicatorX = aTabs[m_CcHubTab].x;
+			s_IndicatorW = aTabs[m_CcHubTab].w;
+		}
+		const float Follow = std::clamp(Frame * 15.0f, 0.0f, 1.0f);
+		s_IndicatorX += (aTabs[m_CcHubTab].x - s_IndicatorX) * Follow;
+		s_IndicatorW += (aTabs[m_CcHubTab].w - s_IndicatorW) * Follow;
+		{
+			CUIRect Pill = aTabs[m_CcHubTab];
+			Pill.x = s_IndicatorX;
+			Pill.w = s_IndicatorW;
+			CCNeon::SoftGlow(Pill, 7.0f, CCNeon::NEON.WithAlpha(0.55f + 0.12f * std::sin(Time * 2.6f)));
+			const CCNeon::CExactRounding Exact;
+			CUIRect Outer = Pill;
+			Outer.x -= 0.7f;
+			Outer.y -= 0.7f;
+			Outer.w += 1.4f;
+			Outer.h += 1.4f;
+			const ColorRGBA Hi = CCNeon::Rgb(0xFFC2D2);
+			Outer.Draw4(Hi, Hi, CCNeon::Rgb(0xFF5A8A), CCNeon::Rgb(0xFF5A8A), IGraphics::CORNER_ALL, Pill.h / 2.0f + 0.7f);
+			Pill.Draw4(CCNeon::Rgb(0xC81A52, 0.95f), CCNeon::Rgb(0xC81A52, 0.95f), CCNeon::Rgb(0x7A0F36, 0.95f), CCNeon::Rgb(0x7A0F36, 0.95f), IGraphics::CORNER_ALL, Pill.h / 2.0f);
+		}
+
+		for(int i = 0; i < NUM_HUB_TABS; i++)
+		{
+			CUIRect Tab = aTabs[i];
 			const bool Selected = m_CcHubTab == i;
-			const bool Hot = Ui()->HotItem() == &s_aTabButtons[i];
 			const float Hover = Ui()->HoverAnim(&s_aTabButtons[i]);
+			if(!Selected && Hover > 0.0f)
 			{
-				if(Selected)
-				{
-					CCNeon::SoftGlow(Tab, 7.0f, CCNeon::NEON.WithAlpha(0.55f + 0.12f * std::sin(Time * 2.6f)));
-					const CCNeon::CExactRounding Exact;
-					CUIRect Outer = Tab;
-					Outer.x -= 0.7f;
-					Outer.y -= 0.7f;
-					Outer.w += 1.4f;
-					Outer.h += 1.4f;
-					const ColorRGBA Hi = CCNeon::Rgb(0xFFC2D2);
-					Outer.Draw4(Hi, Hi, CCNeon::Rgb(0xFF5A8A), CCNeon::Rgb(0xFF5A8A), IGraphics::CORNER_ALL, Tab.h / 2.0f + 0.7f);
-					Tab.Draw4(CCNeon::Rgb(0xC81A52, 0.95f), CCNeon::Rgb(0xC81A52, 0.95f), CCNeon::Rgb(0x7A0F36, 0.95f), CCNeon::Rgb(0x7A0F36, 0.95f), IGraphics::CORNER_ALL, Tab.h / 2.0f);
-				}
-				else if(Hover > 0.0f)
-				{
-					CCNeon::SoftGlow(Tab, 5.0f, CCNeon::NEON.WithAlpha(0.25f * Hover));
-					const CCNeon::CExactRounding Exact;
-					Tab.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.06f * Hover), IGraphics::CORNER_ALL, Tab.h / 2.0f);
-				}
-				H.Label(Tab, aLabels[i].c_str(), FontSize, TEXTALIGN_MC, Selected ? CCNeon::TEXT : CCNeon::Lerp(CCNeon::TEXT_SUB, CCNeon::TEXT, Hover));
+				CCNeon::SoftGlow(Tab, 5.0f, CCNeon::NEON.WithAlpha(0.25f * Hover));
+				const CCNeon::CExactRounding Exact;
+				Tab.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.06f * Hover), IGraphics::CORNER_ALL, Tab.h / 2.0f);
 			}
+			H.Label(Tab, aLabels[i].c_str(), FontSize, TEXTALIGN_MC, Selected ? CCNeon::TEXT : CCNeon::Lerp(CCNeon::TEXT_SUB, CCNeon::TEXT, Hover));
 			if(Ui()->DoButtonLogic(&s_aTabButtons[i], 0, &Tab, BUTTONFLAG_LEFT))
 				m_CcHubTab = i;
 		}
@@ -671,20 +910,58 @@ void CMenus::RenderCcHub(CUIRect Screen)
 	// =====================================================================
 	// the page of the tab
 	// =====================================================================
-	switch(m_CcHubTab)
+	// a page slides away and dims, then the next one slides in out of the dark
 	{
-	case HUB_TAB_LOCKER:
-		RenderCcLocker(Content);
-		break;
-	case HUB_TAB_PASS:
-		RenderCcBattlePass(Content);
-		break;
-	case HUB_TAB_QUESTS:
-		RenderCcQuests(Content);
-		break;
-	default:
-		RenderCcLobby(Content);
-		break;
+		const float Frame = std::min(Client()->RenderFrameTime(), 0.05f);
+		const bool Leaving = m_CcHubShown != m_CcHubTab;
+		if(Leaving)
+		{
+			m_CcHubSlide = m_CcHubTab > m_CcHubShown ? 1 : -1;
+			m_CcHubCover += Frame / 0.13f;
+			if(m_CcHubCover >= 1.0f)
+			{
+				m_CcHubCover = 1.0f;
+				m_CcHubShown = m_CcHubTab;
+			}
+		}
+		else
+			m_CcHubCover = std::max(0.0f, m_CcHubCover - Frame / 0.22f);
+
+		const float Eased = m_CcHubCover * m_CcHubCover * (3.0f - 2.0f * m_CcHubCover);
+		const float Shift = (Leaving ? -1.0f : 1.0f) * m_CcHubSlide * Eased * 16.0f;
+		const bool Moving = m_CcHubCover > 0.001f;
+		const bool WasEnabled = Ui()->Enabled();
+		if(Moving)
+		{
+			Ui()->SetEnabled(false);
+			const CUIRect *pScreen = Ui()->Screen();
+			Graphics()->MapScreen(CScreenRect(-Shift, 0.0f, pScreen->w, pScreen->h));
+		}
+		switch(m_CcHubShown)
+		{
+		case HUB_TAB_LOCKER:
+			RenderCcLocker(Content);
+			break;
+		case HUB_TAB_PASS:
+			RenderCcBattlePass(Content);
+			break;
+		case HUB_TAB_QUESTS:
+			RenderCcQuests(Content);
+			break;
+		default:
+			RenderCcLobby(Content);
+			break;
+		}
+		if(Moving)
+		{
+			Ui()->MapScreen();
+			Ui()->SetEnabled(WasEnabled);
+			CUIRect Cover = Content;
+			Cover.x -= 4.0f;
+			Cover.w += 8.0f;
+			const ColorRGBA Dark(0.03f, 0.015f, 0.06f, 0.9f * Eased);
+			Cover.Draw(Dark, IGraphics::CORNER_NONE, 0.0f);
+		}
 	}
 
 	// =====================================================================

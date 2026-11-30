@@ -593,12 +593,14 @@ void CCLobby::PublishLobby()
 
 	str_format(aPath, sizeof(aPath), "lb/%s/m/%s", m_aLobby, m_aOwnKey);
 	const CCSeason &Season = GameClient()->m_CSeason;
-	char aEmote[48], aPad[48], aPlate[48], aTitle[48];
-	str_format(aBody, sizeof(aBody), "{\"n\":\"%s\",\"sk\":\"%s\",\"b\":%d,\"f\":%d,\"c\":%d,\"em\":\"%s\",\"pd\":\"%s\",\"pl\":\"%s\",\"ti\":\"%s\",\"t\":{\".sv\":\"timestamp\"}}",
+	char aEmote[48], aPad[48], aPlate[48], aTitle[48], aHat[48], aFace[48], aAcc[48];
+	str_format(aBody, sizeof(aBody), "{\"n\":\"%s\",\"sk\":\"%s\",\"b\":%d,\"f\":%d,\"c\":%d,\"em\":\"%s\",\"pd\":\"%s\",\"pl\":\"%s\",\"ti\":\"%s\",\"ha\":\"%s\",\"fc\":\"%s\",\"ac\":\"%s\",\"t\":{\".sv\":\"timestamp\"}}",
 		EscapeJson(aEscapedA, sizeof(aEscapedA), m_aOwnName), EscapeJson(aEscapedB, sizeof(aEscapedB), g_Config.m_ClPlayerSkin),
 		g_Config.m_ClPlayerColorBody, g_Config.m_ClPlayerColorFeet, g_Config.m_ClPlayerUseCustomColor ? 1 : 0,
 		EscapeJson(aEmote, sizeof(aEmote), Season.Equipped(CCSeason::CAT_EMOTE)), EscapeJson(aPad, sizeof(aPad), Season.Equipped(CCSeason::CAT_PAD)),
-		EscapeJson(aPlate, sizeof(aPlate), Season.Equipped(CCSeason::CAT_PLATE)), EscapeJson(aTitle, sizeof(aTitle), Season.Equipped(CCSeason::CAT_TITLE)));
+		EscapeJson(aPlate, sizeof(aPlate), Season.Equipped(CCSeason::CAT_PLATE)), EscapeJson(aTitle, sizeof(aTitle), Season.Equipped(CCSeason::CAT_TITLE)),
+		EscapeJson(aHat, sizeof(aHat), Season.Equipped(CCSeason::CAT_HAT)), EscapeJson(aFace, sizeof(aFace), Season.Equipped(CCSeason::CAT_FACE)),
+		EscapeJson(aAcc, sizeof(aAcc), Season.Equipped(CCSeason::CAT_ACC)));
 	Put(aPath, aBody);
 }
 
@@ -728,6 +730,9 @@ void CCLobby::ReadLobby()
 				Member.m_Pad = Cosmetic("pd", CCSeason::CAT_PAD);
 				Member.m_Plate = Cosmetic("pl", CCSeason::CAT_PLATE);
 				Member.m_Title = Cosmetic("ti", CCSeason::CAT_TITLE);
+				Member.m_Hat = Cosmetic("ha", CCSeason::CAT_HAT);
+				Member.m_Face = Cosmetic("fc", CCSeason::CAT_FACE);
+				Member.m_Acc = Cosmetic("ac", CCSeason::CAT_ACC);
 				vMembers.push_back(Member);
 			}
 		}

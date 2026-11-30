@@ -42,6 +42,9 @@ public:
 		std::string m_Pad = "p_neon";
 		std::string m_Plate = "n_classic";
 		std::string m_Title = "t_none";
+		std::string m_Hat = "h_none";
+		std::string m_Face = "f_none";
+		std::string m_Acc = "a_none";
 	};
 	struct SInvite
 	{

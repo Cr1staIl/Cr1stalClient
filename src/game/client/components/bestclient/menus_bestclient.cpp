@@ -4215,7 +4215,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 
 	// Cr1stal Client
 	{
-		const float CrystalBlockHeight = LineSize + MarginSmall + 9.0f * LineSize;
+		const float CrystalBlockHeight = LineSize + MarginSmall + 10.0f * LineSize;
 		CUIRect CrystalBlock;
 		Column.HSplitTop(CrystalBlockHeight, &CrystalBlock, &Column);
 		CUIRect CrystalBlockBg = CrystalBlock;
@@ -4235,6 +4235,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcSharePresence, Localize("Let others see that I use Cr1stal Client"), &g_Config.m_CcSharePresence, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcSeasonSnow, Localize("Snow in the main menu during a winter season"), &g_Config.m_CcSeasonSnow, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcMenuMusic, Localize("Music in the main menu"), &g_Config.m_CcMenuMusic, &CrystalBlock, LineSize);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcInGameDress, Localize("Show hat, face and emotes of the locker on my tee in the game"), &g_Config.m_CcInGameDress, &CrystalBlock, LineSize);
 		{
 			CUIRect VolumeRow;
 			CrystalBlock.HSplitTop(LineSize, &VolumeRow, &CrystalBlock);

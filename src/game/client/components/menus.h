@@ -845,6 +845,10 @@ public:
 		NUM_HUB_TABS,
 	};
 	int m_CcHubTab = HUB_TAB_PLAY;
+	// the page that is drawn: it follows m_CcHubTab after the old page slid away; m_CcHubCover is how dark the page is during that
+	int m_CcHubShown = HUB_TAB_PLAY;
+	float m_CcHubCover = 0.0f;
+	int m_CcHubSlide = 1;
 	int m_CcHubMenuAction = -1;
 	SPopupMenuId m_CcHubMenuId;
 	static CUi::EPopupMenuFunctionResult PopupCcHubMenu(void *pContext, CUIRect View, bool Active);
@@ -863,6 +867,8 @@ public:
 	void RenderCcEmotePanel(CUIRect View);
 	// the moving light and sparks behind everything; pStage is where the pads are (or null)
 	void RenderCcHubBackdrop(CUIRect Screen, const CUIRect *pStage);
+	// the hall behind the pads of the play page: a wall with a crystal, a floor with lights. Mid is the front pad, R its radius
+	void RenderCcLobbyBackdrop(CUIRect View, vec2 Mid, float R);
 	bool m_CcEmoteOpen = false;
 	float m_CcEmoteOpenedAt = -100.0f;
 	float m_CcSelfEmoteStart = -100.0f;

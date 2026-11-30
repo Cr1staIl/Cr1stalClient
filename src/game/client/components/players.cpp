@@ -21,6 +21,9 @@
 #include <game/client/components/bestclient/bestclient.h> // bestclient
 #include <game/client/components/bestclient/demo_tee_editor.h> // bestclient
 #include <game/client/components/bestclient/jelly_tee.h> // bestclient
+#include <game/client/components/cclient_cosmetics.h> // Cr1stal Client
+#include <game/client/components/cclient_dress.h> // Cr1stal Client
+#include <game/client/components/cclient_season.h> // Cr1stal Client
 #include <game/client/components/controls.h>
 #include <game/client/components/effects.h>
 #include <game/client/components/flow.h>
@@ -1163,7 +1166,70 @@ void CPlayers::RenderPlayer(
 		RenderTools()->RenderTee(&State, &RenderInfo, Player.m_Emote, Direction, ShadowPosition, g_Config.m_ClUnpredictedShadowAlpha / 100.f, Local, JellyDeform.m_BodyScale, JellyDeform.m_FeetScale, JellyDeform.m_BodyAngle, JellyDeform.m_FeetAngle); // bestclient
 	}
 
-	RenderTools()->RenderTee(&State, &RenderInfo, Player.m_Emote, Direction, Position, Alpha, Local, JellyDeform.m_BodyScale, JellyDeform.m_FeetScale, JellyDeform.m_BodyAngle, JellyDeform.m_FeetAngle); // bestclient
+	// Cr1stal Client: what the locker gives your tee (hat, face, accessory) and the emotes of the season. It is only
+	// a picture drawn over your own tee, nothing is sent and nobody else sees it.
+	CCCosmetics::SDress CcDress;
+	CCCosmetics::SDressView CcView;
+	CCCosmetics::SPose CcPose;
+	vec2 CcTeePos = Position;
+	int CcEmote = Player.m_Emote;
+	bool CcDressed = false;
+	bool CcPlaying = false;
+	const char *pCcEmoteId = nullptr;
+	float CcEmoteT = 0.0f;
+	if(Local && !RenderGhost && ClientId >= 0 && g_Config.m_CcInGameDress && Client()->State() == IClient::STATE_ONLINE)
+	{
+		const CCSeason &CcSeason = GameClient()->m_CSeason;
+		CcDress.m_pHat = CcSeason.Equipped(CCSeason::CAT_HAT);
+		CcDress.m_pFace = CcSeason.Equipped(CCSeason::CAT_FACE);
+		CcDress.m_pAcc = CcSeason.Equipped(CCSeason::CAT_ACC);
+		CcDressed = true;
+		if(GameClient()->m_CcEmoteWheel.Playing(&pCcEmoteId, &CcEmoteT))
+		{
+			// the tee has to stand still: moving, hooking or the wheel of emotes ends the emote
+			if(length(Vel) > 1.0f || Player.m_Direction != 0 || Player.m_HookState != HOOK_IDLE || GameClient()->m_CcEmoteWheel.IsActive())
+				GameClient()->m_CcEmoteWheel.Stop();
+			else
+			{
+				CcPlaying = true;
+				CcPose = CCCosmetics::EmotePose(pCcEmoteId, CcEmoteT, RenderInfo.m_Size);
+				CcTeePos = Position + CcPose.m_Offset;
+				CcEmote = CcPose.m_Eye;
+			}
+		}
+	}
+	const vec2 CcBodyScale = JellyDeform.m_BodyScale * CcPose.m_BodyScale;
+	const vec2 CcFeetScale = JellyDeform.m_FeetScale * CcPose.m_FeetScale;
+	const float CcBodyAngle = JellyDeform.m_BodyAngle + CcPose.m_BodyAngle;
+	const float CcFeetAngle = JellyDeform.m_FeetAngle + CcPose.m_FeetAngle;
+	ColorRGBA CcArmColor = RenderInfo.m_CustomColoredSkin ? RenderInfo.m_ColorBody : RenderInfo.m_BloodColor;
+	if(CcDressed)
+	{
+		float CcAnimScale, CcBaseSize;
+		CRenderTools::GetRenderTeeAnimScaleAndBaseSize(&RenderInfo, CcAnimScale, CcBaseSize);
+		CcView.m_Body = CcTeePos + vec2(State.GetBody()->m_X, State.GetBody()->m_Y) * CcAnimScale;
+		CcView.m_Size = RenderInfo.m_Size;
+		CcView.m_Dir = Direction;
+		CcView.m_Angle = CcBodyAngle;
+		CcView.m_Scale = CcBodyScale;
+		CcView.m_Time = Client()->LocalTime();
+		CcView.m_Alpha = Alpha;
+		CCCosmetics::DrawDressBack(Graphics(), CcDress, CcView);
+		if(CcPlaying && !CcPose.m_ArmsFront)
+			CCCosmetics::DrawArms(Graphics(), CcPose, CcView.m_Body, RenderInfo.m_Size, CcArmColor, Alpha);
+	}
+
+	RenderTools()->RenderTee(&State, &RenderInfo, CcEmote, Direction, CcTeePos, Alpha, Local, CcBodyScale, CcFeetScale, CcBodyAngle, CcFeetAngle); // bestclient
+
+	if(CcDressed)
+	{
+		if(CcPlaying && CcPose.m_ArmsFront)
+			CCCosmetics::DrawArms(Graphics(), CcPose, CcView.m_Body, RenderInfo.m_Size, CcArmColor, Alpha);
+		CCCosmetics::DrawDressFront(Graphics(), CcDress, CcView);
+		if(CcPlaying)
+			CCCosmetics::DrawEmoteFx(GameClient(), pCcEmoteId, CcEmoteT, CcView.m_Body, Position + vec2(0.0f, RenderInfo.m_Size * 0.45f), RenderInfo.m_Size);
+		Graphics()->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+	}
 
 	// bestclient
 	if(ClientId >= 0 && Client()->State() == IClient::STATE_DEMOPLAYBACK && ClientId == GameClient()->m_DemoTeeEditor.SelectedClientId() &&
