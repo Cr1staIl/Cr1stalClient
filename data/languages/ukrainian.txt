@@ -3412,9 +3412,6 @@ Season champion
 Shades
 == Темні окуляри
 
-Show hat, face and emotes of the locker on my tee in the game
-== Показувати капелюшок, обличчя та емоції з шафки на моїй тіші в грі
-
 Shuffle
 == Шафл
 
@@ -3462,4 +3459,55 @@ Winter cape
 
 Wizard hat
 == Капелюх чарівника
+
+%s: dances
+== %s: танці
+
+Animated background of the lobby stage
+== Анімований фон сцени лобі
+
+Choose a dance and let go of the wheel key
+== Виберіть танець і відпустіть клавішу колеса
+
+Dances
+== Танці
+
+Dances (switch the open emote wheel)
+== Танці (перемкнути відкрите колесо емоцій)
+
+Dances page in the emote wheel (key in the controls settings)
+== Сторінка танців у колесі емоцій (клавіша в налаштуваннях керування)
+
+Play button: server list when alone, game with friends
+== Кнопка «Грати»: список серверів, якщо ви сам, гра — якщо з друзями
+
+Show hat, face and dances of the locker on my tee in the game
+== Показувати капелюшок, обличчя та танці з шафки на моїй тіші в грі
+
+Show my tee in the previews of the locker and the battle pass
+== Показувати мою тішу в превʼю шафки та бойового пропуску
+
+Smooth change between the lobby tabs
+== Плавна зміна вкладок лобі
+
+Unlocks at level %d
+== Відкривається на рівні %d
+
+Unlocks at tier %d
+== Відкривається на рівні пропуску %d
+
+Death map
+== Мапа смертей
+
+Marker: here
+== Мітка: тут
+
+Marker: hook here
+== Мітка: хукати сюди
+
+Marker: danger
+== Мітка: небезпека
+
+Marker: go
+== Мітка: вперед
 

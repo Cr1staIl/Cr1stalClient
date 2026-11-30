@@ -3770,9 +3770,6 @@ Season champion
 Shades
 == Тёмные очки
 
-Show hat, face and emotes of the locker on my tee in the game
-== Показывать шляпку, лицо и эмоции из шкафчика на моей тише в игре
-
 Shuffle
 == Шаффл
 
@@ -3820,4 +3817,40 @@ Winter cape
 
 Wizard hat
 == Колпак волшебника
+
+%s: dances
+== %s: танцы
+
+Animated background of the lobby stage
+== Анимированный фон сцены лобби
+
+Choose a dance and let go of the wheel key
+== Выберите танец и отпустите клавишу колеса
+
+Dances
+== Танцы
+
+Dances (switch the open emote wheel)
+== Танцы (переключить открытое колесо эмоций)
+
+Dances page in the emote wheel (key in the controls settings)
+== Страница танцев в колесе эмоций (клавиша в настройках управления)
+
+Play button: server list when alone, game with friends
+== Кнопка «Играть»: список серверов, если вы один, игра — если с друзьями
+
+Show hat, face and dances of the locker on my tee in the game
+== Показывать шляпку, лицо и танцы из шкафчика на моей тише в игре
+
+Show my tee in the previews of the locker and the battle pass
+== Показывать мою тишу в превью шкафчика и боевого пропуска
+
+Smooth change between the lobby tabs
+== Плавная смена вкладок лобби
+
+Unlocks at level %d
+== Открывается на уровне %d
+
+Unlocks at tier %d
+== Открывается на уровне пропуска %d
 

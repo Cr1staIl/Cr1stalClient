@@ -4,6 +4,8 @@
 #define GAME_CLIENT_COMPONENTS_EMOTICON_H
 #include <base/vmath.h>
 
+#include <array>
+
 #include <engine/console.h>
 
 #include <game/client/component.h>
@@ -26,6 +28,13 @@ class CEmoticon : public CComponent
 	CUi::CTouchState m_TouchState;
 	bool m_TouchPressedOutside;
 
+	// Cr1stal Client: the second page of the wheel shows the dances of the season (E while the wheel is open)
+	bool m_DancePage = false;
+	int m_SelectedDance = -1;
+	float m_aAnimationTimeDances[32] = {0};
+	static void ConDancePage(IConsole::IResult *pResult, void *pUserData);
+	void RenderDancePage(vec2 ScreenCenter, const std::array<float, 5> &aAnimationPhase, float ItemAnimationTime, float OuterItemRadius);
+
 	static void ConKeyEmoticon(IConsole::IResult *pResult, void *pUserData);
 	static void ConEmote(IConsole::IResult *pResult, void *pUserData);
 
@@ -44,6 +53,9 @@ public:
 	void EyeEmote(int EyeEmote);
 
 	bool IsActive() const { return m_Active; }
+	// Cr1stal Client: switches the open wheel between the emotes and the dances
+	void ToggleDancePage();
+	bool IsDancePage() const { return m_Active && m_DancePage; }
 
 	friend class CBindWheel;
 };

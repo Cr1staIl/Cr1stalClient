@@ -17,6 +17,7 @@
 
 #include <generated/protocol.h>
 
+#include <game/client/animstate.h>
 #include <game/client/gameclient.h>
 #include <game/client/ui_scrollregion.h>
 #include <game/localization.h>
@@ -24,6 +25,51 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+
+// Your own tee in a small picture. It wears what Dress says and plays the emote (EmoteT seconds after its start,
+// below 0 for none). Mid is the middle of the tee, Size the size of the tee.
+static void CcDrawPreviewTee(IGraphics *pGraphics, CGameClient *pGameClient, vec2 Mid, float Size, const char *pEmote, float EmoteT, const CCCosmetics::SDress &Dress, float Time, float Fade, vec2 Look)
+{
+	CTeeRenderInfo TeeInfo;
+	TeeInfo.Apply(pGameClient->m_Skins.Find(g_Config.m_ClPlayerSkin));
+	TeeInfo.ApplyColors(g_Config.m_ClPlayerUseCustomColor != 0, g_Config.m_ClPlayerColorBody, g_Config.m_ClPlayerColorFeet);
+	TeeInfo.m_Size = Size;
+	const CAnimState *pIdle = CAnimState::GetIdle();
+	vec2 OffsetToMid;
+	CRenderTools::GetRenderTeeOffsetToRenderedTee(pIdle, &TeeInfo, OffsetToMid);
+	const bool Playing = EmoteT >= 0.0f && EmoteT < CCCosmetics::EmoteLength(pEmote);
+	const CCCosmetics::SPose Pose = Playing ? CCCosmetics::EmotePose(pEmote, EmoteT, Size) : CCCosmetics::SPose();
+	const vec2 TeeMid(Mid.x + Pose.m_Offset.x, Mid.y + Pose.m_Offset.y);
+	const vec2 BodyMid(TeeMid.x, TeeMid.y + OffsetToMid.y - Size * 4.0f / 64.0f);
+	const ColorRGBA ArmColor = TeeInfo.m_CustomColoredSkin ? TeeInfo.m_ColorBody : TeeInfo.m_BloodColor;
+
+	CCCosmetics::SDressView View;
+	View.m_Body = BodyMid;
+	View.m_Size = Size;
+	View.m_Dir = Look;
+	View.m_Angle = Pose.m_BodyAngle;
+	View.m_Scale = Pose.m_BodyScale;
+	View.m_Time = Time;
+	View.m_Alpha = Fade;
+	CCCosmetics::DrawDressBack(pGraphics, Dress, View);
+	if(!Pose.m_ArmsFront)
+		CCCosmetics::DrawArms(pGraphics, Pose, BodyMid, Size, ArmColor, Fade);
+	pGameClient->RenderTools()->RenderTee(pIdle, &TeeInfo, Playing ? Pose.m_Eye : EMOTE_NORMAL, Look, vec2(TeeMid.x, TeeMid.y + OffsetToMid.y), Fade, false, Pose.m_BodyScale, Pose.m_FeetScale, Pose.m_BodyAngle, Pose.m_FeetAngle);
+	if(Pose.m_ArmsFront)
+		CCCosmetics::DrawArms(pGraphics, Pose, BodyMid, Size, ArmColor, Fade);
+	CCCosmetics::DrawDressFront(pGraphics, Dress, View);
+	if(Playing)
+		CCCosmetics::DrawEmoteFx(pGameClient, pEmote, EmoteT, vec2(Mid.x, Mid.y), vec2(Mid.x, Mid.y + Size * 0.5f), Size);
+	pGraphics->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+}
+
+// the light on the floor under a small tee
+static void CcDrawPreviewFloor(IGraphics *pGraphics, vec2 Feet, float Size, ColorRGBA Color, float Fade)
+{
+	CCCosmetics::DrawEllipseGlow(pGraphics, Feet, vec2(Size * 0.55f, Size * 0.14f), Color.WithAlpha(Fade), 0.9f);
+	CCCosmetics::DrawEllipse(pGraphics, Feet, vec2(Size * 0.5f, Size * 0.12f), 0.0f, ColorRGBA(0.04f, 0.025f, 0.07f, 0.8f * Fade));
+	CCCosmetics::DrawEllipseRing(pGraphics, Feet, vec2(Size * 0.5f, Size * 0.12f), 0.9f, Color.WithAlpha(0.9f * Fade));
+}
 
 // a small picture of what an item is, drawn from shapes in the given area
 void CcDrawItemIcon(IGraphics *pGraphics, CGameClient *pGameClient, const CCHubUi &H, const CCSeason::SItem &Item, const CUIRect &Area, float Time, bool Dim)
@@ -37,6 +83,18 @@ void CcDrawItemIcon(IGraphics *pGraphics, CGameClient *pGameClient, const CCHubU
 	switch(Item.m_Cat)
 	{
 	case CCSeason::CAT_EMOTE:
+		if(g_Config.m_CcPreviewTees && str_comp(pId, "e_none") != 0 && CCCosmetics::EmoteLength(pId) > 0.0f)
+		{
+			// your tee dances, then stands for a moment, and again
+			const float Size = std::min(Area.w, Area.h) * 0.56f;
+			const float Length = CCCosmetics::EmoteLength(pId);
+			const float Cycle = Length + 0.9f;
+			const float T = std::fmod(Time, Cycle);
+			const vec2 Mid(C.x, C.y - S * 0.04f);
+			CcDrawPreviewFloor(pGraphics, vec2(C.x, Mid.y + Size * 0.52f), Size, Rare, Fade);
+			CcDrawPreviewTee(pGraphics, pGameClient, Mid, Size, pId, T < Length ? T : -1.0f, CCCosmetics::SDress(), Time, Fade, vec2(1.0f, 0.12f));
+			break;
+		}
 		if(str_comp(pId, "e_none") == 0)
 		{
 			CCCosmetics::DrawEllipseRing(pGraphics, C, vec2(S * 0.28f, S * 0.28f), 1.2f, CCNeon::TEXT_DIM.WithAlpha(Fade));
@@ -163,6 +221,11 @@ void CcDrawItemIcon(IGraphics *pGraphics, CGameClient *pGameClient, const CCHubU
 		CCCosmetics::DrawEllipse(pGraphics, PadC, Radius, 0.0f, CCNeon::Lerp(CCNeon::Rgb(0x1A1322), Pad.m_Fill, 1.0f).WithAlpha(Fade));
 		CCCosmetics::DrawEllipseRing(pGraphics, PadC, Radius, 1.0f, Pad.m_Edge.WithAlpha(Fade));
 		CCCosmetics::DrawPadDecor(pGraphics, Pad, PadC, Radius, Time, false);
+		if(g_Config.m_CcPreviewTees)
+		{
+			const float Size = S * 0.4f;
+			CcDrawPreviewTee(pGraphics, pGameClient, vec2(PadC.x, PadC.y - Size * 0.5f + Radius.y * 0.15f), Size, "e_none", -1.0f, CCCosmetics::SDress(), Time, Fade, vec2(1.0f, 0.12f));
+		}
 		CCCosmetics::DrawPadDecor(pGraphics, Pad, PadC, Radius, Time, true);
 		break;
 	}
@@ -197,6 +260,23 @@ void CcDrawItemIcon(IGraphics *pGraphics, CGameClient *pGameClient, const CCHubU
 	case CCSeason::CAT_ACC:
 	{
 		const bool None = str_endswith(pId, "_none") != nullptr;
+		if(g_Config.m_CcPreviewTees && !None)
+		{
+			// your tee wears the item
+			CCCosmetics::SDress Dress;
+			if(Item.m_Cat == CCSeason::CAT_HAT)
+				Dress.m_pHat = pId;
+			else if(Item.m_Cat == CCSeason::CAT_FACE)
+				Dress.m_pFace = pId;
+			else
+				Dress.m_pAcc = pId;
+			const float HatH = Item.m_Cat == CCSeason::CAT_HAT ? CCCosmetics::HatHeight(pId) : 0.0f;
+			const float Size = std::min(S * 0.62f, S * 0.8f / (0.95f + HatH));
+			const vec2 Mid(C.x, C.y + Size * (HatH * 0.5f) + S * 0.02f);
+			CcDrawPreviewFloor(pGraphics, vec2(C.x, Mid.y + Size * 0.52f), Size, Rare, Fade);
+			CcDrawPreviewTee(pGraphics, pGameClient, Mid, Size, "e_none", -1.0f, Dress, Time, Fade, vec2(1.0f, 0.12f));
+			break;
+		}
 		CCCosmetics::DrawDressIcon(pGraphics, pId, C, S * 0.86f, Time, None ? Fade * 0.6f : Fade);
 		if(None)
 			CCCosmetics::DrawDiamond(pGraphics, C, S * 0.05f, S * 0.7f, pi / 4.0f, CCNeon::TEXT_DIM.WithAlpha(Fade));

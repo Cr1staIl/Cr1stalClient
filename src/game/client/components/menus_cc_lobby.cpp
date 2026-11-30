@@ -130,7 +130,8 @@ void CMenus::RenderCcLobby(CUIRect View)
 		CenterY = Stage.y + Stage.h - Rc * 0.34f - Rc * 0.19f - 5.0f;
 	}
 	// the hall behind everything (also behind the columns, which are glass)
-	RenderCcLobbyBackdrop(View, vec2(Cx, CenterY), Rc);
+	if(g_Config.m_CcLobbyBackdrop)
+		RenderCcLobbyBackdrop(View, vec2(Cx, CenterY), Rc);
 
 	const bool Picking = m_CcLobbyPicking && IsLeader;
 	if(!IsLeader)
@@ -310,7 +311,11 @@ void CMenus::RenderCcLobby(CUIRect View)
 	}
 	if(WantsPlay)
 	{
-		if(Lobby.CanPlay())
+		// nobody is with you: the button opens the list of servers; with friends in the lobby it starts the game
+		const bool Alone = !Lobby.InLobby() || Lobby.Members().size() <= 1;
+		if(g_Config.m_CcLobbySmartPlay && Alone)
+			m_CcHubMenuAction = 0;
+		else if(Lobby.CanPlay())
 			Lobby.Play();
 		else if(!Lobby.HasServer())
 		{

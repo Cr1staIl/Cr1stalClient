@@ -1187,7 +1187,7 @@ void CPlayers::RenderPlayer(
 		if(GameClient()->m_CcEmoteWheel.Playing(&pCcEmoteId, &CcEmoteT))
 		{
 			// the tee has to stand still: moving, hooking or the wheel of emotes ends the emote
-			if(length(Vel) > 1.0f || Player.m_Direction != 0 || Player.m_HookState != HOOK_IDLE || GameClient()->m_CcEmoteWheel.IsActive())
+			if(length(Vel) > 1.0f || Player.m_Direction != 0 || Player.m_HookState != HOOK_IDLE || GameClient()->m_Emoticon.IsActive())
 				GameClient()->m_CcEmoteWheel.Stop();
 			else
 			{

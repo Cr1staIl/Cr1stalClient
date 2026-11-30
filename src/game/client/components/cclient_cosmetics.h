@@ -81,14 +81,14 @@ struct SPose
 	vec2 m_BodyScale = vec2(1.0f, 1.0f);
 	vec2 m_FeetScale = vec2(1.0f, 1.0f);
 	int m_Eye = 0; // EMOTE_NORMAL
-	// Arms are only drawn while an emote asks for them. The hands are in tee sizes from the middle of the body
-	// (turned with it), x to the right and y down.
+	// Hands are only drawn while an emote asks for them: small balls like the hands of a tee, they flap with the dance
+	// and never reach far from the body. They are in tee sizes from the middle of the body (turned with it), x to the right and y down.
 	bool m_Arms = false;
 	bool m_ArmsFront = false; // in front of the body instead of behind it
 	float m_ArmsAlpha = 1.0f;
 	vec2 m_HandL = vec2(-0.52f, 0.36f);
 	vec2 m_HandR = vec2(0.52f, 0.36f);
-	float m_Bend = 1.0f; // 1 lets the elbows point down and out, -1 up
+	float m_Time = 0.0f; // seconds since the emote began, the hands flap with it
 };
 // seconds an emote plays, 0 for "no emote"
 float EmoteLength(const char *pId);
@@ -96,7 +96,7 @@ float EmoteLength(const char *pId);
 SPose EmotePose(const char *pId, float T, float TeeSize);
 // particles around the tee (snow, hearts, sparks); Mid is the middle of the tee, Feet the middle of its pad
 void DrawEmoteFx(CGameClient *pGameClient, const char *pId, float T, vec2 Mid, vec2 Feet, float TeeSize);
-// The arms of a pose. BodyMid is the middle of the body picture (the pose offset is already in it), Color the colour of the skin.
+// The hands of a pose. BodyMid is the middle of the body picture (the pose offset is already in it), Color the colour of the skin.
 void DrawArms(IGraphics *pGraphics, const SPose &Pose, vec2 BodyMid, float TeeSize, ColorRGBA Color, float Alpha);
 
 // ---- a tee standing on its pad (lobby and locker) ----

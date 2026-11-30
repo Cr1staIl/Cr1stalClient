@@ -913,6 +913,12 @@ void CMenus::RenderCcHub(CUIRect Screen)
 	// a page slides away and dims, then the next one slides in out of the dark
 	{
 		const float Frame = std::min(Client()->RenderFrameTime(), 0.05f);
+		if(!g_Config.m_CcHubTransitions && m_CcHubShown != m_CcHubTab)
+		{
+			// no animation: the page changes at once
+			m_CcHubShown = m_CcHubTab;
+			m_CcHubCover = 0.0f;
+		}
 		const bool Leaving = m_CcHubShown != m_CcHubTab;
 		if(Leaving)
 		{

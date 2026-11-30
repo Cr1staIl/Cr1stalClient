@@ -21,11 +21,13 @@ private:
 	int m_Sample = -1;
 	bool m_LoadTried = false;
 	bool m_Playing = false;
+	bool m_Boosted = false; // the channel of the soundtrack was set to full volume
 	float m_Current = 0.0f;
 	ISound::CVoiceHandle m_Voice;
 	int64_t m_LastTime = 0;
 
 	void Stop();
+	void RestoreChannel();
 };
 
 #endif

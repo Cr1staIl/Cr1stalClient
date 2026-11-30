@@ -736,6 +736,7 @@ SPose EmotePose(const char *pId, float T, float S)
 		Pose.m_BodyAngle = std::sin(T * 2.0f) * 0.04f * Envelope;
 		Hands(vec2(-X, Y), vec2(X, Y));
 	}
+	Pose.m_Time = T;
 	return Pose;
 }
 
@@ -750,57 +751,23 @@ void DrawArms(IGraphics *pGraphics, const SPose &Pose, vec2 BodyMid, float S, Co
 		Local.y *= Pose.m_BodyScale.y;
 		return BodyMid + vec2(Local.x * Cos - Local.y * Sin, Local.x * Sin + Local.y * Cos) * S;
 	};
-	const auto Limb = [&](vec2 A, vec2 B, float Width, ColorRGBA Paint) {
-		vec2 Dir = B - A;
-		const float Len = length(Dir);
-		if(Len < 0.001f)
-			return;
-		Dir = Dir / Len;
-		const vec2 Normal(-Dir.y, Dir.x);
-		const float Half = Width * 0.5f;
-		const IGraphics::CFreeformItem Item(A - Normal * Half, A + Normal * Half, B - Normal * Half, B + Normal * Half);
-		pGraphics->TextureClear();
-		pGraphics->QuadsBegin();
-		pGraphics->SetColor(Paint);
-		pGraphics->QuadsDrawFreeform(&Item, 1);
-		pGraphics->QuadsEnd();
-		DrawEllipse(pGraphics, A, vec2(Half, Half), 0.0f, Paint);
-		DrawEllipse(pGraphics, B, vec2(Half, Half), 0.0f, Paint);
-	};
-
+	// the hands of a tee are small balls with a dark edge, like its feet; there are no arms
 	const ColorRGBA Outline(0.07f, 0.05f, 0.10f, Alpha);
-	const ColorRGBA Fill(Color.r, Color.g, Color.b, Alpha);
-	const ColorRGBA HandFill(std::min(1.0f, Color.r + 0.06f), std::min(1.0f, Color.g + 0.06f), std::min(1.0f, Color.b + 0.06f), Alpha);
-	for(int Pass = 0; Pass < 2; Pass++)
+	const ColorRGBA Fill(std::min(1.0f, Color.r + 0.04f), std::min(1.0f, Color.g + 0.04f), std::min(1.0f, Color.b + 0.04f), Alpha);
+	for(int Side = -1; Side <= 1; Side += 2)
 	{
-		for(int Side = -1; Side <= 1; Side += 2)
-		{
-			const vec2 Shoulder(Side * 0.30f, 0.12f);
-			const vec2 Hand = Side < 0 ? Pose.m_HandL : Pose.m_HandR;
-			const vec2 D = Hand - Shoulder;
-			const float Dist = length(D);
-			// the bones stretch a little when the hand is further away than they reach
-			const float Bone = std::max(0.27f, Dist * 0.5f * 1.03f);
-			const float Rise = std::sqrt(std::max(0.0f, Bone * Bone - Dist * Dist * 0.25f));
-			vec2 Perp = Dist > 0.001f ? vec2(-D.y, D.x) / Dist : vec2(0.0f, 1.0f);
-			const vec2 Want(Side * 0.6f, 0.8f * Pose.m_Bend);
-			if(dot(Perp, Want) < 0.0f)
-				Perp = -Perp;
-			const vec2 Elbow = Shoulder + D * 0.5f + Perp * Rise;
-			const vec2 P0 = Place(Shoulder), P1 = Place(Elbow), P2 = Place(Hand);
-			if(Pass == 0)
-			{
-				Limb(P0, P1, S * 0.155f, Outline);
-				Limb(P1, P2, S * 0.155f, Outline);
-				DrawEllipse(pGraphics, P2, vec2(S * 0.105f, S * 0.105f), 0.0f, Outline);
-			}
-			else
-			{
-				Limb(P0, P1, S * 0.105f, Fill);
-				Limb(P1, P2, S * 0.105f, Fill);
-				DrawEllipse(pGraphics, P2, vec2(S * 0.085f, S * 0.085f), 0.0f, HandFill);
-			}
-		}
+		vec2 Hand = Side < 0 ? Pose.m_HandL : Pose.m_HandR;
+		// they stay close to the body
+		constexpr float MaxReach = 0.66f;
+		const float Reach = length(Hand);
+		if(Reach > MaxReach)
+			Hand = Hand / Reach * MaxReach;
+		// and they flap to the beat of the dance
+		const float Phase = Pose.m_Time * 12.0f + Side * 1.9f;
+		Hand += vec2(std::sin(Phase), std::cos(Phase * 0.83f + 1.1f)) * 0.06f;
+		const vec2 P = Place(Hand);
+		DrawEllipse(pGraphics, P, vec2(S * 0.118f, S * 0.118f), 0.0f, Outline);
+		DrawEllipse(pGraphics, P, vec2(S * 0.094f, S * 0.094f), 0.0f, Fill);
 	}
 }
 

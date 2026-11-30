@@ -109,4 +109,15 @@ void CMenus::RenderSettingsSound(CUIRect MainView)
 		MainView.HSplitTop(20.0f, &Button, &MainView);
 		Ui()->DoScrollbarOption(&g_Config.m_SndBackgroundMusicVolume, &g_Config.m_SndBackgroundMusicVolume, &Button, Localize("Background music volume"), 0, 100, &CUi::ms_LogarithmicScrollbarScale, 0u, "%");
 	}
+
+	// Cr1stal Client: the soundtrack of the main menu
+	{
+		MainView.HSplitTop(5.0f, nullptr, &MainView);
+		MainView.HSplitTop(20.0f, &Button, &MainView);
+		if(DoButton_CheckBox(&g_Config.m_CcMenuMusic, Localize("Music in the main menu"), g_Config.m_CcMenuMusic, &Button))
+			g_Config.m_CcMenuMusic ^= 1;
+		MainView.HSplitTop(5.0f, nullptr, &MainView);
+		MainView.HSplitTop(20.0f, &Button, &MainView);
+		Ui()->DoScrollbarOption(&g_Config.m_CcMenuMusicVolume, &g_Config.m_CcMenuMusicVolume, &Button, Localize("Menu music volume"), 0, 100, &CUi::ms_LinearScrollbarScale, 0u, "%");
+	}
 }
