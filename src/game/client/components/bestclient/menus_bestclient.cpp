@@ -4215,7 +4215,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 
 	// Cr1stal Client
 	{
-		const float CrystalBlockHeight = LineSize + MarginSmall + 6.0f * LineSize;
+		const float CrystalBlockHeight = LineSize + MarginSmall + 9.0f * LineSize;
 		CUIRect CrystalBlock;
 		Column.HSplitTop(CrystalBlockHeight, &CrystalBlock, &Column);
 		CUIRect CrystalBlockBg = CrystalBlock;
@@ -4233,6 +4233,13 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcClientBadge, Localize("Show the client avatar next to Cr1stal Client players"), &g_Config.m_CcClientBadge, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcOthersPacks, Localize("Show their game texture packs"), &g_Config.m_CcOthersPacks, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcSharePresence, Localize("Let others see that I use Cr1stal Client"), &g_Config.m_CcSharePresence, &CrystalBlock, LineSize);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcSeasonSnow, Localize("Snow in the main menu during a winter season"), &g_Config.m_CcSeasonSnow, &CrystalBlock, LineSize);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcMenuMusic, Localize("Music in the main menu"), &g_Config.m_CcMenuMusic, &CrystalBlock, LineSize);
+		{
+			CUIRect VolumeRow;
+			CrystalBlock.HSplitTop(LineSize, &VolumeRow, &CrystalBlock);
+			Ui()->DoScrollbarOption(&g_Config.m_CcMenuMusicVolume, &g_Config.m_CcMenuMusicVolume, &VolumeRow, Localize("Menu music volume"), 0, 100, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_DELAYUPDATE, "%");
+		}
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcUpdateCheck, Localize("Check for updates when the game starts"), &g_Config.m_CcUpdateCheck, &CrystalBlock, LineSize);
 		{
 			CCUpdate &Update = GameClient()->m_CUpdate;

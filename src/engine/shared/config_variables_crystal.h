@@ -43,3 +43,6 @@ MACRO_CONFIG_INT(CcRunStatsChat, cc_run_stats_chat, 1, 0, 1, CFGFLAG_CLIENT | CF
 MACRO_CONFIG_INT(CcLobby, cc_lobby, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: let friends invite you to a lobby and show the lobby in the main menu")
 MACRO_CONFIG_STR(CcLobbyServer, cc_lobby_server, 128, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the server where your lobby plays (address)")
 MACRO_CONFIG_STR(CcLobbyServerName, cc_lobby_server_name, 48, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the name of the server where your lobby plays")
+MACRO_CONFIG_INT(CcSeasonSnow, cc_season_snow, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Snow in the main menu while a winter season runs")
+MACRO_CONFIG_INT(CcMenuMusic, cc_menu_music, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Play the own menu soundtrack of the client in the main menu")
+MACRO_CONFIG_INT(CcMenuMusicVolume, cc_menu_music_volume, 45, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Volume of the menu soundtrack")

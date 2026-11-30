@@ -211,6 +211,8 @@ void CGameClient::OnConsoleInit()
 					      &m_CPlaytime, // Cr1stal Client
 					      &m_CKogStats, // Cr1stal Client
 					      &m_CDaily, // Cr1stal Client
+					      &m_CSeason, // Cr1stal Client
+					      &m_CMenuMusic, // Cr1stal Client
 					      &m_CUpdate, // Cr1stal Client
 					      &m_VoiceChat, // bestclient
 					      &m_Hud,

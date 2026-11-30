@@ -19,6 +19,7 @@
 // bestclient
 #include <game/client/components/bestclient/server_map_preview.h>
 // bestclient
+#include <game/client/components/cclient_cosmetics.h>
 #include <game/client/components/community_icons.h>
 #include <game/client/components/mapimages.h>
 #include <game/client/components/menus_ingame_touch_controls.h>
@@ -833,6 +834,28 @@ public:
 	char m_aCcLobbyInvite[MAX_NAME_LENGTH] = "";
 	char m_aCcLobbyServerSearch[64] = "";
 
+	// Cr1stal Client: the main menu (hub) with its tabs, the locker, the battle pass and the quests
+	enum
+	{
+		HUB_TAB_PLAY = 0,
+		HUB_TAB_LOCKER,
+		HUB_TAB_PASS,
+		HUB_TAB_QUESTS,
+		NUM_HUB_TABS,
+	};
+	int m_CcHubTab = HUB_TAB_PLAY;
+	int m_CcHubMenuAction = -1;
+	SPopupMenuId m_CcHubMenuId;
+	static CUi::EPopupMenuFunctionResult PopupCcHubMenu(void *pContext, CUIRect View, bool Active);
+	void RenderCcLocker(CUIRect View);
+	void RenderCcBattlePass(CUIRect View);
+	void RenderCcQuests(CUIRect View);
+	void RenderCcDailyMap(CUIRect Card);
+	// a tee on its pad with its plate, the lobby and the locker draw their people with it
+	void RenderCcStand(const CCCosmetics::SStand &Stand);
+	// the time in seconds for animations of the new menu
+	static float CcMenuTime();
+
 	// Cr1stal Client: statistics page
 	void RenderCcStats(CUIRect MainView);
 	struct SCcStatsEntry
@@ -1020,6 +1043,8 @@ public:
 	void RefreshBrowserTab(bool Force);
 	void ForceRefreshLanPage();
 	void SetShowStart(bool ShowStart);
+	// Cr1stal Client: the main menu of the new design
+	void RenderCcHub(CUIRect Screen);
 	void ShowQuitPopup();
 	void JoinTutorial();
 	void Connect(const char *pAddress);

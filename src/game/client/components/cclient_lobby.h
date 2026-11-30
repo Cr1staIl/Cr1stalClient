@@ -37,6 +37,11 @@ public:
 		int m_Body = 0;
 		int m_Feet = 0;
 		bool m_Leader = false;
+		// the cosmetics of the person (ids of CCSeason), only how the lobby looks
+		std::string m_Emote = "e_none";
+		std::string m_Pad = "p_neon";
+		std::string m_Plate = "n_classic";
+		std::string m_Title = "t_none";
 	};
 	struct SInvite
 	{

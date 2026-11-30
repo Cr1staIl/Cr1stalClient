@@ -1,0 +1,110 @@
+/* Cr1stal Client: how the cosmetics of the lobby are drawn. Based on DDNet, see licence.txt. */
+#ifndef GAME_CLIENT_COMPONENTS_CCLIENT_COSMETICS_H
+#define GAME_CLIENT_COMPONENTS_CCLIENT_COSMETICS_H
+
+#include <base/color.h>
+#include <base/vmath.h>
+
+#include <engine/graphics.h>
+
+class CGameClient;
+
+// Everything here is made of quads (ellipses, diamonds, thin bars), so it is sharp at any resolution.
+namespace CCCosmetics
+{
+
+// ---- shapes ----
+// A filled ellipse, or a ring when InnerScale > 0 (the inner edge is the outer one times InnerScale).
+void DrawEllipse(IGraphics *pGraphics, vec2 Center, vec2 Radius, float InnerScale, ColorRGBA Color);
+void DrawEllipseRing(IGraphics *pGraphics, vec2 Center, vec2 Radius, float Thickness, ColorRGBA Color);
+// A part of a ring, angles in radians
+void DrawEllipseArc(IGraphics *pGraphics, vec2 Center, vec2 Radius, float Thickness, float From, float To, ColorRGBA Color);
+// Faint copies of an ellipse around it, a soft neon glow
+void DrawEllipseGlow(IGraphics *pGraphics, vec2 Center, vec2 Radius, ColorRGBA Color, float Strength);
+void DrawDiamond(IGraphics *pGraphics, vec2 Center, float Width, float Height, float Rotation, ColorRGBA Color);
+void DrawSnowflake(IGraphics *pGraphics, vec2 Center, float Size, float Rotation, ColorRGBA Color);
+// A check mark made of two bars
+void DrawCheck(IGraphics *pGraphics, vec2 Center, float Size, ColorRGBA Color);
+// A sprite of the emoticon texture (EMOTICON_HEARTS ...)
+void DrawEmoticon(CGameClient *pGameClient, int Emoticon, vec2 Center, float Size, float Alpha);
+
+// ---- pads ----
+enum
+{
+	PAD_DECOR_NONE = 0,
+	PAD_DECOR_EMBERS,
+	PAD_DECOR_CRYSTALS,
+	PAD_DECOR_STRIPES,
+	PAD_DECOR_STARS,
+	PAD_DECOR_AURORA,
+	PAD_DECOR_SNOW,
+	PAD_DECOR_CROWN,
+};
+struct SPadStyle
+{
+	ColorRGBA m_Edge;
+	ColorRGBA m_Fill;
+	int m_Decor = PAD_DECOR_NONE;
+};
+SPadStyle PadStyle(const char *pId);
+// Decoration of a pad. Back is drawn before the tee, front after it. Time in seconds.
+void DrawPadDecor(IGraphics *pGraphics, const SPadStyle &Style, vec2 Center, vec2 Radius, float Time, bool Front);
+
+// ---- name plates ----
+struct SPlateStyle
+{
+	ColorRGBA m_Fill;
+	ColorRGBA m_Fill2; // right side when Gradient
+	ColorRGBA m_Edge;
+	ColorRGBA m_Text;
+	float m_Glow = 0.0f;
+	bool m_Gradient = false;
+};
+SPlateStyle PlateStyle(const char *pId);
+
+// ---- emotes ----
+struct SPose
+{
+	vec2 m_Offset = vec2(0.0f, 0.0f);
+	float m_BodyAngle = 0.0f;
+	float m_FeetAngle = 0.0f;
+	vec2 m_BodyScale = vec2(1.0f, 1.0f);
+	vec2 m_FeetScale = vec2(1.0f, 1.0f);
+	int m_Eye = 0; // EMOTE_NORMAL
+};
+// seconds an emote plays, 0 for "no emote"
+float EmoteLength(const char *pId);
+// the pose of the tee T seconds after the emote began (the neutral pose after its end)
+SPose EmotePose(const char *pId, float T, float TeeSize);
+// particles around the tee (snow, hearts, sparks); Mid is the middle of the tee, Feet the middle of its pad
+void DrawEmoteFx(CGameClient *pGameClient, const char *pId, float T, vec2 Mid, vec2 Feet, float TeeSize);
+
+// ---- a tee standing on its pad (lobby and locker) ----
+struct SStand
+{
+	vec2 m_Center = vec2(0.0f, 0.0f); // the middle of the pad
+	float m_Radius = 30.0f; // horizontal radius of the pad
+	const char *m_pSkin = "default";
+	bool m_Custom = false;
+	int m_Body = 0;
+	int m_Feet = 0;
+	const char *m_pName = "";
+	const char *m_pPad = "p_neon";
+	const char *m_pPlate = "n_classic";
+	const char *m_pTitle = "t_none";
+	const char *m_pEmote = "e_none";
+	float m_EmoteT = -1.0f; // seconds since the emote began, below 0 for none
+	bool m_Self = false;
+	bool m_Leader = false;
+	bool m_Happy = false; // happy eyes outside of an emote
+	bool m_NoPlate = false;
+	vec2 m_Look = vec2(1.0f, 0.1f); // where the tee looks at
+	float m_Depth = 0.0f; // 0 in front, 1 and 2 further back (only for the text size)
+};
+
+// snow falling over a rectangle (the menu while a winter season runs)
+void DrawSnow(IGraphics *pGraphics, float X, float Y, float W, float H, float Time, float Alpha);
+
+} // namespace CCCosmetics
+
+#endif

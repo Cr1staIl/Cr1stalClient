@@ -1,5 +1,7 @@
 /* Cr1stal Client: lobby page, your team stands on pads and starts together. Based on DDNet, see licence.txt. */
+#include "cclient_cosmetics.h"
 #include "cclient_lobby.h"
+#include "cclient_season.h"
 #include "cclient_neon.h"
 #include "cclient_style.h"
 #include "menus.h"
@@ -24,49 +26,6 @@
 
 namespace
 {
-
-// A filled ellipse or a ring (InnerScale > 0) made of quads. Everything on this page is geometry,
-// so it stays sharp at any resolution, also in 4K.
-void DrawEllipse(IGraphics *pGraphics, vec2 Center, vec2 Radius, float InnerScale, ColorRGBA Color)
-{
-	if(Color.a <= 0.0f || Radius.x <= 0.0f || Radius.y <= 0.0f)
-		return;
-	constexpr int MAX_SEGMENTS = 96;
-	const int Segments = std::clamp((int)(Radius.x * 3.0f), 48, MAX_SEGMENTS);
-	IGraphics::CFreeformItem aItems[MAX_SEGMENTS];
-	for(int i = 0; i < Segments; i++)
-	{
-		const float A0 = 2.0f * pi * i / Segments;
-		const float A1 = 2.0f * pi * (i + 1) / Segments;
-		const vec2 Dir0(std::cos(A0), std::sin(A0));
-		const vec2 Dir1(std::cos(A1), std::sin(A1));
-		const vec2 Outer0 = Center + vec2(Dir0.x * Radius.x, Dir0.y * Radius.y);
-		const vec2 Outer1 = Center + vec2(Dir1.x * Radius.x, Dir1.y * Radius.y);
-		const vec2 Inner0 = Center + vec2(Dir0.x * Radius.x * InnerScale, Dir0.y * Radius.y * InnerScale);
-		const vec2 Inner1 = Center + vec2(Dir1.x * Radius.x * InnerScale, Dir1.y * Radius.y * InnerScale);
-		aItems[i] = IGraphics::CFreeformItem(Inner0, Outer0, Inner1, Outer1);
-	}
-	pGraphics->TextureClear();
-	pGraphics->QuadsBegin();
-	pGraphics->SetColor(Color);
-	pGraphics->QuadsDrawFreeform(aItems, Segments);
-	pGraphics->QuadsEnd();
-}
-
-void DrawEllipseRing(IGraphics *pGraphics, vec2 Center, vec2 Radius, float Thickness, ColorRGBA Color)
-{
-	DrawEllipse(pGraphics, Center, Radius, std::clamp(1.0f - Thickness / Radius.x, 0.0f, 0.99f), Color);
-}
-
-// faint copies of the shape around it, the same trick as CCNeon::Glow
-void DrawEllipseGlow(IGraphics *pGraphics, vec2 Center, vec2 Radius, ColorRGBA Color, float Strength)
-{
-	for(int i = 7; i >= 1; i--)
-	{
-		const float Grow = i * 1.5f;
-		DrawEllipse(pGraphics, Center, vec2(Radius.x + Grow, Radius.y + Grow * 0.45f), 0.0f, Color.WithAlpha(Color.a * Strength * 0.04f));
-	}
-}
 
 struct SSlot
 {
@@ -155,6 +114,13 @@ void CMenus::RenderCcLobby(CUIRect MainView)
 		Self.m_Body = g_Config.m_ClPlayerColorBody;
 		Self.m_Feet = g_Config.m_ClPlayerColorFeet;
 		Self.m_Leader = IsLeader;
+		{
+			const CCSeason &Season = GameClient()->m_CSeason;
+			Self.m_Emote = Season.Equipped(CCSeason::CAT_EMOTE);
+			Self.m_Pad = Season.Equipped(CCSeason::CAT_PAD);
+			Self.m_Plate = Season.Equipped(CCSeason::CAT_PLATE);
+			Self.m_Title = Season.Equipped(CCSeason::CAT_TITLE);
+		}
 		vPeople.push_back(Self);
 		for(const CCLobby::SMember &Member : Lobby.Members())
 			if(Member.m_Key != Lobby.OwnKey() && (int)vPeople.size() < CCLobby::MAX_MEMBERS)
@@ -247,8 +213,8 @@ void CMenus::RenderCcLobby(CUIRect MainView)
 			const vec2 FloorCenter(Cx, BaseY - 1.0f);
 			const vec2 FloorRadius(std::min(Area.w * 0.48f, aOffset[2] + Rx * 1.5f), Area.h * 0.30f);
 			for(int i = 0; i < 5; i++)
-				DrawEllipse(Graphics(), FloorCenter, vec2(FloorRadius.x * (1.0f - i * 0.17f), FloorRadius.y * (1.0f - i * 0.17f)), 0.0f, CCNeon::NEON.WithAlpha(0.028f));
-			DrawEllipseRing(Graphics(), FloorCenter, FloorRadius, 0.5f, CCNeon::NEON.WithAlpha(0.20f));
+				CCCosmetics::DrawEllipse(Graphics(), FloorCenter, vec2(FloorRadius.x * (1.0f - i * 0.17f), FloorRadius.y * (1.0f - i * 0.17f)), 0.0f, CCNeon::NEON.WithAlpha(0.028f));
+			CCCosmetics::DrawEllipseRing(Graphics(), FloorCenter, FloorRadius, 0.5f, CCNeon::NEON.WithAlpha(0.20f));
 		}
 
 		// slot order: you in the middle, then left, right, left, right
@@ -292,65 +258,76 @@ void CMenus::RenderCcLobby(CUIRect MainView)
 					Clicked = Ui()->DoButtonLogic(&s_aEmptyPads[i], 0, &Hit, BUTTONFLAG_LEFT) != 0;
 				}
 
-				const ColorRGBA Edge = Occupied ? (pMember->m_Leader ? CCNeon::ACCENT_HI : CCNeon::NEON) : CCNeon::TEXT_SUB;
-				const float Strength = Occupied ? (IsSelf ? 1.6f : 1.1f) : 0.25f + 1.2f * Hover;
-				DrawEllipseGlow(Graphics(), C, Radius, Occupied ? CCNeon::NEON : CCNeon::TEXT_SUB, Strength);
-
-				// the body of the pad: a flat cylinder
-				const ColorRGBA Side = CCNeon::Rgb(0x0C0911);
-				DrawEllipse(Graphics(), vec2(C.x, C.y + Thick), Radius, 0.0f, Side);
+				if(!Occupied)
 				{
-					CUIRect Band;
-					Band.x = C.x - Radius.x;
-					Band.y = C.y;
-					Band.w = Radius.x * 2.0f;
-					Band.h = Thick;
-					Band.Draw(Side, IGraphics::CORNER_NONE, 0.0f);
+					// an empty pad: dark and quiet until the mouse comes
+					const ColorRGBA Edge = CCNeon::TEXT_SUB;
+					CCCosmetics::DrawEllipseGlow(Graphics(), C, Radius, CCNeon::TEXT_SUB, 0.25f + 1.2f * Hover);
+					const ColorRGBA Side = CCNeon::Rgb(0x0C0911);
+					CCCosmetics::DrawEllipse(Graphics(), vec2(C.x, C.y + Thick), Radius, 0.0f, Side);
+					{
+						CUIRect Band;
+						Band.x = C.x - Radius.x;
+						Band.y = C.y;
+						Band.w = Radius.x * 2.0f;
+						Band.h = Thick;
+						Band.Draw(Side, IGraphics::CORNER_NONE, 0.0f);
+					}
+					CCCosmetics::DrawEllipseRing(Graphics(), vec2(C.x, C.y + Thick), Radius, 0.7f, Edge.WithAlpha(0.12f));
+					CCCosmetics::DrawEllipse(Graphics(), C, Radius, 0.0f, CCNeon::Rgb(0x17121E));
+					CCCosmetics::DrawEllipseRing(Graphics(), C, Radius, 1.3f, Edge.WithAlpha(0.30f + 0.5f * Hover));
+					CCCosmetics::DrawEllipseRing(Graphics(), C, vec2(Radius.x * 0.72f, Radius.y * 0.72f), 0.6f, Edge.WithAlpha(0.12f));
 				}
-				DrawEllipseRing(Graphics(), vec2(C.x, C.y + Thick), Radius, 0.7f, Edge.WithAlpha(Occupied ? 0.45f : 0.12f));
-				DrawEllipse(Graphics(), C, Radius, 0.0f, Occupied ? CCNeon::Lerp(CCNeon::Rgb(0x1A1322), CCNeon::ACCENT_LO, IsSelf ? 0.55f : 0.35f) : CCNeon::Rgb(0x17121E));
-				DrawEllipseRing(Graphics(), C, Radius, 1.3f, Edge.WithAlpha(Occupied ? 1.0f : 0.30f + 0.5f * Hover));
-				DrawEllipseRing(Graphics(), C, vec2(Radius.x * 0.72f, Radius.y * 0.72f), 0.6f, Edge.WithAlpha(Occupied ? 0.45f : 0.12f));
 
 				if(Occupied)
 				{
-					// the tee stands on the pad and looks at the mouse
-					CTeeRenderInfo TeeInfo;
-					TeeInfo.Apply(GameClient()->m_Skins.Find(pMember->m_Skin.c_str()));
-					TeeInfo.ApplyColors(pMember->m_Custom, pMember->m_Body, pMember->m_Feet);
-					TeeInfo.m_Size = Rx * Slot.m_Scale * 1.35f;
-					const CAnimState *pIdle = CAnimState::GetIdle();
-					vec2 OffsetToMid;
-					CRenderTools::GetRenderTeeOffsetToRenderedTee(pIdle, &TeeInfo, OffsetToMid);
-					const float MidY = C.y - TeeInfo.m_Size * 0.50f + Radius.y * 0.15f;
-					const vec2 TeePos(C.x, MidY + OffsetToMid.y);
-					vec2 Dir = Ui()->MousePos() - vec2(C.x, MidY);
-					Dir = length(Dir) < 1.0f ? vec2(1.0f, 0.1f) : normalize(Dir);
-					RenderTools()->RenderTee(pIdle, &TeeInfo, Launching ? EMOTE_HAPPY : EMOTE_NORMAL, Dir, TeePos);
+					CCCosmetics::SStand Stand;
+					Stand.m_Center = C;
+					Stand.m_Radius = Radius.x;
+					Stand.m_pSkin = pMember->m_Skin.c_str();
+					Stand.m_Custom = pMember->m_Custom;
+					Stand.m_Body = pMember->m_Body;
+					Stand.m_Feet = pMember->m_Feet;
+					Stand.m_pName = pMember->m_Name.c_str();
+					Stand.m_pPad = pMember->m_Pad.c_str();
+					Stand.m_pPlate = pMember->m_Plate.c_str();
+					Stand.m_pTitle = pMember->m_Title.c_str();
+					Stand.m_pEmote = pMember->m_Emote.c_str();
+					Stand.m_Self = IsSelf;
+					Stand.m_Leader = pMember->m_Leader;
+					Stand.m_Happy = Launching;
+					Stand.m_Look = Ui()->MousePos();
+					Stand.m_Depth = Slot.m_Depth;
 
-					// the name plate
-					const float NameSize = 8.5f * (0.88f + 0.12f * Slot.m_Scale);
-					const float IconW = pMember->m_Leader ? 9.0f : 0.0f;
-					const float PlateW = std::clamp(TextRender()->TextWidth(NameSize, pMember->m_Name.c_str()) + 12.0f + IconW, 34.0f, Radius.x * 2.5f);
-					CUIRect Plate;
-					Plate.w = PlateW;
-					Plate.h = 12.5f;
-					Plate.x = C.x - PlateW / 2.0f;
-					Plate.y = C.y + Radius.y + Thick + 3.0f;
+					// everybody plays the emote now and then, you also when you click your tee
+					const float EmoteLength = CCCosmetics::EmoteLength(Stand.m_pEmote);
+					const float Now = CcMenuTime();
 					if(IsSelf)
-						CCNeon::Glow(Plate, Plate.h / 2.0f, CCNeon::NEON, 0.7f, IGraphics::CORNER_ALL, 1.0f, 3);
-					CCNeon::DrawFramed(Plate, IsSelf ? ColorRGBA(CCNeon::ACCENT.r, CCNeon::ACCENT.g, CCNeon::ACCENT.b, 0.40f) : CCNeon::ELEVATED, IsSelf ? CCNeon::PRIMARY_EDGE : CCNeon::LINE, Plate.h / 2.0f);
-					CUIRect NameRect = Plate;
-					if(pMember->m_Leader)
 					{
-						CUIRect IconRect;
-						NameRect.VSplitLeft(IconW + 4.0f, &IconRect, &NameRect);
-						IconRect.VSplitLeft(IconRect.w - 1.0f, &IconRect, nullptr);
-						IconLabel(IconRect, FontIcon::STAR, 6.0f, CCNeon::ACCENT_TEXT);
+						static float s_SelfEmoteStart = -100.0f;
+						float T = Now - s_SelfEmoteStart;
+						if(T < 0.0f || T > EmoteLength + 7.0f)
+						{
+							s_SelfEmoteStart = Now;
+							T = 0.0f;
+						}
+						Stand.m_EmoteT = T;
+						static CButtonContainer s_SelfTee;
+						CUIRect TeeHit;
+						TeeHit.x = C.x - Radius.x;
+						TeeHit.y = C.y - Radius.x * 1.8f;
+						TeeHit.w = Radius.x * 2.0f;
+						TeeHit.h = Radius.x * 1.8f;
+						if(!Picking && Ui()->DoButtonLogic(&s_SelfTee, 0, &TeeHit, BUTTONFLAG_LEFT))
+							s_SelfEmoteStart = Now;
 					}
 					else
-						NameRect.VMargin(4.0f, &NameRect);
-					Label(NameRect, pMember->m_Name.c_str(), NameSize, pMember->m_Leader ? TEXTALIGN_ML : TEXTALIGN_MC, CCNeon::TEXT);
+					{
+						const float Period = EmoteLength + 6.0f + i * 1.3f;
+						const float T = std::fmod(Now + i * 2.9f, Period);
+						Stand.m_EmoteT = T < EmoteLength ? T : -1.0f;
+					}
+					RenderCcStand(Stand);
 				}
 				else if(Enabled)
 				{
@@ -360,9 +337,9 @@ void CMenus::RenderCcLobby(CUIRect MainView)
 					Plus.h = Plus.w;
 					Plus.x = C.x - Plus.w / 2.0f;
 					Plus.y = C.y - Plus.h / 2.0f - Radius.y * 0.1f;
-					DrawEllipseGlow(Graphics(), vec2(C.x, Plus.y + Plus.h / 2.0f), vec2(Plus.w / 2.0f, Plus.h / 2.0f), CCNeon::NEON, Hover * 1.4f);
-					DrawEllipse(Graphics(), vec2(C.x, Plus.y + Plus.h / 2.0f), vec2(Plus.w / 2.0f, Plus.h / 2.0f), 0.0f, CCNeon::Lerp(CCNeon::ELEVATED, CCNeon::ACCENT, Hover));
-					DrawEllipseRing(Graphics(), vec2(C.x, Plus.y + Plus.h / 2.0f), vec2(Plus.w / 2.0f, Plus.h / 2.0f), 0.6f, ColorRGBA(1.0f, 1.0f, 1.0f, 0.18f + 0.3f * Hover));
+					CCCosmetics::DrawEllipseGlow(Graphics(), vec2(C.x, Plus.y + Plus.h / 2.0f), vec2(Plus.w / 2.0f, Plus.h / 2.0f), CCNeon::NEON, Hover * 1.4f);
+					CCCosmetics::DrawEllipse(Graphics(), vec2(C.x, Plus.y + Plus.h / 2.0f), vec2(Plus.w / 2.0f, Plus.h / 2.0f), 0.0f, CCNeon::Lerp(CCNeon::ELEVATED, CCNeon::ACCENT, Hover));
+					CCCosmetics::DrawEllipseRing(Graphics(), vec2(C.x, Plus.y + Plus.h / 2.0f), vec2(Plus.w / 2.0f, Plus.h / 2.0f), 0.6f, ColorRGBA(1.0f, 1.0f, 1.0f, 0.18f + 0.3f * Hover));
 					IconLabel(Plus, FontIcon::PLUS, 8.0f, CCNeon::TEXT);
 					CUIRect Caption;
 					Caption.w = Radius.x * 2.0f;

@@ -1354,6 +1354,7 @@ set(EXPECTED_DATA
   assets/entities/comfort/ddnet.png
   assets/entities/license.txt
   assets/game/game_06.png
+  audio/cclient_menu.opus
   audio/foley_body_impact-01.wv
   audio/foley_body_impact-02.wv
   audio/foley_body_impact-03.wv
@@ -3053,8 +3054,18 @@ if(CLIENT)
     components/cclient_update.cpp
     components/cclient_update.h
     components/cclient_neon.h
+    components/cclient_menumusic.cpp
+    components/cclient_menumusic.h
+    components/cclient_cosmetics.cpp
+    components/cclient_cosmetics.h
+    components/cclient_season.cpp
+    components/cclient_season.h
     components/cclient_style.cpp
     components/cclient_style.h
+    components/menus_cc_hub.cpp
+    components/menus_cc_locker.cpp
+    components/menus_cc_season.cpp
+    components/menus_cc_ui.h
     components/menus_cc_lobby.cpp
     components/menus_cc_stats.cpp
     components/bestclient/clientindicator/presence_cache.cpp

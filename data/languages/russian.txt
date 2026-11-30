@@ -3327,3 +3327,257 @@ Nobody else is online right now
 
 Connecting...
 == Соединение...
+
+%d / %d SP to the next tier
+== %d / %d ОС до следующей ступени
+
+%d d %d h
+== %d д %d ч
+
+%d min
+== %d мин
+
+%d season points
+== %d очков сезона
+
+All tiers reached
+== Все ступени пройдены
+
+Aurora
+== Аврора
+
+Aurora plate
+== Табличка «Аврора»
+
+Battle pass
+== Боевой пропуск
+
+Battle pass tier %d
+== Ступень боевого пропуска %d
+
+Candy cane
+== Леденец
+
+Candy plate
+== Леденцовая табличка
+
+Classic plate
+== Классическая табличка
+
+Client level %d
+== Уровень клиента %d
+
+Common
+== Обычный
+
+Crystal
+== Кристалл
+
+Crystal crown
+== Хрустальная корона
+
+Crystal dance
+== Танец кристалла
+
+Crystal plate
+== Хрустальная табличка
+
+Daily quests
+== Ежедневные задания
+
+Earn %d KoG points on new maps
+== Заработайте %d очков KoG на новых картах
+
+Ember
+== Жар
+
+Ember plate
+== Табличка «Жар»
+
+[Locker]
+Emotes
+== Эмоции
+
+Ends in %s
+== Закончится через %s
+
+Epic
+== Эпический
+
+Equipped
+== Надето
+
+Every tier unlocks a cosmetic for your tee. Wear them in the locker.
+== Каждая ступень открывает косметику для вашей тишки. Надевайте её в шкафчике.
+
+Extremal
+== Экстремал
+
+Finish %d map
+== Пройдите %d карту
+
+Finish %d maps
+== Пройдите карт: %d
+
+Finish a map of Hard or higher
+== Пройдите карту сложности Hard и выше
+
+Finish the map of the day
+== Пройдите карту дня
+
+Fireworks
+== Фейерверк
+
+Free
+== Доступно сразу
+
+Freeze walker
+== Ходок по фризу
+
+Frost plate
+== Морозная табличка
+
+Frost ring
+== Ледяное кольцо
+
+Frostbite
+== Обморожение
+
+Frozen shiver
+== Дрожь от холода
+
+Gift giver
+== Даритель подарков
+
+Gold plate
+== Золотая табличка
+
+Golden star
+== Золотая звезда
+
+Gores master
+== Мастер горс
+
+Heart pop
+== Взрыв сердец
+
+Hooksman
+== Хукер
+
+Jingle hop
+== Звонкий прыжок
+
+Legend
+== Легенда
+
+Legendary
+== Легендарный
+
+Let others see that I use Cr1stal Client
+== Показывать другим, что я играю с Cr1stal Client
+
+Locker
+== Шкафчик
+
+Menu music volume
+== Громкость музыки меню
+
+Midnight crystal
+== Полуночный кристалл
+
+Midwinter
+== Разгар зимы
+
+Music in the main menu
+== Музыка в главном меню
+
+Neon ring
+== Неоновое кольцо
+
+New Year
+== Новый год
+
+New Year pro
+== Новогодний профи
+
+New quests in %s
+== Новые задания через %s
+
+No emote
+== Без эмоции
+
+No title
+== Без звания
+
+[Locker]
+Pads
+== Подиумы
+
+[Locker]
+Plates
+== Таблички
+
+Play %d minutes
+== Играйте %d мин.
+
+Quest done: +%d season points
+== Задание выполнено: +%d очков сезона
+
+Quests
+== Задания
+
+Rare
+== Редкий
+
+Santa's helper
+== Помощник Санты
+
+Season
+== Сезон
+
+Servers
+== Серверы
+
+Show the client avatar next to Cr1stal Client players
+== Показывать аватар клиента рядом с игроками Cr1stal Client
+
+Show their game texture packs
+== Показывать их игровые текстуры
+
+Snow flurry
+== Снегопад
+
+Snow globe
+== Снежный шар
+
+Snow hooker
+== Снежный хукер
+
+Snow in the main menu during a winter season
+== Снег в главном меню во время зимнего сезона
+
+Spin
+== Вращение
+
+Starts in %s
+== Начнётся через %s
+
+The season has ended
+== Сезон закончился
+
+Tier %d of %d
+== Ступень %d из %d
+
+[Locker]
+Titles
+== Звания
+
+Unlocked
+== Открыто
+
+Wave
+== Приветствие
+
+and one more
+== и ещё одна
+

@@ -592,9 +592,13 @@ void CCLobby::PublishLobby()
 	}
 
 	str_format(aPath, sizeof(aPath), "lb/%s/m/%s", m_aLobby, m_aOwnKey);
-	str_format(aBody, sizeof(aBody), "{\"n\":\"%s\",\"sk\":\"%s\",\"b\":%d,\"f\":%d,\"c\":%d,\"t\":{\".sv\":\"timestamp\"}}",
+	const CCSeason &Season = GameClient()->m_CSeason;
+	char aEmote[48], aPad[48], aPlate[48], aTitle[48];
+	str_format(aBody, sizeof(aBody), "{\"n\":\"%s\",\"sk\":\"%s\",\"b\":%d,\"f\":%d,\"c\":%d,\"em\":\"%s\",\"pd\":\"%s\",\"pl\":\"%s\",\"ti\":\"%s\",\"t\":{\".sv\":\"timestamp\"}}",
 		EscapeJson(aEscapedA, sizeof(aEscapedA), m_aOwnName), EscapeJson(aEscapedB, sizeof(aEscapedB), g_Config.m_ClPlayerSkin),
-		g_Config.m_ClPlayerColorBody, g_Config.m_ClPlayerColorFeet, g_Config.m_ClPlayerUseCustomColor ? 1 : 0);
+		g_Config.m_ClPlayerColorBody, g_Config.m_ClPlayerColorFeet, g_Config.m_ClPlayerUseCustomColor ? 1 : 0,
+		EscapeJson(aEmote, sizeof(aEmote), Season.Equipped(CCSeason::CAT_EMOTE)), EscapeJson(aPad, sizeof(aPad), Season.Equipped(CCSeason::CAT_PAD)),
+		EscapeJson(aPlate, sizeof(aPlate), Season.Equipped(CCSeason::CAT_PLATE)), EscapeJson(aTitle, sizeof(aTitle), Season.Equipped(CCSeason::CAT_TITLE)));
 	Put(aPath, aBody);
 }
 
@@ -714,6 +718,16 @@ void CCLobby::ReadLobby()
 				Member.m_Feet = (int)Feet;
 				Member.m_Custom = Custom != 0;
 				Member.m_Leader = Member.m_Key == m_aLobby;
+				// only ids of our own catalog are taken, anything else is the plain look
+				const auto Cosmetic = [&](const char *pField, int Cat) {
+					const char *pId = JsonString(pEntry, pField);
+					const CCSeason::SItem *pItem = pId ? CCSeason::Find(pId) : nullptr;
+					return std::string(pItem && pItem->m_Cat == Cat ? pItem->m_pId : CCSeason::DefaultItem(Cat));
+				};
+				Member.m_Emote = Cosmetic("em", CCSeason::CAT_EMOTE);
+				Member.m_Pad = Cosmetic("pd", CCSeason::CAT_PAD);
+				Member.m_Plate = Cosmetic("pl", CCSeason::CAT_PLATE);
+				Member.m_Title = Cosmetic("ti", CCSeason::CAT_TITLE);
 				vMembers.push_back(Member);
 			}
 		}

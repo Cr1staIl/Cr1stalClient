@@ -2900,3 +2900,323 @@ Nobody else is online right now
 
 Connecting...
 == З'єднання...
+
+%d / %d SP to the next tier
+== %d / %d ОС до наступної ступені
+
+%d d %d h
+== %d д %d год
+
+%d h %d min
+== %d год %d хв
+
+%d min
+== %d хв
+
+%d season points
+== %d очок сезону
+
++150 XP on KoG
+== +150 XP на KoG
+
+All tiers reached
+== Усі ступені пройдено
+
+Aurora
+== Аврора
+
+Aurora plate
+== Табличка «Аврора»
+
+Battle pass
+== Бойовий пропуск
+
+Battle pass tier %d
+== Ступінь бойового пропуску %d
+
+Candy cane
+== Льодяник
+
+Candy plate
+== Льодяникова табличка
+
+Check for updates
+== Перевірити оновлення
+
+Check for updates when the game starts
+== Перевіряти оновлення під час запуску гри
+
+Checking...
+== Перевірка...
+
+Classic plate
+== Класична табличка
+
+Client level %d
+== Рівень клієнта %d
+
+Common
+== Звичайний
+
+Crystal
+== Кристал
+
+Crystal crown
+== Кришталева корона
+
+Crystal dance
+== Танець кристала
+
+Crystal plate
+== Кришталева табличка
+
+Daily quests
+== Щоденні завдання
+
+Downloading update
+== Завантаження оновлення
+
+Earn %d KoG points on new maps
+== Заробіть %d очок KoG на нових картах
+
+Ember
+== Жар
+
+Ember plate
+== Табличка «Жар»
+
+[Locker]
+Emotes
+== Емоції
+
+Ends in %s
+== Закінчиться через %s
+
+Epic
+== Епічний
+
+Equipped
+== Одягнено
+
+Every tier unlocks a cosmetic for your tee. Wear them in the locker.
+== Кожна ступінь відкриває косметику для вашої тішки. Одягайте її в шафці.
+
+Extremal
+== Екстремал
+
+Find a server
+== Знайти сервер
+
+Finish %d map
+== Пройдіть %d карту
+
+Finish %d maps
+== Пройдіть карт: %d
+
+Finish a map of Hard or higher
+== Пройдіть карту складності Hard і вище
+
+Finish the map of the day
+== Пройдіть карту дня
+
+Fireworks
+== Феєрверк
+
+Free
+== Доступно одразу
+
+Freeze walker
+== Ходок по фризу
+
+Frost plate
+== Морозна табличка
+
+Frost ring
+== Крижане кільце
+
+Frostbite
+== Обмороження
+
+Frozen shiver
+== Тремтіння від холоду
+
+Gift giver
+== Даритель подарунків
+
+Gold plate
+== Золота табличка
+
+Golden star
+== Золота зірка
+
+Gores master
+== Майстер горс
+
+Heart pop
+== Вибух сердець
+
+Hooksman
+== Хукер
+
+Jingle hop
+== Дзвінкий стрибок
+
+Legend
+== Легенда
+
+Legendary
+== Легендарний
+
+Let others see that I use Cr1stal Client
+== Показувати іншим, що я граю з Cr1stal Client
+
+Loading...
+== Завантаження...
+
+Locker
+== Шафка
+
+Map of the day
+== Карта дня
+
+Menu music volume
+== Гучність музики меню
+
+Midnight crystal
+== Опівнічний кристал
+
+Midwinter
+== Розпал зими
+
+Music in the main menu
+== Музика в головному меню
+
+Neon ring
+== Неонове кільце
+
+New Year
+== Новий рік
+
+New Year pro
+== Новорічний профі
+
+New menu design (neon)
+== Новий дизайн меню (неон)
+
+New quests in %s
+== Нові завдання через %s
+
+No emote
+== Без емоції
+
+No title
+== Без звання
+
+Nobody has finished it yet. Be the first!
+== Її ще ніхто не пройшов. Будьте першим!
+
+[Locker]
+Pads
+== Подіуми
+
+[Locker]
+Plates
+== Таблички
+
+Play %d minutes
+== Грайте %d хв
+
+Quest done: +%d season points
+== Завдання виконано: +%d очок сезону
+
+Quests
+== Завдання
+
+Rare
+== Рідкісний
+
+Santa's helper
+== Помічник Санти
+
+Season
+== Сезон
+
+Servers
+== Сервери
+
+Show the client avatar next to Cr1stal Client players
+== Показувати аватар клієнта поруч з гравцями Cr1stal Client
+
+Show their game texture packs
+== Показувати їхні ігрові текстури
+
+Snow flurry
+== Сніговій
+
+Snow globe
+== Сніжна куля
+
+Snow hooker
+== Сніговий хукер
+
+Snow in the main menu during a winter season
+== Сніг у головному меню під час зимового сезону
+
+Spin
+== Обертання
+
+Starts in %s
+== Почнеться через %s
+
+Statistics
+== Статистика
+
+The season has ended
+== Сезон закінчився
+
+Tier %d of %d
+== Ступінь %d з %d
+
+[Locker]
+Titles
+== Звання
+
+Unlocked
+== Відкрито
+
+Update
+== Оновлення
+
+Update failed, try again
+== Не вдалося оновити, спробуйте ще раз
+
+Update is ready: see the main menu
+== Оновлення готове: дивіться головне меню
+
+Updates: local build, no updates
+== Оновлення: локальна збірка, без оновлень
+
+Wave
+== Привітання
+
+You have the newest version
+== У вас остання версія
+
+Your version
+== Ваша версія
+
+Yours:
+== Ваш:
+
+and one more
+== і ще одна
+
+new in %d h
+== нова через %d год
+
+new in %d min
+== нова через %d хв
+
+pts
+== очк.
+
