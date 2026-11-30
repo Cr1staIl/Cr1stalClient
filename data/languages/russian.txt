@@ -4365,3 +4365,6 @@ Your own pictures
 invited by %s
 == приглашение от %s
 
+%d XP to go
+== Ещё %d XP
+

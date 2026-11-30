@@ -4028,3 +4028,6 @@ Level
 Points
 == Очки
 
+%d XP to go
+== Ще %d XP
+
