@@ -55,6 +55,33 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 	CCCosmetics::DrawEllipseGlow(Graphics(), vec2(C.x, C.y + Thick * 0.5f), Radius, Pad.m_Edge, (S.m_Self ? 1.9f : 1.3f) * Pulse);
 	CCCosmetics::DrawPadLife(Graphics(), C, Radius, Edge, Time, Energy, S.m_Seed, false);
 
+	// Cr1stal Client: a podium of two steps, the lower step is wider and has small lights
+	const vec2 LowerC(C.x, C.y + Thick * 1.1f);
+	const vec2 LowerR(Radius.x * 1.25f, Radius.y * 1.25f);
+	const float LowerThick = Thick * 0.9f;
+	if(Pad.m_Tiered)
+	{
+		const ColorRGBA Side = CCNeon::Rgb(0x0A0710);
+		CCCosmetics::DrawEllipse(Graphics(), vec2(LowerC.x, LowerC.y + LowerThick), LowerR, 0.0f, Side);
+		CUIRect Band;
+		Band.x = LowerC.x - LowerR.x;
+		Band.y = LowerC.y;
+		Band.w = LowerR.x * 2.0f;
+		Band.h = LowerThick;
+		Band.Draw4(Edge.WithAlpha(0.28f), Edge.WithAlpha(0.28f), Side, Side, IGraphics::CORNER_NONE, 0.0f);
+		CCCosmetics::DrawEllipseRing(Graphics(), vec2(LowerC.x, LowerC.y + LowerThick), LowerR, 0.9f, Edge.WithAlpha(0.45f));
+		CCCosmetics::DrawEllipse(Graphics(), LowerC, LowerR, 0.0f, CCNeon::Lerp(CCNeon::Rgb(0x120D1A), Pad.m_Fill, 0.45f));
+		CCCosmetics::DrawEllipseRing(Graphics(), LowerC, LowerR, std::max(1.2f, S.m_Radius * 0.022f), Edge.WithAlpha(0.85f));
+		for(int i = 0; i < 11; i++)
+		{
+			const float A = pi * (i + 0.5f) / 11.0f;
+			const float On = 0.5f + 0.5f * std::sin(Time * 3.0f - i * 0.7f);
+			const vec2 Light(LowerC.x + std::cos(A) * LowerR.x * 0.985f, LowerC.y + std::sin(A) * LowerR.y + LowerThick * 0.5f);
+			CCCosmetics::DrawGlowDot(Graphics(), Light, S.m_Radius * 0.12f, Pad.m_Rune.WithAlpha(0.5f * On));
+			CCCosmetics::DrawEllipse(Graphics(), Light, vec2(S.m_Radius * 0.018f, S.m_Radius * 0.018f), 0.0f, Pad.m_Rune.WithAlpha(0.45f + 0.55f * On));
+		}
+	}
+
 	// the body of the pad: a flat cylinder with a lit edge
 	const ColorRGBA SideColor = CCNeon::Rgb(0x0A0710);
 	CCCosmetics::DrawEllipse(Graphics(), vec2(C.x, C.y + Thick), Radius, 0.0f, SideColor);
@@ -71,6 +98,23 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 	CCCosmetics::DrawEllipseRing(Graphics(), C, vec2(Radius.x * 1.012f, Radius.y * 1.012f), std::max(2.4f, S.m_Radius * 0.05f), Edge.WithAlpha(0.22f * Pulse));
 	CCCosmetics::DrawEllipseRing(Graphics(), C, Radius, std::max(1.2f, S.m_Radius * 0.026f), Edge);
 	CCCosmetics::DrawEllipseRing(Graphics(), C, vec2(Radius.x * 0.72f, Radius.y * 0.72f), 0.6f, Edge.WithAlpha(0.45f));
+	if(Pad.m_Tiered)
+	{
+		// the turning ring of runes on the top step
+		constexpr int DASHES = 14;
+		const vec2 RuneR(Radius.x * 0.82f, Radius.y * 0.82f);
+		for(int i = 0; i < DASHES; i++)
+		{
+			const float From = Time * 0.6f + i * 2.0f * pi / DASHES;
+			CCCosmetics::DrawEllipseArc(Graphics(), C, RuneR, std::max(1.0f, S.m_Radius * 0.022f), From, From + 2.0f * pi / DASHES * 0.55f, Pad.m_Rune.WithAlpha(0.85f));
+		}
+		CCCosmetics::DrawEllipseRing(Graphics(), C, vec2(Radius.x * 0.62f, Radius.y * 0.62f), 0.6f, Pad.m_Rune.WithAlpha(0.3f + 0.3f * std::sin(Time * 2.5f)));
+		for(int i = 0; i < 6; i++)
+		{
+			const float A = -Time * 0.6f + i * 2.0f * pi / 6.0f;
+			CCCosmetics::DrawDiamond(Graphics(), vec2(C.x + std::cos(A) * Radius.x * 0.92f, C.y + std::sin(A) * Radius.y * 0.92f), S.m_Radius * 0.05f, S.m_Radius * 0.05f * 0.6f, 0.0f, Pad.m_Rune.WithAlpha(0.9f));
+		}
+	}
 	CCCosmetics::DrawPadDecor(Graphics(), Pad, C, Radius, Time, false);
 
 	// the tee, it breathes a little
@@ -137,7 +181,7 @@ void CMenus::RenderCcStand(const CCCosmetics::SStand &S)
 	if(S.m_PlateAbove)
 		PlateRect.y = MidY - TeeInfo.m_Size * (0.62f + CCCosmetics::HatHeight(S.m_pHat)) - PlateH - (S.m_pStatus[0] ? NameSize * 1.05f : 0.0f) - (HasTitle ? 8.5f : 0.0f) - 5.0f;
 	else
-		PlateRect.y = C.y + Radius.y + Thick + 3.0f;
+		PlateRect.y = C.y + Radius.y + Thick + 3.0f + (Pad.m_Tiered ? Thick * 1.1f + LowerThick + Radius.y * 0.25f : 0.0f);
 	const float R = PlateRect.h / 2.0f;
 	const bool SelfClassic = S.m_Self && ClassicPlate;
 	const float GlowStrength = SelfClassic ? 0.9f : std::max(Plate.m_Glow, S.m_PlateAbove ? 0.5f : 0.0f);

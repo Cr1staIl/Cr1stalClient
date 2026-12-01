@@ -4828,3 +4828,92 @@ What's new
 not on KoG
 == нет на KoG
 
+Podium
+== Подиум
+
+Equip
+== Надеть
+
+Category
+== Категория
+
+Nothing here yet
+== Здесь пока ничего нет
+
+You have everything here
+== Здесь у тебя уже всё есть
+
+Pick something on the right
+== Выбери что-нибудь справа
+
+Crystal podium
+== Кристальный подиум
+
+Ice podium
+== Ледяной подиум
+
+Stardust podium
+== Подиум звёздной пыли
+
+Lava podium
+== Лавовый подиум
+
+Void portal
+== Портал пустоты
+
+Golden throne
+== Золотой трон
+
+Fire throne
+== Огненный трон
+
+Neon cat ears
+== Неоновые кошачьи ушки
+
+Propeller cap
+== Кепка с пропеллером
+
+Devil horns
+== Рожки дьявола
+
+Heart eyes
+== Глаза-сердечки
+
+Champion medal
+== Медаль чемпиона
+
+Crystal wings
+== Кристальные крылья
+
+Flame aura
+== Огненная аура
+
+Fire ring
+== Огненное кольцо
+
+Crimson flame
+== Багровое пламя
+
+Spark dust
+== Искристая пыль
+
+Red-hot ring
+== Раскалённое кольцо
+
+Blue flame
+== Синее пламя
+
+Toxic flame
+== Токсичное пламя
+
+Violet flame
+== Фиолетовое пламя
+
+Golden fire
+== Золотой огонь
+
+Golden dust
+== Золотая пыль
+
+Hellfire
+== Адское пламя

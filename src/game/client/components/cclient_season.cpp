@@ -2,7 +2,6 @@
 #include "cclient_season.h"
 
 #include "cclient_clan.h"
-
 #include "cclient_daily.h"
 #include "cclient_dailypick.h"
 #include "cclient_playtime.h"
@@ -78,6 +77,14 @@ static const SItem s_aItems[] = {
 	{"p_violet", CCSeason::CAT_PAD, Localizable("Violet nova"), CCSeason::RARITY_EPIC, 29, 0},
 	{"p_sun", CCSeason::CAT_PAD, Localizable("Midnight sun"), CCSeason::RARITY_LEGENDARY, 33, 0},
 	{"p_royal", CCSeason::CAT_PAD, Localizable("Royal stage"), CCSeason::RARITY_LEGENDARY, 40, 0},
+	// podiums of two steps
+	{"p_t_crystal", CCSeason::CAT_PAD, Localizable("Crystal podium"), CCSeason::RARITY_RARE, 0, 2},
+	{"p_t_ice", CCSeason::CAT_PAD, Localizable("Ice podium"), CCSeason::RARITY_RARE, 0, 9},
+	{"p_t_stars", CCSeason::CAT_PAD, Localizable("Stardust podium"), CCSeason::RARITY_EPIC, 0, 16},
+	{"p_t_lava", CCSeason::CAT_PAD, Localizable("Lava podium"), CCSeason::RARITY_EPIC, 0, 22},
+	{"p_t_void", CCSeason::CAT_PAD, Localizable("Void portal"), CCSeason::RARITY_LEGENDARY, 0, 30},
+	{"p_t_gold", CCSeason::CAT_PAD, Localizable("Golden throne"), CCSeason::RARITY_LEGENDARY, 0, 38},
+	{"p_t_fire", CCSeason::CAT_PAD, Localizable("Fire throne"), CCSeason::RARITY_LEGENDARY, 0, 45},
 	// name plates
 	{"n_classic", CCSeason::CAT_PLATE, Localizable("Classic plate"), CCSeason::RARITY_COMMON, 0, 0},
 	{"n_frost", CCSeason::CAT_PLATE, Localizable("Frost plate"), CCSeason::RARITY_COMMON, 1, 0},
@@ -126,6 +133,10 @@ static const SItem s_aItems[] = {
 	{"h_icecrown", CCSeason::CAT_HAT, Localizable("Ice crown"), CCSeason::RARITY_EPIC, 28, 0},
 	{"h_halo", CCSeason::CAT_HAT, Localizable("Halo"), CCSeason::RARITY_LEGENDARY, 35, 0},
 	{"h_tiara", CCSeason::CAT_HAT, Localizable("Crystal tiara"), CCSeason::RARITY_LEGENDARY, 36, 0},
+	{"h_catears", CCSeason::CAT_HAT, Localizable("Neon cat ears"), CCSeason::RARITY_RARE, 0, 6},
+	{"h_propeller", CCSeason::CAT_HAT, Localizable("Propeller cap"), CCSeason::RARITY_RARE, 0, 13},
+	{"h_horns", CCSeason::CAT_HAT, Localizable("Devil horns"), CCSeason::RARITY_EPIC, 0, 21},
+	{"h_crown", CCSeason::CAT_HAT, Localizable("Royal crown"), CCSeason::RARITY_LEGENDARY, 0, 33},
 	// faces: what the tee wears over its eyes and mouth
 	{"f_none", CCSeason::CAT_FACE, Localizable("No face item"), CCSeason::RARITY_COMMON, 0, 0},
 	{"f_shades", CCSeason::CAT_FACE, Localizable("Shades"), CCSeason::RARITY_COMMON, 0, 8},
@@ -135,6 +146,7 @@ static const SItem s_aItems[] = {
 	{"f_beard", CCSeason::CAT_FACE, Localizable("Santa beard"), CCSeason::RARITY_EPIC, 23, 0},
 	{"f_stars", CCSeason::CAT_FACE, Localizable("Star eyes"), CCSeason::RARITY_EPIC, 27, 0},
 	{"f_cyber", CCSeason::CAT_FACE, Localizable("Cyber visor"), CCSeason::RARITY_LEGENDARY, 34, 0},
+	{"f_hearts", CCSeason::CAT_FACE, Localizable("Heart eyes"), CCSeason::RARITY_EPIC, 0, 17},
 	// accessories: scarves, wings and things that float around the tee
 	{"a_none", CCSeason::CAT_ACC, Localizable("No accessory"), CCSeason::RARITY_COMMON, 0, 0},
 	{"a_bow", CCSeason::CAT_ACC, Localizable("Bow tie"), CCSeason::RARITY_COMMON, 0, 7},
@@ -145,6 +157,9 @@ static const SItem s_aItems[] = {
 	{"a_orbit", CCSeason::CAT_ACC, Localizable("Crystal orbit"), CCSeason::RARITY_EPIC, 26, 0},
 	{"a_sprite", CCSeason::CAT_ACC, Localizable("Snow sprite"), CCSeason::RARITY_EPIC, 30, 0},
 	{"a_aura", CCSeason::CAT_ACC, Localizable("Neon aura"), CCSeason::RARITY_LEGENDARY, 37, 0},
+	{"a_medal", CCSeason::CAT_ACC, Localizable("Champion medal"), CCSeason::RARITY_RARE, 0, 11},
+	{"a_crystalwings", CCSeason::CAT_ACC, Localizable("Crystal wings"), CCSeason::RARITY_LEGENDARY, 0, 35},
+	{"a_flameaura", CCSeason::CAT_ACC, Localizable("Flame aura"), CCSeason::RARITY_LEGENDARY, 0, 42},
 	// frames around the picture of the profile: they move
 	{"fr_none", CCSeason::CAT_FRAME, Localizable("No frame"), CCSeason::RARITY_COMMON, 0, 0},
 	{"fr_ring", CCSeason::CAT_FRAME, Localizable("Simple ring"), CCSeason::RARITY_COMMON, 0, 0},
@@ -161,6 +176,17 @@ static const SItem s_aItems[] = {
 	{"fr_halo", CCSeason::CAT_FRAME, Localizable("Crystal halo"), CCSeason::RARITY_LEGENDARY, 47, 0},
 	{"fr_royal", CCSeason::CAT_FRAME, Localizable("Royal crown"), CCSeason::RARITY_LEGENDARY, 49, 0},
 	{"fr_champion", CCSeason::CAT_FRAME, Localizable("Champion's ring"), CCSeason::RARITY_LEGENDARY, 50, 0},
+	// frames of glowing fire
+	{"fr_blaze", CCSeason::CAT_FRAME, Localizable("Fire ring"), CCSeason::RARITY_RARE, 0, 2},
+	{"fr_crimson", CCSeason::CAT_FRAME, Localizable("Crimson flame"), CCSeason::RARITY_RARE, 0, 5},
+	{"fr_sparkring", CCSeason::CAT_FRAME, Localizable("Spark dust"), CCSeason::RARITY_RARE, 0, 8},
+	{"fr_hotring", CCSeason::CAT_FRAME, Localizable("Red-hot ring"), CCSeason::RARITY_RARE, 0, 11},
+	{"fr_bluefire", CCSeason::CAT_FRAME, Localizable("Blue flame"), CCSeason::RARITY_EPIC, 0, 14},
+	{"fr_toxicfire", CCSeason::CAT_FRAME, Localizable("Toxic flame"), CCSeason::RARITY_EPIC, 0, 19},
+	{"fr_violetfire", CCSeason::CAT_FRAME, Localizable("Violet flame"), CCSeason::RARITY_EPIC, 0, 24},
+	{"fr_goldfire", CCSeason::CAT_FRAME, Localizable("Golden fire"), CCSeason::RARITY_LEGENDARY, 0, 29},
+	{"fr_golddust", CCSeason::CAT_FRAME, Localizable("Golden dust"), CCSeason::RARITY_LEGENDARY, 0, 36},
+	{"fr_hellfire", CCSeason::CAT_FRAME, Localizable("Hellfire"), CCSeason::RARITY_LEGENDARY, 0, 50},
 	// banners of the profile: they move too
 	{"bn_dusk", CCSeason::CAT_BANNER, Localizable("Dusk"), CCSeason::RARITY_COMMON, 0, 0},
 	{"bn_mint", CCSeason::CAT_BANNER, Localizable("Mint waves"), CCSeason::RARITY_COMMON, 0, 3},

@@ -216,8 +216,23 @@ void CcDrawItemIcon(IGraphics *pGraphics, CGameClient *pGameClient, const CCHubU
 	case CCSeason::CAT_PAD:
 	{
 		const CCCosmetics::SPadStyle Pad = CCCosmetics::PadStyle(pId);
-		const vec2 Radius(S * 0.42f, S * 0.17f);
-		const vec2 PadC = C + vec2(0.0f, S * 0.06f);
+		const vec2 Radius = Pad.m_Tiered ? vec2(S * 0.34f, S * 0.14f) : vec2(S * 0.42f, S * 0.17f);
+		const vec2 PadC = C + vec2(0.0f, Pad.m_Tiered ? 0.0f : S * 0.06f);
+		if(Pad.m_Tiered)
+		{
+			// the lower step of a podium
+			const vec2 LowC = PadC + vec2(0.0f, S * 0.11f);
+			const vec2 LowR = Radius * 1.25f;
+			CCCosmetics::DrawEllipse(pGraphics, LowC + vec2(0.0f, S * 0.05f), LowR, 0.0f, CCNeon::Rgb(0x0C0911).WithAlpha(Fade));
+			CCCosmetics::DrawEllipse(pGraphics, LowC, LowR, 0.0f, CCNeon::Lerp(CCNeon::Rgb(0x1A1322), Pad.m_Fill, 0.6f).WithAlpha(Fade));
+			CCCosmetics::DrawEllipseRing(pGraphics, LowC, LowR, 0.8f, Pad.m_Rune.WithAlpha(0.8f * Fade));
+			for(int i = 0; i < 7; i++)
+			{
+				const float A = pi * (0.15f + 0.7f * i / 6.0f);
+				const float Blink = 0.5f + 0.5f * std::sin(Time * 3.0f + i * 1.3f);
+				CCCosmetics::DrawGlowDot(pGraphics, LowC + vec2(std::cos(A) * LowR.x * 0.98f, std::sin(A) * LowR.y + S * 0.025f), S * 0.018f, Pad.m_Rune.WithAlpha((0.4f + 0.6f * Blink) * Fade));
+			}
+		}
 		CCCosmetics::DrawEllipseGlow(pGraphics, PadC, Radius, Pad.m_Edge.WithAlpha(Fade), 1.0f);
 		CCCosmetics::DrawEllipse(pGraphics, PadC + vec2(0.0f, S * 0.06f), Radius, 0.0f, CCNeon::Rgb(0x0C0911));
 		CCCosmetics::DrawEllipse(pGraphics, PadC, Radius, 0.0f, CCNeon::Lerp(CCNeon::Rgb(0x1A1322), Pad.m_Fill, 1.0f).WithAlpha(Fade));
@@ -365,49 +380,100 @@ void CcDrawItemIcon(IGraphics *pGraphics, CGameClient *pGameClient, const CCHubU
 	}
 }
 
+// the icon of a category in the list on the right
+static const char *CcCategoryIcon(int Cat)
+{
+	switch(Cat)
+	{
+	case CCSeason::CAT_EMOTE: return FontIcon::COMMENT;
+	case CCSeason::CAT_PAD: return FontIcon::LAYER_GROUP;
+	case CCSeason::CAT_PLATE: return FontIcon::PEN_TO_SQUARE;
+	case CCSeason::CAT_TITLE: return FontIcon::BOOKMARK;
+	case CCSeason::CAT_HAT: return FontIcon::STAR;
+	case CCSeason::CAT_FACE: return FontIcon::EYE;
+	case CCSeason::CAT_ACC: return FontIcon::HEART;
+	case CCSeason::CAT_FRAME: return FontIcon::CIRCLE;
+	case CCSeason::CAT_BANNER: return FontIcon::FLAG_CHECKERED;
+	}
+	return FontIcon::STAR;
+}
+
 void CMenus::RenderCcLocker(CUIRect View)
 {
 	CCSeason &Season = GameClient()->m_CSeason;
 	const CCHubUi H(Ui(), TextRender(), Graphics());
 	const float Time = CcMenuTime();
+	const ColorRGBA Gold = CCNeon::Rgb(0xFFC83D);
 
 	static int s_Cat = CCSeason::CAT_EMOTE;
+	static int s_Filter = 0; // 0 all, 1 unlocked, 2 locked
 	static char s_aaPreview[CCSeason::NUM_CATS][24];
 	static float s_EmoteStart = -100.0f;
-	static CButtonContainer s_TeeButton;
+	static CButtonContainer s_TeeButton, s_EquipButton, s_PadPrev, s_PadNext, s_FrameButton;
+	static CButtonContainer s_aFilterButtons[3];
 	static CButtonContainer s_aCatButtons[CCSeason::NUM_CATS];
 	static std::vector<CButtonContainer> s_vItemButtons;
 	static CScrollRegion s_Scroll;
 	s_vItemButtons.resize(std::max<size_t>(s_vItemButtons.size(), CCSeason::NumItems()));
 
-	// the item that is shown in a category: the one the player looks at when it is locked, else the worn one
+	// the item that is shown in a category: the one the player picked to look at, else the worn one
 	const auto Shown = [&](int Cat) -> const char * {
-		const CCSeason::SItem *pPreview = s_aaPreview[Cat][0] ? CCSeason::Find(s_aaPreview[Cat]) : nullptr;
-		if(pPreview && !Season.Owned(*pPreview))
+		if(s_aaPreview[Cat][0] && CCSeason::Find(s_aaPreview[Cat]))
 			return s_aaPreview[Cat];
 		return Season.Equipped(Cat);
 	};
+	const auto Count = [&](int Cat, int *pOwned) {
+		int Total = 0, Owned = 0;
+		for(int i = 0; i < CCSeason::NumItems(); i++)
+		{
+			const CCSeason::SItem &Item = CCSeason::ItemAt(i);
+			if(Item.m_Cat != Cat)
+				continue;
+			Total++;
+			Owned += Season.Owned(Item) ? 1 : 0;
+		}
+		*pOwned = Owned;
+		return Total;
+	};
+	const auto SelectCat = [&](int Cat) {
+		if(Cat == s_Cat)
+			return;
+		// what you only looked at goes back to what you wear
+		s_aaPreview[s_Cat][0] = '\0';
+		s_Cat = Cat;
+	};
+	const auto Pick = [&](const CCSeason::SItem &Item, bool Equip) {
+		str_copy(s_aaPreview[Item.m_Cat], Item.m_pId);
+		if(Equip && Season.Owned(Item))
+			Season.Equip(Item.m_Cat, Item.m_pId);
+		if(Item.m_Cat == CCSeason::CAT_EMOTE)
+			s_EmoteStart = Time;
+	};
 
-	CUIRect Left, Right;
-	View.VSplitLeft(std::clamp(View.w * 0.38f, 170.0f, 230.0f), &Left, &Right);
-	Right.VSplitLeft(10.0f, nullptr, &Right);
+	CUIRect Left, Middle, Cats;
+	View.VSplitLeft(std::clamp(View.w * 0.3f, 165.0f, 220.0f), &Left, &Middle);
+	Middle.VSplitLeft(8.0f, nullptr, &Middle);
+	Middle.VSplitRight(std::clamp(View.w * 0.17f, 92.0f, 124.0f), &Middle, &Cats);
+	Middle.VSplitRight(8.0f, &Middle, nullptr);
 
 	// =====================================================================
-	// your tee on its pad and what you look at
+	// your tee on its pad, and the card of what you look at
 	// =====================================================================
 	{
 		CUIRect Body = H.Card(Left, CCStyle::Upper(Localize("Locker")).c_str());
 		CUIRect Stage, Info;
-		Body.HSplitBottom(58.0f, &Stage, &Info);
+		Body.HSplitBottom(84.0f, &Stage, &Info);
+		Stage.HSplitBottom(4.0f, &Stage, nullptr);
+		CCNeon::DrawFramed(Stage, CCNeon::INPUT.WithAlpha(0.55f), CCNeon::LINE, CCNeon::Scaled(6.0f, Stage));
 
 		const bool ProfileView = s_Cat == CCSeason::CAT_FRAME || s_Cat == CCSeason::CAT_BANNER;
 		if(ProfileView)
 		{
 			// the profile as it will look: the banner, the picture in its frame and the name
 			CUIRect Card = Stage;
-			Card.Margin(2.0f, &Card);
+			Card.Margin(3.0f, &Card);
 			CUIRect BannerRect;
-			Card.HSplitTop(Card.h * 0.5f, &BannerRect, nullptr);
+			Card.HSplitTop(Card.h * 0.48f, &BannerRect, nullptr);
 			CCProfileArt::DrawBanner(Graphics(), Ui(), BannerRect, Shown(CCSeason::CAT_BANNER), Time, 6.0f);
 			CCNeon::DrawTube(BannerRect, 6.0f, CCNeon::PRIMARY_EDGE.WithAlpha(0.4f), 0.6f);
 			const char *pFrame = Shown(CCSeason::CAT_FRAME);
@@ -418,11 +484,7 @@ void CMenus::RenderCcLocker(CUIRect View)
 			CCCosmetics::DrawEllipse(Graphics(), Mid, vec2(R + 2.0f, R + 2.0f), 0.0f, CCNeon::Rgb(0x0C0911));
 			CCCosmetics::DrawEllipse(Graphics(), Mid, vec2(R, R), 0.0f, ColorRGBA(0.2f, 0.14f, 0.3f, 1.0f));
 			if(g_Config.m_CcPreviewTees)
-			{
-				Ui()->ClipEnable(&Stage);
 				CcDrawPreviewTee(Graphics(), GameClient(), vec2(Mid.x, Mid.y - R * 0.05f), R * 1.25f, "e_none", -1.0f, CCCosmetics::SDress(), Time, 1.0f, vec2(1.0f, 0.12f));
-				Ui()->ClipDisable();
-			}
 			CCProfileArt::DrawFrame(Graphics(), Mid, R, pFrame, Time);
 			Ui()->ClipDisable();
 			CUIRect NameRect = Card;
@@ -433,12 +495,18 @@ void CMenus::RenderCcLocker(CUIRect View)
 		}
 		else
 		{
+			// the pad switch sits at the bottom of the stage
+			CUIRect PadBar;
+			Stage.HSplitBottom(18.0f, &Stage, &PadBar);
+			PadBar.VMargin(4.0f, &PadBar);
+			PadBar.HSplitBottom(2.0f, &PadBar, nullptr);
+
 			CCCosmetics::SStand Stand;
 			// a tall hat must still fit into the picture
 			const float HatH = CCCosmetics::HatHeight(Shown(CCSeason::CAT_HAT));
-			const float Rx = std::clamp(std::min({Stage.w * 0.30f, Stage.h * 0.34f, (Stage.h * 0.64f - 3.0f) / (1.35f * (0.93f + HatH))}), 18.0f, 52.0f);
+			const float Rx = std::clamp(std::min({Stage.w * 0.30f, Stage.h * 0.30f, (Stage.h * 0.60f - 3.0f) / (1.35f * (0.93f + HatH))}), 18.0f, 50.0f);
 			Stand.m_Radius = Rx;
-			Stand.m_Center = vec2(Stage.x + Stage.w / 2.0f, Stage.y + Stage.h * 0.64f);
+			Stand.m_Center = vec2(Stage.x + Stage.w / 2.0f, Stage.y + Stage.h * 0.6f);
 			Stand.m_pSkin = g_Config.m_ClPlayerSkin;
 			Stand.m_Custom = g_Config.m_ClPlayerUseCustomColor != 0;
 			Stand.m_Body = g_Config.m_ClPlayerColorBody;
@@ -475,37 +543,95 @@ void CMenus::RenderCcLocker(CUIRect View)
 			if(Ui()->DoButtonLogic(&s_TeeButton, 0, &TeeHit, BUTTONFLAG_LEFT))
 				s_EmoteStart = Time;
 
+			// the worn frame in a small circle in the corner, a click opens the frames
+			{
+				CUIRect FrameRect;
+				FrameRect.w = 26.0f;
+				FrameRect.h = 26.0f;
+				FrameRect.x = Stage.x + Stage.w - FrameRect.w - 5.0f;
+				FrameRect.y = Stage.y + 5.0f;
+				const char *pFrame = Season.Equipped(CCSeason::CAT_FRAME);
+				const float Reach = CCProfileArt::FrameReach(pFrame);
+				const float R = FrameRect.w * 0.5f / std::max(1.0f, Reach);
+				const vec2 Mid(FrameRect.x + FrameRect.w / 2.0f, FrameRect.y + FrameRect.h / 2.0f);
+				const float Hover = Ui()->HoverAnim(&s_FrameButton);
+				CCCosmetics::DrawEllipse(Graphics(), Mid, vec2(R, R), 0.0f, CCNeon::Lerp(ColorRGBA(0.2f, 0.14f, 0.3f, 1.0f), CCNeon::HOVER, Hover));
+				if(str_comp(pFrame, "fr_none") == 0 || !pFrame[0])
+					CCCosmetics::DrawEllipseRing(Graphics(), Mid, vec2(R, R), 0.8f, CCNeon::TEXT_DIM);
+				else
+					CCProfileArt::DrawFrame(Graphics(), Mid, R, pFrame, Time);
+				if(Ui()->DoButtonLogic(&s_FrameButton, 0, &FrameRect, BUTTONFLAG_LEFT))
+					SelectCat(CCSeason::CAT_FRAME);
+			}
+
+			// ◂ podium ▸ goes through the pads: the ones you have are put on, the others are only shown
+			{
+				std::vector<int> vPads;
+				int Current = 0;
+				for(int i = 0; i < CCSeason::NumItems(); i++)
+				{
+					const CCSeason::SItem &Item = CCSeason::ItemAt(i);
+					if(Item.m_Cat != CCSeason::CAT_PAD)
+						continue;
+					if(str_comp(Item.m_pId, Shown(CCSeason::CAT_PAD)) == 0)
+						Current = (int)vPads.size();
+					vPads.push_back(i);
+				}
+				CUIRect PrevRect, NextRect, NameRect;
+				PadBar.VSplitLeft(PadBar.h, &PrevRect, &NameRect);
+				NameRect.VSplitRight(PadBar.h, &NameRect, &NextRect);
+				int Step = 0;
+				if(H.Button(&s_PadPrev, PrevRect, false, !vPads.empty()))
+					Step = -1;
+				if(H.Button(&s_PadNext, NextRect, false, !vPads.empty()))
+					Step = 1;
+				H.Icon(PrevRect, FontIcon::CHEVRON_LEFT, 7.0f, CCNeon::TEXT_SUB);
+				H.Icon(NextRect, FontIcon::CHEVRON_RIGHT, 7.0f, CCNeon::TEXT_SUB);
+				const CCSeason::SItem *pPad = CCSeason::Find(Shown(CCSeason::CAT_PAD));
+				char aPad[96];
+				str_format(aPad, sizeof(aPad), "%s: %s", Localize("Podium"), pPad ? Localize(pPad->m_pName) : "-");
+				H.Label(NameRect, aPad, 7.5f, TEXTALIGN_MC, pPad && !Season.Owned(*pPad) ? CCNeon::TEXT_DIM : CCNeon::TEXT_SUB);
+				if(Step != 0 && !vPads.empty())
+				{
+					const int Size = (int)vPads.size();
+					Pick(CCSeason::ItemAt(vPads[((Current + Step) % Size + Size) % Size]), true);
+				}
+			}
 		}
 
-		// what you look at: its name, its rarity and how it is unlocked
+		// what you look at: its name, its rarity, how it is unlocked and the button to put it on
 		const CCSeason::SItem *pItem = CCSeason::Find(Shown(s_Cat));
+		CCNeon::DrawFramed(Info, CCNeon::ELEVATED.WithAlpha(0.55f), pItem ? CCSeason::RarityColor(pItem->m_Rarity).WithAlpha(0.35f) : CCNeon::LINE, CCNeon::Scaled(6.0f, Info));
+		CUIRect Inner;
+		Info.Margin(5.0f, &Inner);
 		if(pItem)
 		{
 			const ColorRGBA Rare = CCSeason::RarityColor(pItem->m_Rarity);
 			const bool Owned = Season.Owned(*pItem);
-			CUIRect Line;
-			Info.HSplitTop(14.0f, &Line, &Info);
-			H.Label(Line, Localize(pItem->m_pName), 12.0f, TEXTALIGN_MC, Rare);
-			Info.HSplitTop(10.0f, &Line, &Info);
+			const bool Worn = str_comp(Season.Equipped(pItem->m_Cat), pItem->m_pId) == 0;
+			CUIRect Line, ButtonRect;
+			Inner.HSplitBottom(18.0f, &Inner, &ButtonRect);
+			Inner.HSplitTop(13.0f, &Line, &Inner);
+			H.Label(Line, Localize(pItem->m_pName), 11.0f, TEXTALIGN_MC, Rare);
+			Inner.HSplitTop(10.0f, &Line, &Inner);
 			char aBuf[96];
 			str_format(aBuf, sizeof(aBuf), "%s · %s", Localize(CCSeason::RarityName(pItem->m_Rarity)), Localize(CCSeason::CategoryName(pItem->m_Cat), "Locker"));
-			H.Label(Line, aBuf, 8.0f, TEXTALIGN_MC, CCNeon::TEXT_DIM);
-			Info.HSplitTop(4.0f, nullptr, &Info);
-			Info.HSplitTop(14.0f, &Line, &Info);
+			H.Label(Line, aBuf, 7.5f, TEXTALIGN_MC, CCNeon::TEXT_DIM);
+			Inner.HSplitTop(3.0f, nullptr, &Inner);
+			Inner.HSplitTop(12.0f, &Line, &Inner);
 			if(Owned)
 			{
-				const bool Worn = str_comp(Season.Equipped(pItem->m_Cat), pItem->m_pId) == 0;
 				CUIRect Chip = Line;
-				Chip.w = std::min(Line.w, 80.0f);
+				Chip.w = std::min(Line.w, 76.0f);
 				Chip.x = Line.x + (Line.w - Chip.w) / 2.0f;
-				H.Pill(Chip, Worn ? Localize("Equipped") : Localize("Unlocked"), 8.0f, Worn ? CCNeon::ACCENT_TEXT : CCNeon::TEXT_SUB);
+				H.Pill(Chip, Worn ? Localize("Equipped") : Localize("Unlocked"), 7.5f, Worn ? Gold : CCNeon::TEXT_SUB);
 			}
 			else
 			{
 				char aUnlock[96];
 				Season.UnlockText(*pItem, aUnlock, sizeof(aUnlock));
 				CUIRect IconRect, TextRect;
-				const float TextW = TextRender()->TextWidth(8.5f, aUnlock);
+				const float TextW = std::min(TextRender()->TextWidth(8.0f, aUnlock), Line.w - 14.0f);
 				TextRect = Line;
 				TextRect.w = TextW + 4.0f;
 				TextRect.x = Line.x + (Line.w - TextRect.w) / 2.0f + 6.0f;
@@ -513,74 +639,124 @@ void CMenus::RenderCcLocker(CUIRect View)
 				IconRect.w = 10.0f;
 				IconRect.x = TextRect.x - 11.0f;
 				H.Icon(IconRect, FontIcon::LOCK, 7.0f, CCNeon::TEXT_SUB);
-				H.Label(TextRect, aUnlock, 8.5f, TEXTALIGN_ML, CCNeon::TEXT_SUB);
+				H.Label(TextRect, aUnlock, 8.0f, TEXTALIGN_ML, CCNeon::TEXT_SUB);
 			}
+
+			const bool CanEquip = Owned && !Worn;
+			if(H.Button(&s_EquipButton, ButtonRect, true, CanEquip))
+				Pick(*pItem, true);
+			const char *pButton = Worn ? Localize("Equipped") : Owned ? Localize("Equip") :
+										    Localize("Locked");
+			H.Label(ButtonRect, CCStyle::Upper(pButton).c_str(), 8.0f, TEXTALIGN_MC, CanEquip ? CCNeon::TEXT : CCNeon::TEXT_DIM);
+		}
+		else
+			H.Label(Inner, Localize("Pick something on the right"), 8.0f, TEXTALIGN_MC, CCNeon::TEXT_DIM);
+	}
+
+	// =====================================================================
+	// the categories, one under the other
+	// =====================================================================
+	{
+		CUIRect Body = H.Card(Cats, CCStyle::Upper(Localize("Category")).c_str());
+		const float RowH = std::clamp((Body.h - 3.0f * (CCSeason::NUM_CATS - 1)) / CCSeason::NUM_CATS, 14.0f, 24.0f);
+		for(int Cat = 0; Cat < CCSeason::NUM_CATS; Cat++)
+		{
+			CUIRect Row;
+			Body.HSplitTop(RowH, &Row, &Body);
+			Body.HSplitTop(3.0f, nullptr, &Body);
+			int Owned = 0;
+			const int Total = Count(Cat, &Owned);
+			const bool Selected = s_Cat == Cat;
+			if(Selected)
+				CCNeon::DrawSelected(Row, 5.0f);
+			else
+				CCNeon::DrawSecondary(Row, Ui()->HotItem() == &s_aCatButtons[Cat], Ui()->CheckActiveItem(&s_aCatButtons[Cat]), IGraphics::CORNER_ALL, 5.0f);
+			CUIRect IconRect, Label, Counter;
+			Row.VMargin(5.0f, &Label);
+			Label.VSplitLeft(12.0f, &IconRect, &Label);
+			Label.VSplitLeft(4.0f, nullptr, &Label);
+			Label.VSplitRight(28.0f, &Label, &Counter);
+			const ColorRGBA Color = Selected ? CCNeon::ACCENT_TEXT : CCNeon::TEXT_SUB;
+			H.Icon(IconRect, CcCategoryIcon(Cat), 7.5f, Color);
+			H.Label(Label, Localize(CCSeason::CategoryName(Cat), "Locker"), 8.0f, TEXTALIGN_ML, Selected ? CCNeon::TEXT : CCNeon::TEXT_SUB);
+			char aCount[24];
+			str_format(aCount, sizeof(aCount), "%d/%d", Owned, Total);
+			H.Label(Counter, aCount, 7.0f, TEXTALIGN_MR, Owned == Total ? Gold : CCNeon::TEXT_DIM);
+			if(Ui()->DoButtonLogic(&s_aCatButtons[Cat], 0, &Row, BUTTONFLAG_LEFT))
+				SelectCat(Cat);
 		}
 	}
 
 	// =====================================================================
 	// the things you can wear
 	// =====================================================================
-	CCNeon::DrawGlass(Right, CCNeon::Scaled(8.0f, Right), CCNeon::NEON, 0.5f, 0.74f);
-	CUIRect Body, Tabs;
-	Right.Margin(9.0f, &Body);
-	Body.HSplitTop(29.0f, &Tabs, &Body);
+	CCNeon::DrawGlass(Middle, CCNeon::Scaled(8.0f, Middle), CCNeon::NEON, 0.5f, 0.74f);
+	CUIRect Body, Header;
+	Middle.Margin(9.0f, &Body);
+	Body.HSplitTop(16.0f, &Header, &Body);
 	Body.HSplitTop(7.0f, nullptr, &Body);
-
-	// the categories stand in two rows
-	constexpr int aRowSizes[2] = {5, 4};
-	static_assert(aRowSizes[0] + aRowSizes[1] == CCSeason::NUM_CATS, "every category needs a tab");
 	{
-		int Cat = 0;
-		for(int Row = 0; Row < 2; Row++)
+		// the name of the category, how much of it you have and the filter
+		int Owned = 0;
+		const int Total = Count(s_Cat, &Owned);
+		CUIRect Title, Filters;
+		Header.VSplitRight(std::min(Header.w * 0.55f, 170.0f), &Title, &Filters);
+		CUIRect Name, Counter;
+		const char *pName = Localize(CCSeason::CategoryName(s_Cat), "Locker");
+		const std::string Upper = CCStyle::Upper(pName);
+		Title.VSplitLeft(std::min(Title.w * 0.7f, TextRender()->TextWidth(11.0f, Upper.c_str()) + 6.0f), &Name, &Counter);
+		H.Label(Name, Upper.c_str(), 11.0f, TEXTALIGN_ML, CCNeon::TEXT);
+		char aCount[32];
+		str_format(aCount, sizeof(aCount), "%d / %d", Owned, Total);
+		H.Label(Counter, aCount, 8.0f, TEXTALIGN_ML, CCNeon::TEXT_DIM);
+
+		const char *apFilters[3] = {Localize("All"), Localize("Unlocked"), Localize("Locked")};
+		for(int i = 0; i < 3; i++)
 		{
-			CUIRect RowRect;
-			Tabs.HSplitTop(13.5f, &RowRect, &Tabs);
-			Tabs.HSplitTop(2.0f, nullptr, &Tabs);
-			for(int Index = 0; Index < aRowSizes[Row]; Index++, Cat++)
-			{
-				int Owned = 0, Total = 0;
-				for(int i = 0; i < CCSeason::NumItems(); i++)
-				{
-					const CCSeason::SItem &Item = CCSeason::ItemAt(i);
-					if(Item.m_Cat != Cat)
-						continue;
-					Total++;
-					Owned += Season.Owned(Item) ? 1 : 0;
-				}
-				CUIRect Tab;
-				const int Remaining = aRowSizes[Row] - Index;
-				RowRect.VSplitLeft((RowRect.w - 4.0f * (Remaining - 1)) / Remaining, &Tab, &RowRect);
-				RowRect.VSplitLeft(4.0f, nullptr, &RowRect);
-				const bool Selected = s_Cat == Cat;
-				if(Selected)
-					CCNeon::DrawSelected(Tab, 5.0f);
-				else
-					CCNeon::DrawSecondary(Tab, Ui()->HotItem() == &s_aCatButtons[Cat], Ui()->CheckActiveItem(&s_aCatButtons[Cat]), IGraphics::CORNER_ALL, 5.0f);
-				char aLabel[64];
-				str_format(aLabel, sizeof(aLabel), "%s  %d/%d", CCStyle::Upper(Localize(CCSeason::CategoryName(Cat), "Locker")).c_str(), Owned, Total);
-				H.Label(Tab, aLabel, 7.5f, TEXTALIGN_MC, Selected ? CCNeon::ACCENT_TEXT : CCNeon::TEXT_SUB);
-				if(Ui()->DoButtonLogic(&s_aCatButtons[Cat], 0, &Tab, BUTTONFLAG_LEFT))
-					s_Cat = Cat;
-			}
+			CUIRect Seg;
+			Filters.VSplitLeft((Filters.w - 3.0f * (2 - i)) / (3 - i), &Seg, &Filters);
+			Filters.VSplitLeft(3.0f, nullptr, &Filters);
+			const bool Selected = s_Filter == i;
+			if(Selected)
+				CCNeon::DrawSelected(Seg, 5.0f);
+			else
+				CCNeon::DrawSecondary(Seg, Ui()->HotItem() == &s_aFilterButtons[i], Ui()->CheckActiveItem(&s_aFilterButtons[i]), IGraphics::CORNER_ALL, 5.0f);
+			H.Label(Seg, apFilters[i], 7.5f, TEXTALIGN_MC, Selected ? CCNeon::ACCENT_TEXT : CCNeon::TEXT_SUB);
+			if(Ui()->DoButtonLogic(&s_aFilterButtons[i], 0, &Seg, BUTTONFLAG_LEFT))
+				s_Filter = i;
 		}
 	}
 
 	// the grid
-	const int Cols = std::clamp((int)((Body.w + 4.0f) / 80.0f), 3, 6);
-	const float Gap = 5.0f;
+	const int Cols = std::clamp((int)((Body.w + 4.0f) / 84.0f), 3, 7);
+	const float Gap = 6.0f;
 	const float CardW = (Body.w - 8.0f - Gap * (Cols - 1)) / Cols;
-	const float CardH = std::min(CardW * 0.95f, 70.0f);
+	const float CardH = std::min(CardW * 1.02f, 90.0f);
 	CScrollRegionParams ScrollParams;
 	ScrollParams.m_ScrollUnit = CardH + Gap;
 	s_Scroll.Begin(&Body, &ScrollParams);
 
 	std::vector<int> vItems;
 	for(int i = 0; i < CCSeason::NumItems(); i++)
-		if(CCSeason::ItemAt(i).m_Cat == s_Cat)
-			vItems.push_back(i);
+	{
+		const CCSeason::SItem &Item = CCSeason::ItemAt(i);
+		if(Item.m_Cat != s_Cat)
+			continue;
+		const bool Owned = Season.Owned(Item);
+		if((s_Filter == 1 && !Owned) || (s_Filter == 2 && Owned))
+			continue;
+		vItems.push_back(i);
+	}
+	if(vItems.empty())
+	{
+		CUIRect Empty;
+		Body.HSplitTop(40.0f, &Empty, &Body);
+		s_Scroll.AddRect(Empty);
+		H.Label(Empty, s_Filter == 2 ? Localize("You have everything here") : Localize("Nothing here yet"), 9.0f, TEXTALIGN_MC, CCNeon::TEXT_DIM);
+	}
 
 	int Clicked = -1;
+	bool DoubleClicked = false;
 	for(size_t Index = 0; Index < vItems.size(); Index += Cols)
 	{
 		CUIRect Row;
@@ -603,54 +779,77 @@ void CMenus::RenderCcLocker(CUIRect View)
 			const bool Looked = str_comp(Shown(Item.m_Cat), Item.m_pId) == 0;
 			const ColorRGBA Rare = CCSeason::RarityColor(Item.m_Rarity);
 			const float Hover = Ui()->HoverAnim(&s_vItemButtons[ItemIndex]);
-			const float R = CCNeon::Scaled(6.0f, Card);
+			const float R = CCNeon::Scaled(7.0f, Card);
 
-			if(Worn)
-				CCNeon::Glow(Card, R, Rare, 0.8f, IGraphics::CORNER_ALL, 1.0f, 3);
-			CCNeon::DrawFramed(Card, CCNeon::Lerp(CCNeon::ELEVATED, CCNeon::HOVER, Hover), Looked || Worn ? Rare.WithAlpha(0.9f) : Rare.WithAlpha(0.22f + 0.3f * Hover), R);
+			// the picked card shines gold, the worn one in its rarity
+			if(Looked)
+				CCNeon::Glow(Card, R, Gold, 0.65f + 0.2f * std::sin(Time * 3.0f), IGraphics::CORNER_ALL, 1.0f, 3);
+			else if(Worn)
+				CCNeon::Glow(Card, R, Rare, 0.5f, IGraphics::CORNER_ALL, 1.0f, 2);
+			const ColorRGBA Edge = Looked ? Gold : Worn ? Rare.WithAlpha(0.8f) :
+								      Rare.WithAlpha(0.2f + 0.35f * Hover);
+			CCNeon::DrawFramed(Card, CCNeon::Lerp(CCNeon::ELEVATED, CCNeon::HOVER, Hover), Edge, R, IGraphics::CORNER_ALL, Looked ? 1.0f : 0.5f);
 
-			CUIRect IconArea, NameArea;
-			Card.HSplitBottom(12.0f, &IconArea, &NameArea);
-			IconArea.Margin(3.0f, &IconArea);
+			CUIRect IconArea, NameArea, Bar;
+			Card.HSplitBottom(3.0f, &IconArea, &Bar);
+			IconArea.HSplitBottom(12.0f, &IconArea, &NameArea);
+			IconArea.Margin(4.0f, &IconArea);
 			Ui()->ClipEnable(&Card);
 			CcDrawItemIcon(Graphics(), GameClient(), H, Item, IconArea, Time, !Owned);
 			Ui()->ClipDisable();
 			if(Item.m_Cat != CCSeason::CAT_TITLE)
 			{
-				NameArea.VMargin(3.0f, &NameArea);
+				NameArea.VMargin(4.0f, &NameArea);
 				H.Label(NameArea, Localize(Item.m_pName), 7.5f, TEXTALIGN_MC, Owned ? CCNeon::TEXT : CCNeon::TEXT_DIM);
 			}
+			// the rarity as a thin bar at the bottom
+			Bar.VMargin(R * 0.6f, &Bar);
+			Bar.HSplitTop(1.5f, &Bar, nullptr);
+			Bar.Draw(Rare.WithAlpha(Owned ? 0.9f : 0.4f), IGraphics::CORNER_ALL, 0.75f);
 
 			if(!Owned)
 			{
-				Card.Draw(ColorRGBA(0.03f, 0.02f, 0.05f, 0.35f), IGraphics::CORNER_ALL, R);
+				Card.Draw(ColorRGBA(0.03f, 0.02f, 0.05f, 0.38f), IGraphics::CORNER_ALL, R);
 				CUIRect LockRect;
-				LockRect.w = 10.0f;
-				LockRect.h = 10.0f;
+				LockRect.w = 13.0f;
+				LockRect.h = 13.0f;
 				LockRect.x = Card.x + Card.w - LockRect.w - 3.0f;
 				LockRect.y = Card.y + 3.0f;
-				H.Icon(LockRect, FontIcon::LOCK, 7.0f, CCNeon::TEXT_SUB);
+				LockRect.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.45f), IGraphics::CORNER_ALL, 6.5f);
+				H.Icon(LockRect, FontIcon::LOCK, 6.5f, CCNeon::TEXT_SUB);
+				if(Item.m_Level > 0)
+				{
+					char aLevel[16];
+					str_format(aLevel, sizeof(aLevel), "%s %d", Localize("Lv."), Item.m_Level);
+					CUIRect LevelRect;
+					LevelRect.x = Card.x + 3.0f;
+					LevelRect.y = Card.y + 3.0f;
+					LevelRect.h = 11.0f;
+					LevelRect.w = TextRender()->TextWidth(6.5f, aLevel) + 8.0f;
+					H.Pill(LevelRect, aLevel, 6.5f, CCNeon::TEXT_SUB);
+				}
 			}
 			else if(Worn)
 			{
-				const vec2 Dot(Card.x + Card.w - 8.0f, Card.y + 8.0f);
-				CCCosmetics::DrawEllipse(Graphics(), Dot, vec2(5.0f, 5.0f), 0.0f, Rare);
-				CCCosmetics::DrawCheck(Graphics(), Dot, 6.0f, CCNeon::Rgb(0x0C0911));
+				CUIRect Chip;
+				const char *pWorn = Localize("Equipped");
+				Chip.x = Card.x + 3.0f;
+				Chip.y = Card.y + 3.0f;
+				Chip.h = 11.0f;
+				Chip.w = std::min(Card.w - 6.0f, TextRender()->TextWidth(6.5f, pWorn) + 10.0f);
+				H.Pill(Chip, pWorn, 6.5f, Gold);
 			}
 
 			if(Ui()->DoButtonLogic(&s_vItemButtons[ItemIndex], 0, &Card, BUTTONFLAG_LEFT))
+			{
 				Clicked = ItemIndex;
+				DoubleClicked = Ui()->DoDoubleClickLogic(&s_vItemButtons[ItemIndex]);
+			}
 		}
 	}
 	s_Scroll.End();
 
+	// a click looks at a thing, a double click (or the button) puts it on
 	if(Clicked >= 0)
-	{
-		const CCSeason::SItem &Item = CCSeason::ItemAt(Clicked);
-		str_copy(s_aaPreview[Item.m_Cat], Item.m_pId);
-		if(Season.Owned(Item))
-			Season.Equip(Item.m_Cat, Item.m_pId);
-		if(Item.m_Cat == CCSeason::CAT_EMOTE)
-			s_EmoteStart = Time;
-	}
+		Pick(CCSeason::ItemAt(Clicked), DoubleClicked);
 }
