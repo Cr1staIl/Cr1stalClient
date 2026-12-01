@@ -703,6 +703,7 @@ protected:
 
 	// found in menus_settings_sound.cpp
 	void RenderSettingsSound(CUIRect MainView);
+	void RenderSettingsSoundCrystal(CUIRect View); // Cr1stal Client: devices and the volume of every kind of sound
 
 	// bestclient
 	static float FrozenSkinSettingsHeight();
@@ -777,6 +778,9 @@ protected:
 
 public:
 	const IGraphics::CTextureHandle &BcLogoTexture() const { return m_BcLogoTexture; }
+	// Cr1stal Client: the window "What's new"
+	bool CcPopupFree() const { return m_Popup == POPUP_NONE; }
+	void CcOpenWhatsNew() { m_Popup = POPUP_CC_WHATS_NEW; }
 
 	void RenderBackground();
 
@@ -1058,6 +1062,7 @@ public:
 		POPUP_WARNING,
 		POPUP_SAVE_SKIN,
 		POPUP_STYLE_PICKER, // bestclient
+		POPUP_CC_WHATS_NEW, // Cr1stal Client
 	};
 
 	enum

@@ -269,7 +269,15 @@ bool CSound::OpenDevice(bool AllowFrequencyChange)
 	dbg_assert(m_Device == 0, "Audio device already open");
 
 	SDL_AudioSpec FormatOut;
-	m_Device = SDL_OpenAudioDevice(nullptr, 0, &m_AudioSpec, &FormatOut, AllowFrequencyChange ? SDL_AUDIO_ALLOW_FREQUENCY_CHANGE : 0);
+	// Cr1stal Client: the output device chosen in the settings, the default of the system when it is gone
+	str_copy(m_aOpenedDevice, g_Config.m_CcSndOutputDevice);
+	const char *pDeviceName = m_aOpenedDevice[0] ? m_aOpenedDevice : nullptr;
+	m_Device = SDL_OpenAudioDevice(pDeviceName, 0, &m_AudioSpec, &FormatOut, AllowFrequencyChange ? SDL_AUDIO_ALLOW_FREQUENCY_CHANGE : 0);
+	if(m_Device == 0 && pDeviceName)
+	{
+		log_info("sound", "Could not open the audio device '%s' (%s), using the default device", pDeviceName, SDL_GetError());
+		m_Device = SDL_OpenAudioDevice(nullptr, 0, &m_AudioSpec, &FormatOut, AllowFrequencyChange ? SDL_AUDIO_ALLOW_FREQUENCY_CHANGE : 0);
+	}
 	if(m_Device == 0)
 		return false;
 
@@ -297,6 +305,15 @@ void CSound::UpdateDevice()
 	if(!m_SoundEnabled)
 		return;
 
+	// Cr1stal Client: another output device was chosen, switch to it without a restart
+	if(str_comp(m_aOpenedDevice, g_Config.m_CcSndOutputDevice) != 0)
+	{
+		log_info("sound", "Switching the audio device to '%s'", g_Config.m_CcSndOutputDevice[0] ? g_Config.m_CcSndOutputDevice : "default");
+		str_copy(m_aOpenedDevice, g_Config.m_CcSndOutputDevice);
+		CloseDevice();
+		m_DeviceChanged.store(true, std::memory_order_relaxed);
+	}
+
 	if(m_Device != 0)
 	{
 		if(SDL_GetAudioDeviceStatus(m_Device) != SDL_AUDIO_STOPPED)
@@ -317,6 +334,21 @@ void CSound::UpdateDevice()
 	{
 		log_info("sound", "Audio device connected, using audio driver '%s'", SDL_GetCurrentAudioDriver());
 	}
+}
+
+int CSound::NumDevices(bool Capture)
+{
+	if(SDL_WasInit(SDL_INIT_AUDIO) == 0)
+		return 0;
+	return std::max(0, SDL_GetNumAudioDevices(Capture ? 1 : 0));
+}
+
+const char *CSound::DeviceName(int Index, bool Capture)
+{
+	if(SDL_WasInit(SDL_INIT_AUDIO) == 0)
+		return "";
+	const char *pName = SDL_GetAudioDeviceName(Index, Capture ? 1 : 0);
+	return pName ? pName : "";
 }
 
 bool CSound::HasAudioOutput() const

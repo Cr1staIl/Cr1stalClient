@@ -33,6 +33,8 @@ public:
 
 	EState State() const { return m_State; }
 	int LatestBuild() const { return m_LatestBuild; }
+	// "2.00.75" of the newest build ("#75" when the server does not tell the version)
+	const char *LatestVersion() const { return m_aLatestVersion; }
 	static int CurrentBuild();
 	float Progress() const;
 	// only Windows builds made by GitHub know their number
@@ -43,6 +45,7 @@ public:
 private:
 	EState m_State = EState::NONE;
 	int m_LatestBuild = 0;
+	char m_aLatestVersion[32] = "";
 	int64_t m_LastCheck = 0; // when the version was asked for the last time
 	std::shared_ptr<IHttpRequest> m_pVersionRequest;
 	std::shared_ptr<IHttpRequest> m_pSetupRequest;

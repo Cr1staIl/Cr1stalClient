@@ -713,6 +713,9 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 			}
 			PrevDDTeam = DDTeam;
 
+			// Cr1stal Client: the banner of the player behind his row
+			GameClient()->m_CPlayerCard.RenderRowBanner(Row, pInfo->m_ClientId, RoundRadius);
+
 			// background so it's easy to find the local player or the followed one in spectator mode
 			if((!GameClient()->m_Snap.m_SpecInfo.m_Active && pInfo->m_Local) ||
 				(GameClient()->m_Snap.m_SpecInfo.m_SpectatorId == SPEC_FREEVIEW && pInfo->m_Local) ||

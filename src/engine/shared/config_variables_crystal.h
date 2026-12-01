@@ -83,3 +83,22 @@ MACRO_CONFIG_INT(CcBindConflicts, cc_bind_conflicts, 1, 0, 1, CFGFLAG_CLIENT | C
 MACRO_CONFIG_INT(CcSensGame, cc_sens_game, 0, 0, 3, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: sensitivity converter, the game (0 = CS2, 1 = Valorant, 2 = osu!, 3 = cm/360)")
 MACRO_CONFIG_STR(CcSensValue, cc_sens_value, 16, "1.5", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: sensitivity converter, your sensitivity in the other game (or cm/360)")
 MACRO_CONFIG_INT(CcSensDpi, cc_sens_dpi, 800, 50, 32000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: sensitivity converter, the DPI of your mouse")
+
+// Cr1stal Client: sound
+MACRO_CONFIG_STR(CcSndOutputDevice, cc_snd_output_device, 128, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the audio device for the game sounds (empty = the default device of the system), switches without a restart")
+MACRO_CONFIG_INT(CcSndHook, cc_snd_hook, 100, 0, 150, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: volume of the hook sounds (percent of the game sound volume)")
+MACRO_CONFIG_INT(CcSndJump, cc_snd_jump, 100, 0, 150, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: volume of jumps and landings (percent)")
+MACRO_CONFIG_INT(CcSndWeapons, cc_snd_weapons, 100, 0, 150, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: volume of the weapons and hits (percent)")
+MACRO_CONFIG_INT(CcSndPain, cc_snd_pain, 100, 0, 150, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: volume of the pain sounds, also when shooting in freeze (percent)")
+MACRO_CONFIG_INT(CcSndDeath, cc_snd_death, 100, 0, 150, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: volume of kills and spawns (percent)")
+MACRO_CONFIG_INT(CcSndChat, cc_snd_chat, 100, 0, 150, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: volume of the chat sounds (percent of the chat sound volume)")
+MACRO_CONFIG_INT(CcSndOther, cc_snd_other, 100, 0, 150, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: volume of the other game sounds (pickups, flags, menu)")
+MACRO_CONFIG_INT(CcSndFreeze, cc_snd_freeze, 60, 0, 150, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: volume of the own sound when you get frozen (0 = off)")
+MACRO_CONFIG_INT(CcSndFinish, cc_snd_finish, 70, 0, 150, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: volume of the own sound when you finish a map (0 = off)")
+
+// Cr1stal Client: what's new
+MACRO_CONFIG_INT(CcWhatsNew, cc_whats_new, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show what is new once after the client was updated")
+MACRO_CONFIG_INT(CcWhatsNewSeen, cc_whats_new_seen, 0, 0, 1000000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the version of which the news were seen (set by the client)")
+
+// Cr1stal Client: player card
+MACRO_CONFIG_INT(CcPlayerCard, cc_player_card, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: a card with the banner, frame, level and KoG points of a player when you click him")

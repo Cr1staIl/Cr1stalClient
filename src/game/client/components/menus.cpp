@@ -1583,6 +1583,19 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 		TopAlign = true;
 	}
 	// bestclient
+	else if(m_Popup == POPUP_CC_WHATS_NEW) // Cr1stal Client: draws all of itself
+	{
+		CUIRect Box;
+		const float PopupW = std::min(Screen.w - 120.0f, 620.0f);
+		const float PopupH = std::min(Screen.h - 80.0f, 460.0f);
+		Box.x = Screen.x + (Screen.w - PopupW) * 0.5f;
+		Box.y = Screen.y + (Screen.h - PopupH) * 0.5f;
+		Box.w = PopupW;
+		Box.h = PopupH;
+		if(GameClient()->m_CWhatsNew.RenderWindow(Box))
+			m_Popup = POPUP_NONE;
+		return;
+	}
 
 	CUIRect Box, Part;
 	Box = Screen;

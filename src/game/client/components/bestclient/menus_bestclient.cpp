@@ -4249,7 +4249,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 
 	// Cr1stal Client
 	{
-		const float CrystalBlockHeight = LineSize + MarginSmall + 17.0f * LineSize;
+		const float CrystalBlockHeight = LineSize + MarginSmall + 18.0f * LineSize;
 		CUIRect CrystalBlock;
 		Column.HSplitTop(CrystalBlockHeight, &CrystalBlock, &Column);
 		CUIRect CrystalBlockBg = CrystalBlock;
@@ -4265,6 +4265,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 		CrystalBlock.HSplitTop(MarginSmall, nullptr, &CrystalBlock);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcStyle, Localize("New menu design (neon)"), &g_Config.m_CcStyle, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcClientBadge, Localize("Show the client avatar next to Cr1stal Client players"), &g_Config.m_CcClientBadge, &CrystalBlock, LineSize);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcPlayerCard, Localize("Player card: banner, frame, level and KoG points in the scoreboard"), &g_Config.m_CcPlayerCard, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcOthersPacks, Localize("Show their game texture packs"), &g_Config.m_CcOthersPacks, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcSharePresence, Localize("Let others see that I use Cr1stal Client"), &g_Config.m_CcSharePresence, &CrystalBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcSeasonSnow, Localize("Snow in the main menu during a winter season"), &g_Config.m_CcSeasonSnow, &CrystalBlock, LineSize);
@@ -4866,7 +4867,13 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 	LeftView.HSplitTop(LineSize, &Label, &LeftView);
 	{
 		char aBuild[64];
-		str_format(aBuild, sizeof(aBuild), "%s %d", Localize("Build"), CCLIENT_BUILD);
+		str_format(aBuild, sizeof(aBuild), "%s %s", Localize("Version"), CClientVersionString());
+		// Cr1stal Client: the news of this version can be read again
+		CUIRect NewsButton;
+		Label.VSplitRight(130.0f, &Label, &NewsButton);
+		static CButtonContainer s_WhatsNewButton;
+		if(DoButton_Menu(&s_WhatsNewButton, Localize("What's new"), 0, &NewsButton))
+			GameClient()->m_CWhatsNew.Open();
 		Ui()->DoLabel(&Label, aBuild, 14.0f, TEXTALIGN_ML);
 	}
 

@@ -219,6 +219,9 @@ void CGameClient::OnConsoleInit()
 					      &m_CUpdate, // Cr1stal Client
 					      &m_CChatPlus, // Cr1stal Client
 					      &m_CBindTools, // Cr1stal Client
+					      &m_CSoundsCc, // Cr1stal Client
+					      &m_CWhatsNew, // Cr1stal Client
+					      &m_CPlayerCard, // Cr1stal Client
 					      &m_VoiceChat, // bestclient
 					      &m_Hud,
 					      &m_BestClient, // bestclient

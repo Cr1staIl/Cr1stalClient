@@ -4753,3 +4753,78 @@ and %d more
 cc_toggle only works with actions that are held, like +hook or +fire
 == cc_toggle работает только с действиями, которые удерживают, как +hook или +fire
 
+A new device works at once, no restart needed
+== Новое устройство работает сразу, без перезапуска
+
+Devices
+== Устройства
+
+Finish (own sound)
+== Финиш (свой звук)
+
+Freeze (own sound)
+== Фриз (свой звук)
+
+Game sound
+== Звук игры
+
+Got it
+== Понятно
+
+Headphones (voice chat)
+== Наушники (голосовой чат)
+
+Jumps and landing
+== Прыжки и приземление
+
+Kill and spawn
+== Смерть и появление
+
+Listen
+== Послушать
+
+Lvl -
+== Ур. -
+
+Lvl
+== Ур.
+
+Microphone (voice chat)
+== Микрофон (голосовой чат)
+
+Nothing new in this version
+== В этой версии ничего нового
+
+Other (pickups, menu)
+== Другое (подбор, меню)
+
+Own sounds of Cr1stal Client (0% = off)
+== Свои звуки Cr♱stal Client (0% = выключено)
+
+Pain (shots in freeze)
+== Боль (выстрелы во фризе)
+
+Player card: banner, frame, level and KoG points in the scoreboard
+== Карточка игрока: баннер, рамка, уровень и очки KoG в табе
+
+Show after every update
+== Показывать после каждого обновления
+
+System default
+== Системный по умолчанию
+
+Update %s is available
+== Доступно обновление %s
+
+Volume of every sound
+== Громкость каждого звука
+
+Weapons and hits
+== Оружие и удары
+
+What's new
+== Что нового
+
+not on KoG
+== нет на KoG
+

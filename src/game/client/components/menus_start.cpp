@@ -66,7 +66,7 @@ void CMenusStart::RenderStartMenuClassic(CUIRect MainView)
 				if(State == CCUpdate::EState::FAILED)
 					str_copy(aLabel, Localize("Update failed, try again"));
 				else
-					str_format(aLabel, sizeof(aLabel), "%s (#%d)", Localize("Update Cr1stal Client"), Update.LatestBuild());
+					str_format(aLabel, sizeof(aLabel), "%s (%s)", Localize("Update Cr1stal Client"), Update.LatestVersion());
 				static CButtonContainer s_UpdateButton;
 				if(GameClient()->m_Menus.DoButton_Menu(&s_UpdateButton, aLabel, 0, &UpdateButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.2f, 0.6f, 0.3f, 0.35f)))
 					Update.Start();
@@ -356,7 +356,7 @@ void CMenusStart::RenderStartMenuClassic(CUIRect MainView)
 		char aDDNetBuf[64];
 		char aCrystalBuf[64];
 		str_format(aDDNetBuf, sizeof(aDDNetBuf), "DDNet %s", GAME_RELEASE_VERSION);
-		str_format(aCrystalBuf, sizeof(aCrystalBuf), "Cr\xe2\x99\xb1stal Client %d", (int)CCLIENT_BUILD);
+		str_format(aCrystalBuf, sizeof(aCrystalBuf), "Cr\xe2\x99\xb1stal Client %s", CClientVersionString());
 		(void)VersionLine1;
 		Ui()->DoLabel(&VersionLine2, aDDNetBuf, 14.0f, TEXTALIGN_MR);
 		Ui()->DoLabel(&VersionLine3, aCrystalBuf, 14.0f, TEXTALIGN_MR);

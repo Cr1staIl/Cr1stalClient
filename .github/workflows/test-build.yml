@@ -59,8 +59,11 @@ jobs:
     - name: Build installer
       shell: pwsh
       run: |
+        $major = (Select-String -Path src/game/client/cclient_version.h -Pattern '#define CCLIENT_VERSION_MAJOR (\d+)').Matches[0].Groups[1].Value
+        $minor = (Select-String -Path src/game/client/cclient_version.h -Pattern '#define CCLIENT_VERSION_MINOR (\d+)').Matches[0].Groups[1].Value
+        $env:CC_VERSION = "{0}.{1:D2}.{2}" -f [int]$major, [int]$minor, ${{ github.run_number }}
         choco install innosetup -y --no-progress
-        & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=0.0.${{ github.run_number }}-test" "/DSourceDir=$env:PACKAGE_DIR" other\installer\cr1stalclient.iss
+        & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:CC_VERSION" "/DSourceDir=$env:PACKAGE_DIR" other\installer\cr1stalclient.iss
 
     - name: Upload installer
       uses: actions/upload-artifact@v6
@@ -71,7 +74,9 @@ jobs:
     - name: Write version file
       shell: bash
       run: |
-        echo '{"build": ${{ github.run_number }}}' > installer-out/version.json
+        MAJOR=$(grep -oP '#define CCLIENT_VERSION_MAJOR \K[0-9]+' src/game/client/cclient_version.h)
+        MINOR=$(grep -oP '#define CCLIENT_VERSION_MINOR \K[0-9]+' src/game/client/cclient_version.h)
+        printf '{"build": %d, "version": "%d.%02d.%d"}\n' ${{ github.run_number }} $MAJOR $MINOR ${{ github.run_number }} > installer-out/version.json
         cat installer-out/version.json
 
     # rolling pre-release used by the in-game update button (not shown as the latest release)

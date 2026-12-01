@@ -1,5 +1,7 @@
 /* Cr1stal Client: the menu that opens when you click a player in the scoreboard. Based on DDNet, see licence.txt. */
 #include "cclient_neon.h"
+#include "cclient_playercard.h"
+#include "cclient_profile_art.h"
 #include "scoreboard.h"
 
 #include <base/str.h>
@@ -36,6 +38,7 @@ constexpr float BTN_H = 18.0f;
 constexpr float BTN_GAP = 3.0f;
 constexpr float LABEL_H = 11.0f;
 constexpr float FONT = 10.5f;
+constexpr float STAT_H = 17.0f; // Cr1stal Client: level and KoG points of the card
 
 struct SLayout
 {
@@ -91,6 +94,8 @@ float RowsHeight(int Rows)
 float LayoutHeight(const SLayout &L)
 {
 	float Height = PAD + HEADER_H + GAP;
+	if(g_Config.m_CcPlayerCard)
+		Height += STAT_H + GAP;
 	if(!L.m_Local)
 		Height += ICON_H + GAP;
 	Height += 1.0f + GAP; // divider
@@ -171,15 +176,32 @@ CUi::EPopupMenuFunctionResult CScoreboard::CScoreboardPopupContext::RenderNeon(v
 	const ColorRGBA TextColor = CCNeon::TEXT;
 	auto ResetText = [&]() { pTextRender->TextColor(pTextRender->DefaultTextColor()); };
 
+	// Cr1stal Client: the card of the player (banner, frame, level, KoG points)
+	const CCPlayerCard::SCard *pCard = g_Config.m_CcPlayerCard ? pScoreboard->GameClient()->m_CPlayerCard.Get(pPopupContext->m_ClientId, true) : nullptr;
+	const float CardTime = pScoreboard->Client()->GlobalTime();
+	const bool HasBanner = pCard && !pCard->m_Banner.empty() && pCard->m_Banner != "bn_none";
+	const bool HasFrame = pCard && !pCard->m_Frame.empty() && pCard->m_Frame != "fr_none";
+
 	// header: the tee and the name
 	{
 		CUIRect Header, TeeArea, Names, Line;
 		View.HSplitTop(HEADER_H, &Header, &View);
 		View.HSplitTop(GAP, nullptr, &View);
+		if(HasBanner)
+		{
+			CUIRect BannerRect;
+			Header.Margin(-3.0f, &BannerRect);
+			CCProfileArt::DrawBanner(pScoreboard->Graphics(), pUi, BannerRect, pCard->m_Banner.c_str(), CardTime, 6.0f, 0.95f);
+			// darker on the right, so the name stays easy to read
+			pScoreboard->Graphics()->DrawRect4(BannerRect.x, BannerRect.y, BannerRect.w, BannerRect.h, ColorRGBA(0, 0, 0, 0.05f), ColorRGBA(0, 0, 0, 0.55f), ColorRGBA(0, 0, 0, 0.05f), ColorRGBA(0, 0, 0, 0.55f), IGraphics::CORNER_ALL, 6.0f);
+		}
 		Header.VSplitLeft(HEADER_H, &TeeArea, &Names);
 		Names.VSplitLeft(6.0f, nullptr, &Names);
 
-		CCNeon::DrawFramed(TeeArea, CCNeon::INPUT, CCNeon::LINE, 6.0f);
+		if(HasFrame)
+			CCProfileArt::DrawFrame(pScoreboard->Graphics(), TeeArea.Center(), TeeArea.h * 0.42f, pCard->m_Frame.c_str(), CardTime);
+		else
+			CCNeon::DrawFramed(TeeArea, CCNeon::INPUT, CCNeon::LINE, 6.0f);
 		CTeeRenderInfo TeeInfo = Client.m_RenderInfo;
 		TeeInfo.m_Size = HEADER_H - 6.0f;
 		const vec2 TeePos(TeeArea.x + TeeArea.w / 2.0f, TeeArea.y + TeeArea.h / 2.0f + 1.5f);
@@ -201,6 +223,42 @@ CUi::EPopupMenuFunctionResult CScoreboard::CScoreboardPopupContext::RenderNeon(v
 			pTextRender->TextColor(CCNeon::TEXT_DIM);
 			pUi->DoLabel(&Names, Client.m_aClan, 9.5f, TEXTALIGN_TL);
 		}
+		ResetText();
+	}
+
+	// Cr1stal Client: level and KoG points
+	if(g_Config.m_CcPlayerCard)
+	{
+		CUIRect Stats, LevelPill, KogPill;
+		View.HSplitTop(STAT_H, &Stats, &View);
+		View.HSplitTop(GAP, nullptr, &View);
+		Stats.VSplitLeft(Stats.w * 0.38f, &LevelPill, &KogPill);
+		KogPill.VSplitLeft(4.0f, nullptr, &KogPill);
+		char aLevel[32], aKog[64];
+		if(pCard && pCard->m_Level > 0)
+			str_format(aLevel, sizeof(aLevel), "%s %d", Localize("Lvl"), pCard->m_Level);
+		else
+			str_copy(aLevel, Localize("Lvl -"));
+		if(pCard && pCard->m_KogPoints >= 0)
+		{
+			if(pCard->m_KogRank > 0)
+				str_format(aKog, sizeof(aKog), "KoG %d  #%d", pCard->m_KogPoints, pCard->m_KogRank);
+			else
+				str_format(aKog, sizeof(aKog), "KoG %d", pCard->m_KogPoints);
+		}
+		else if(pCard && pCard->m_KogLoading)
+			str_copy(aKog, "KoG ...");
+		else if(pCard && pCard->m_KogMissing)
+			str_copy(aKog, Localize("not on KoG"));
+		else
+			str_copy(aKog, "KoG -");
+		const ColorRGBA Accent = HasFrame ? CCProfileArt::FrameColor(pCard->m_Frame.c_str()) : CCNeon::ACCENT_TEXT;
+		CCNeon::DrawFramed(LevelPill, ColorRGBA(Accent.r, Accent.g, Accent.b, 0.18f), ColorRGBA(Accent.r, Accent.g, Accent.b, 0.55f), LevelPill.h / 2.0f);
+		CCNeon::DrawFramed(KogPill, CCNeon::INPUT, CCNeon::LINE, KogPill.h / 2.0f);
+		pTextRender->TextColor(TextColor);
+		pUi->DoLabel(&LevelPill, aLevel, 9.5f, TEXTALIGN_MC);
+		pTextRender->TextColor(pCard && pCard->m_KogPoints >= 0 ? CCNeon::TEXT : CCNeon::TEXT_DIM);
+		pUi->DoLabel(&KogPill, aKog, 9.5f, TEXTALIGN_MC, {.m_MaxWidth = KogPill.w - 4.0f});
 		ResetText();
 	}
 

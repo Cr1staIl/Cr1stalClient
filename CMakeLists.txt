@@ -1354,6 +1354,8 @@ set(EXPECTED_DATA
   assets/entities/comfort/ddnet.png
   assets/entities/license.txt
   assets/game/game_06.png
+  audio/cclient_finish.opus
+  audio/cclient_freeze.opus
   audio/cclient_menu.opus
   audio/foley_body_impact-01.wv
   audio/foley_body_impact-02.wv
@@ -1510,6 +1512,8 @@ set(EXPECTED_DATA
   cclient/clan/banner_3.png
   cclient/clan/banner_4.png
   cclient/clan/banner_5.png
+  cclient/changelog.txt
+  cclient/daily-maps.txt
   cclient/emoji.png
   cclient/emoji.txt
   cclient/emoji_license.txt
@@ -3075,6 +3079,12 @@ if(CLIENT)
     components/cclient_bindtools.h
     components/cclient_chatplus.cpp
     components/cclient_chatplus.h
+    components/cclient_playercard.cpp
+    components/cclient_playercard.h
+    components/cclient_sounds.cpp
+    components/cclient_sounds.h
+    components/cclient_whatsnew.cpp
+    components/cclient_whatsnew.h
     components/cclient_deathmap.cpp
     components/cclient_deathmap.h
     components/cclient_runstats.cpp

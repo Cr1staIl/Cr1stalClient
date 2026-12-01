@@ -100,6 +100,11 @@ void CCUpdate::OnUpdate()
 				if(pBuild && pBuild->type == json_integer)
 				{
 					m_LatestBuild = json_int_get(pBuild);
+					const json_value *pVersion = json_object_get(pJson, "version");
+					if(pVersion && pVersion->type == json_string)
+						str_copy(m_aLatestVersion, json_string_get(pVersion));
+					else
+						str_format(m_aLatestVersion, sizeof(m_aLatestVersion), "#%d", m_LatestBuild);
 					m_State = m_LatestBuild > CurrentBuild() ? EState::AVAILABLE : EState::UP_TO_DATE;
 				}
 				json_value_free(pJson);
@@ -171,7 +176,7 @@ void CCUpdate::OnRender()
 	}
 	else
 	{
-		str_format(aTitle, sizeof(aTitle), Localize("Update #%d is available"), m_LatestBuild);
+		str_format(aTitle, sizeof(aTitle), Localize("Update %s is available"), m_aLatestVersion);
 		str_copy(aSub, Localize("Press Esc and choose Update"));
 	}
 

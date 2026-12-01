@@ -1013,7 +1013,7 @@ void CMenus::RenderCcHub(CUIRect Screen)
 		char aDDNetBuf[64];
 		char aCrystalBuf[64];
 		str_format(aDDNetBuf, sizeof(aDDNetBuf), "DDNet %s", GAME_RELEASE_VERSION);
-		str_format(aCrystalBuf, sizeof(aCrystalBuf), "Cr\xe2\x99\xb1stal Client %d", (int)CCLIENT_BUILD);
+		str_format(aCrystalBuf, sizeof(aCrystalBuf), "Cr\xe2\x99\xb1stal Client %s", CClientVersionString());
 		H.Label(Line1, aDDNetBuf, 9.0f, TEXTALIGN_MR, CCNeon::TEXT_DIM);
 		H.Label(Line2, aCrystalBuf, 9.0f, TEXTALIGN_MR, CCNeon::TEXT_DIM);
 
@@ -1049,7 +1049,7 @@ void CMenus::RenderCcHub(CUIRect Screen)
 					if(State == CCUpdate::EState::FAILED)
 						str_copy(aLabel, Localize("Update failed, try again"));
 					else
-						str_format(aLabel, sizeof(aLabel), "%s #%d", Localize("Update"), Update.LatestBuild());
+						str_format(aLabel, sizeof(aLabel), "%s %s", Localize("Update"), Update.LatestVersion());
 					H.Label(Pill, aLabel, 10.0f, TEXTALIGN_MC, CCNeon::TEXT);
 					if(Ui()->DoButtonLogic(&s_UpdatePill, 0, &Pill, BUTTONFLAG_LEFT))
 						Update.Start();

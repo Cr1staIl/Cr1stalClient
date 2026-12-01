@@ -74,6 +74,7 @@ class CSound : public IEngineSound
 	SDL_AudioDeviceID m_Device = 0;
 	bool m_DevicePaused = false;
 	std::atomic<bool> m_DeviceChanged = false;
+	char m_aOpenedDevice[128] = ""; // Cr1stal Client: the output device that was asked for ("" = the default of the system)
 	CLock m_SoundLock;
 
 	CSample m_aSamples[NUM_SAMPLES] GUARDED_BY(m_SoundLock) = {{0}};
@@ -102,6 +103,8 @@ class CSound : public IEngineSound
 
 	static int SDLCALL HandleAudioDeviceEvent(void *pUser, SDL_Event *pEvent);
 	bool OpenDevice(bool AllowFrequencyChange);
+	int NumDevices(bool Capture) override;
+	const char *DeviceName(int Index, bool Capture) override;
 	void CloseDevice();
 	void UpdateDevice() REQUIRES(!m_SoundLock);
 	bool HasAudioOutput() const;

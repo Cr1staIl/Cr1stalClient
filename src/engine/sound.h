@@ -101,6 +101,10 @@ public:
 	virtual void PauseAudioDevice() = 0;
 	virtual void UnpauseAudioDevice() = 0;
 
+	// Cr1stal Client: the audio devices of the system (Capture = microphones), for the device lists in the settings
+	virtual int NumDevices(bool Capture) { return 0; }
+	virtual const char *DeviceName(int Index, bool Capture) { return ""; }
+
 protected:
 	CVoiceHandle CreateVoiceHandle(int Index, int Age)
 	{

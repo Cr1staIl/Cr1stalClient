@@ -111,7 +111,7 @@ void CMenus::RenderGame(CUIRect MainView)
 				if(UpdateState == CCUpdate::EState::FAILED)
 					str_copy(aUpdateLabel, Localize("Update failed, try again"));
 				else
-					str_format(aUpdateLabel, sizeof(aUpdateLabel), "%s #%d", Localize("Update"), Update.LatestBuild());
+					str_format(aUpdateLabel, sizeof(aUpdateLabel), "%s %s", Localize("Update"), Update.LatestVersion());
 				bool Pressed = false;
 				if(CCNeon::On())
 				{

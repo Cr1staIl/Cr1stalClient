@@ -253,6 +253,7 @@
 	{"Emoji and sticker buttons next to the input", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_CcChatPickers, nullptr},
 	{"Show stickers as pictures", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_CcChatStickers, nullptr},
 	{"Sticker size", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_CcChatStickerSize, &g_Config.m_CcChatStickers},
+	{"Player card: banner, frame, level and KoG points in the scoreboard", SETTINGS_NAV_LEAF_BC_OTHERS, "Cr\xe2\x99\xb1stal Client", &g_Config.m_CcPlayerCard, nullptr},
 	{"Reply/copy message menu", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcChatMessageActions, nullptr},
 	{"Notify about saves on map", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcNotifySavesOnMap, nullptr},
 
