@@ -67,3 +67,19 @@ MACRO_CONFIG_STR(CcKogPerformanceBackup, cc_kog_performance_backup, 160, "", CFG
 MACRO_CONFIG_INT(CcStreamerMode, cc_streamer_mode, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: streamer mode, hides the server address, whispers and the alerts of friends and invites")
 MACRO_CONFIG_INT(CcFriendKeysSet, cc_friend_keys_set, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the keys F7 and F8 were given to the card of the friends once (set by the client)")
 MACRO_CONFIG_STR(CcShowcase, cc_showcase, 64, "rank,points,level", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: what is pinned to the showcase of your profile (up to four ids)")
+
+// Cr1stal Client: chat
+MACRO_CONFIG_INT(CcChatLayoutFix, cc_chat_layout_fix, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: fix a message typed with the wrong keyboard layout when it is sent (ghbdsn -> привіт), Shift+Enter sends it as typed")
+MACRO_CONFIG_INT(CcChatLayoutLang, cc_chat_layout_lang, 0, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the cyrillic layout of the fix (0 = from the language of the client, 1 = Ukrainian, 2 = Russian)")
+MACRO_CONFIG_INT(CcChatLinks, cc_chat_links, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: links in the chat are coloured and open with a click while the chat is open")
+MACRO_CONFIG_INT(CcChatEmojiTint, cc_chat_emoji_tint, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: emoji in the chat are drawn in the colour of the client")
+MACRO_CONFIG_INT(CcChatPickers, cc_chat_pickers, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: buttons for emoji and stickers next to the chat input")
+MACRO_CONFIG_INT(CcChatStickers, cc_chat_stickers, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show stickers in the chat as pictures")
+MACRO_CONFIG_INT(CcChatStickerSize, cc_chat_sticker_size, 100, 50, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: size of the stickers in the chat (percent)")
+MACRO_CONFIG_STR(CcChatEmojiRecent, cc_chat_emoji_recent, 128, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the emoji you used last (set by the client)")
+
+// Cr1stal Client: controls
+MACRO_CONFIG_INT(CcBindConflicts, cc_bind_conflicts, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: check the binds for conflicts and warn when a key that is in use gets a new bind")
+MACRO_CONFIG_INT(CcSensGame, cc_sens_game, 0, 0, 3, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: sensitivity converter, the game (0 = CS2, 1 = Valorant, 2 = osu!, 3 = cm/360)")
+MACRO_CONFIG_STR(CcSensValue, cc_sens_value, 16, "1.5", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: sensitivity converter, your sensitivity in the other game (or cm/360)")
+MACRO_CONFIG_INT(CcSensDpi, cc_sens_dpi, 800, 50, 32000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: sensitivity converter, the DPI of your mouse")

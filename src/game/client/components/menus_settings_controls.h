@@ -5,6 +5,7 @@
 
 #include <game/client/component.h>
 #include <game/client/components/binds.h>
+#include <game/client/components/cclient_bindtools.h> // Cr1stal Client
 #include <game/client/lineinput.h>
 #include <game/client/ui.h>
 #include <game/client/ui_scrollregion.h>
@@ -35,6 +36,9 @@ public:
 	CButtonContainer m_KeyReaderButton;
 	CButtonContainer m_KeyResetButton;
 	bool m_ToBeDeleted = false;
+	// Cr1stal Client: the key holds the action only on every second press (bound to cc_toggle)
+	bool m_Toggle = false;
+	CButtonContainer m_ToggleButton;
 
 	bool operator<(const CBindSlotUiElement &Other) const;
 };
@@ -95,6 +99,25 @@ private:
 	// Cr1stal Client: size, length and trail of the cursor
 	float MeasureSettingsCursorHeight() const;
 	void RenderSettingsCursor(CUIRect View);
+
+	// Cr1stal Client: sensitivity converter, check of the binds and the warning when a key in use got a new bind
+	float MeasureSettingsSensHeight() const;
+	void RenderSettingsSens(CUIRect View);
+	float MeasureSettingsBindCheckHeight() const;
+	void RenderSettingsBindCheck(CUIRect View);
+	void RenderOverrideBanner(CUIRect *pMainView);
+	void UpdateBindIssues();
+	CButtonContainer m_aSensGameButtons[4];
+	CButtonContainer m_SensApplyButton;
+	CLineInputNumber m_SensValueInput;
+	CLineInputNumber m_SensDpiInput;
+	bool m_SensInputsLoaded = false;
+	bool m_BindCheckExpanded = true;
+	CButtonContainer m_BindCheckExpandButton;
+	std::vector<CCBindTools::SIssue> m_vBindIssues;
+	int64_t m_LastBindIssueScan = 0;
+	CButtonContainer m_UndoOverrideButton;
+	CButtonContainer m_CloseOverrideButton;
 
 	std::vector<CButtonContainer> m_vJoystickIngameModeButtonContainers = {{}, {}};
 	char m_aaJoystickAxisCheckboxIds[NUM_JOYSTICK_AXES][2]; // 2 for X and Y buttons

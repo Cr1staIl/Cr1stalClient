@@ -70,6 +70,7 @@ class CChat : public CComponent
 		bool m_BcCopyAsLoad = false;
 		bool m_BcSavesChat = false;
 		// bestclient
+		int m_CcSticker = -1; // Cr1stal Client: the sticker of the message
 
 		STextContainerIndex m_TextContainerIndex;
 		int m_QuadContainerIndex;
@@ -233,6 +234,7 @@ class CChat : public CComponent
 	friend class CChatMedia;
 	friend class CChatScroll;
 	// bestclient
+	friend class CCChatPlus; // Cr1stal Client
 
 public:
 	CChat();

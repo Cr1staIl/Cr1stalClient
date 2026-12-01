@@ -4666,3 +4666,90 @@ started to play
 tiers
 == уровней
 
+%s was on "%s", now it is on "%s"
+== %s была на «%s», теперь она на «%s»
+
+%s: holding %s also runs "%s"
+== %s: зажатый %s ещё и запускает «%s»
+
+%s: unknown command "%s"
+== %s: неизвестная команда «%s»
+
+Bind check
+== Проверка биндов
+
+Click a sticker to send it
+== Нажми на стикер, чтобы отправить
+
+Click to open
+== Нажми, чтобы открыть
+
+Clickable links in the chat
+== Кликабельные ссылки в чате
+
+Cyrillic layout
+== Кириллическая раскладка
+
+DDNet aims with a cursor, not with a turn: this is the start, fine-tune it in the game
+== В DDNet целятся курсором, а не поворотом: это старт, донастрой в игре
+
+Emoji and sticker buttons next to the input
+== Кнопки эмодзи и стикеров у поля ввода
+
+Emoji in the colour of the client
+== Эмодзи в цветах клиента
+
+Fix messages typed in the wrong keyboard layout
+== Исправлять сообщения в неправильной раскладке
+
+Hold: the action works while the key is held. Click for toggle
+== Удержание: действие работает, пока клавиша зажата. Нажми для переключения
+
+In DDNet: %d (now %d), %.1f cm across the screen
+== В DDNet: %d (сейчас %d), %.1f см через экран
+
+In DDNet: %d (now %d), %.1f cm/360
+== В DDNet: %d (сейчас %d), %.1f см/360
+
+No conflicts, every main action has a key
+== Конфликтов нет, у каждого основного действия есть клавиша
+
+Other clients see the name of the sticker
+== Другие клиенты видят название стикера
+
+Sensitivity converter
+== Конвертер сенсы
+
+Sensitivity
+== Сенса
+
+Shift+Enter: send as typed
+== Shift+Enter: отправить как есть
+
+Show stickers as pictures
+== Показывать стикеры картинками
+
+Sticker size
+== Размер стикеров
+
+Stickers
+== Стикеры
+
+Toggle: the first press holds the action, the next press lets it go. Click for hold
+== Переключение: первое нажатие включает действие, следующее выключает. Нажми для удержания
+
+Type your sensitivity and the DPI of your mouse
+== Введи свою сенсу и DPI мышки
+
+Your circle of aim: %d (cursor length), now %.1f cm/360
+== Круг прицела: %d (длина курсора), сейчас %.1f см/360
+
+"%s" has no key
+== «%s» без клавиши
+
+and %d more
+== и ещё %d
+
+cc_toggle only works with actions that are held, like +hook or +fire
+== cc_toggle работает только с действиями, которые удерживают, как +hook или +fire
+

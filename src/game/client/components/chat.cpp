@@ -61,6 +61,7 @@ void CChat::CLine::Reset(CChat &This)
 	m_CustomColor = std::nullopt;
 	m_BcCopyAsLoad = false;
 	m_BcSavesChat = false;
+	m_CcSticker = -1; // Cr1stal Client
 	This.GameClient()->m_ChatMedia.ResetLine(m_Media, This.Graphics());
 	// bestclient
 }
@@ -502,6 +503,9 @@ void CChat::RenderTranslateSettingsButton(const CUIRect &ButtonRect)
 
 bool CChat::OnInput(const IInput::CEvent &Event)
 {
+	// Cr1stal Client: emoji, stickers and links
+	if(m_Mode != MODE_NONE && GameClient()->m_CChatPlus.OnChatInput(*this, Event))
+		return true;
 	// bestclient
 	if(GameClient()->m_ChatMedia.OnChatInput(*this, Event))
 		return true;
@@ -600,6 +604,9 @@ bool CChat::OnInput(const IInput::CEvent &Event)
 			if(CChatQoL::TryConvertWrongLayoutSlashCommand(*this, pLine, aConvertedLine, sizeof(aConvertedLine)))
 				pLine = aConvertedLine;
 			// bestclient
+			// Cr1stal Client: a message typed with the wrong keyboard layout, Shift+Enter keeps it as it is
+			else if(!Input()->ShiftIsPressed() && GameClient()->m_CChatPlus.FixLayout(pLine, aConvertedLine, sizeof(aConvertedLine)))
+				pLine = aConvertedLine;
 			if(GameClient()->m_Translate.ChatDoTranslateOutgoing(m_Mode == MODE_TEAM ? 1 : 0, pLine))
 				; // Do nothing as outgoing translate was queued
 			else
@@ -899,6 +906,7 @@ void CChat::DisableMode()
 		m_TranslateMessageHoverLine = -1;
 		m_TranslateMessagePressedLine = -1;
 		// bestclient
+		GameClient()->m_CChatPlus.OnChatClosed(); // Cr1stal Client
 		m_Mode = MODE_NONE;
 		// bestclient
 		GameClient()->m_BcUiAnimations.OnChatDisable();
@@ -1212,6 +1220,7 @@ void CChat::AddLine(int ClientId, int Team, const char *pLine)
 	// bestclient
 	GameClient()->m_ChatMedia.OnChatLineAdded(*this, CurrentLine.m_Media, CurrentLine.m_aText);
 	// bestclient
+	CurrentLine.m_CcSticker = ClientId >= 0 ? CCChatPlus::FindSticker(CurrentLine.m_aText) : -1; // Cr1stal Client
 
 	if(CurrentLine.m_ClientId == SERVER_MSG)
 	{
@@ -1471,6 +1480,8 @@ void CChat::OnPrepareLines(float y)
 
 		// bestclient
 		std::string VisibleTextStorage = GameClient()->m_ChatMedia.BuildVisibleMessageText(Line.m_Media, pText, false);
+		if(Line.m_CcSticker >= 0 && g_Config.m_CcChatStickers) // Cr1stal Client: the picture is drawn instead of the text
+			VisibleTextStorage = CCChatPlus::StripSticker(VisibleTextStorage.c_str());
 		pText = VisibleTextStorage.c_str();
 		// bestclient
 
@@ -1610,6 +1621,8 @@ void CChat::OnPrepareLines(float y)
 		else
 		{
 			ColoredParts.AddSplitsToCursor(AppendCursor);
+			if(AppendCursor.m_vColorSplits.empty()) // Cr1stal Client: emoji and links
+				GameClient()->m_CChatPlus.AddMessageColors(AppendCursor, pText, Color);
 			TextRender()->CreateOrAppendTextContainer(Line.m_TextContainerIndex, &AppendCursor, pText);
 			AppendCursor.m_vColorSplits.clear();
 		}
@@ -1625,6 +1638,9 @@ void CChat::OnPrepareLines(float y)
 			{
 				FullWidth += std::max(LineCursor.m_LongestLineWidth, AppendCursor.m_LongestLineWidth);
 			}
+			// Cr1stal Client: the sticker under the message has to fit into the background
+			if(Line.m_CcSticker >= 0)
+				FullWidth = std::max(FullWidth, GameClient()->m_CChatPlus.StickerHeight(Line.m_CcSticker, FontSize) + RealMsgPaddingX * 1.5f + (Line.m_ClientId >= 0 ? RealMsgPaddingTee : 0.0f));
 			Graphics()->SetColor(1, 1, 1, 1);
 			Line.m_QuadContainerIndex = Graphics()->CreateRectQuadContainer(Begin, LineY, FullWidth, Line.m_aYOffset[OffsetType], MessageRounding(), IGraphics::CORNER_ALL);
 		}
@@ -1790,6 +1806,9 @@ void CChat::OnRender()
 		RenderTranslateSettingsButton(m_TranslateButtonUiRect);
 		Graphics()->MapScreenToSize(Width, Height);
 		// bestclient
+		// Cr1stal Client: emoji and sticker buttons right of the translate button
+		GameClient()->m_CChatPlus.RenderInputExtras(*this, m_TranslateButtonRect.x + m_TranslateButtonRect.w + TranslateButtonGap,
+			y + (InputCursor.m_FontSize - InputCursor.m_FontSize * 1.35f) / 2.0f, InputCursor.m_FontSize * 1.35f, x, y + ChatOpenOffsetY, FontSize());
 	}
 
 	// bestclient
@@ -1955,11 +1974,23 @@ void CChat::OnRender()
 			TextRender()->RenderTextContainer(Line.m_TextContainerIndex, TextColor, TextOutlineColor, 0, (LineRenderY + RealMsgPaddingY / 2.0f) - Line.m_TextYOffset);
 		}
 
+		// Cr1stal Client: the part of the line with the text can open its link
+		GameClient()->m_CChatPlus.NoteLine(*this, Line.m_aText, x, LineRenderY, LineW, Line.m_Media.m_aTextHeight[OffsetType] + RealMsgPaddingY, Blend);
+
 		// bestclient
 		{
 			const float PreviewX = x + RealMsgPaddingX / 2.0f;
 			const float PreviewY = LineRenderY + RealMsgPaddingY / 2.0f + Line.m_Media.m_aTextHeight[OffsetType] + FontSize() * 0.4f;
 			GameClient()->m_ChatMedia.RenderLinePreview(Line.m_Media, PreviewX, PreviewY, Blend, FontSize(), OffsetType);
+			// Cr1stal Client: the sticker under the text (and under a media preview)
+			if(Line.m_CcSticker >= 0)
+			{
+				float StickerY = PreviewY;
+				if(Line.m_Media.m_aMediaPreviewHeight[OffsetType] > 0.0f)
+					StickerY += Line.m_Media.m_aMediaPreviewHeight[OffsetType] + FontSize() * 0.4f;
+				const float StickerX = PreviewX + (Line.m_ClientId >= 0 ? RealMsgPaddingTee : 0.0f);
+				GameClient()->m_CChatPlus.RenderSticker(Line.m_CcSticker, StickerX, StickerY, FontSize(), Blend * ModuleAlpha);
+			}
 		}
 		// bestclient
 	}
@@ -1976,6 +2007,10 @@ void CChat::OnRender()
 		Graphics()->MapScreenToSize(Width, Height);
 	}
 	// bestclient
+
+	// Cr1stal Client: the emoji or sticker panel, the layout hint and the address of a link
+	if(m_Mode != MODE_NONE && !Ui()->IsPopupOpen(&m_TranslateSettingsPopupId))
+		GameClient()->m_CChatPlus.RenderLinkHover(*this, Width, Height);
 
 	if(m_Mode != MODE_NONE)
 	{

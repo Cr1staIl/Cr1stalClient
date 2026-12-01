@@ -246,6 +246,13 @@
 	{"Save unsent messages", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_ClChatReset, nullptr},
 	{"Silent typing", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcSilentTyping, nullptr},
 	{"Commands in other layout", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcChatAltCommandLayout, nullptr},
+	{"Fix messages typed in the wrong keyboard layout", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_CcChatLayoutFix, nullptr},
+	{"Cyrillic layout", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_CcChatLayoutLang, &g_Config.m_CcChatLayoutFix},
+	{"Clickable links in the chat", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_CcChatLinks, nullptr},
+	{"Emoji in the colour of the client", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_CcChatEmojiTint, nullptr},
+	{"Emoji and sticker buttons next to the input", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_CcChatPickers, nullptr},
+	{"Show stickers as pictures", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_CcChatStickers, nullptr},
+	{"Sticker size", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_CcChatStickerSize, &g_Config.m_CcChatStickers},
 	{"Reply/copy message menu", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcChatMessageActions, nullptr},
 	{"Notify about saves on map", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcNotifySavesOnMap, nullptr},
 

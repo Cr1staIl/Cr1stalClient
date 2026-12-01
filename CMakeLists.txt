@@ -1510,8 +1510,27 @@ set(EXPECTED_DATA
   cclient/clan/banner_3.png
   cclient/clan/banner_4.png
   cclient/clan/banner_5.png
+  cclient/emoji.png
+  cclient/emoji.txt
+  cclient/emoji_license.txt
   cclient/glow.png
   cclient/neon_rect.png
+  cclient/stickers/bruh.png
+  cclient/stickers/cool.png
+  cclient/stickers/ez.png
+  cclient/stickers/f.png
+  cclient/stickers/freeze.png
+  cclient/stickers/gg.png
+  cclient/stickers/hook_pls.png
+  cclient/stickers/lag.png
+  cclient/stickers/lol.png
+  cclient/stickers/nice.png
+  cclient/stickers/one_more.png
+  cclient/stickers/rage.png
+  cclient/stickers/sad.png
+  cclient/stickers/skill_issue.png
+  cclient/stickers/wait.png
+  cclient/stickers/what.png
   BestClient/bc_light_icon.png
   BestClient/gui_logo.png
   BestClient/languages/russian.txt
@@ -3052,6 +3071,10 @@ if(CLIENT)
     components/bestclient/clientindicator/client_indicator.cpp
     components/bestclient/clientindicator/client_indicator.h
     components/bestclient/clientindicator/client_indicator_sync.h
+    components/cclient_bindtools.cpp
+    components/cclient_bindtools.h
+    components/cclient_chatplus.cpp
+    components/cclient_chatplus.h
     components/cclient_deathmap.cpp
     components/cclient_deathmap.h
     components/cclient_runstats.cpp

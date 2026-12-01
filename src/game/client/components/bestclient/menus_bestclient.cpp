@@ -4176,7 +4176,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 	Column.HSplitTop(10.0f, nullptr, &Column);
 	RightColumn.HSplitTop(10.0f, nullptr, &RightColumn);
 
-	const float ChatQoLBlockHeight = LineSize + MarginSmall + 5.0f * LineSize;
+	const float ChatQoLBlockHeight = LineSize + MarginSmall + 12.0f * LineSize; // Cr1stal Client: 7 more rows
 	CUIRect ChatQoLBlock;
 	Column.HSplitTop(ChatQoLBlockHeight, &ChatQoLBlock, &Column);
 
@@ -4209,6 +4209,40 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 		CUIRect NotifySavesRow;
 		ChatQoLBlock.HSplitTop(LineSize, &NotifySavesRow, &ChatQoLBlock);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcNotifySavesOnMap, BcLocalize("Notify about saves on map"), &g_Config.m_BcNotifySavesOnMap, &NotifySavesRow, LineSize);
+	}
+	// Cr1stal Client: keyboard layout, links, emoji and stickers
+	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcChatLayoutFix, Localize("Fix messages typed in the wrong keyboard layout"), &g_Config.m_CcChatLayoutFix, &ChatQoLBlock, LineSize);
+	{
+		CUIRect LayoutRow, LayoutLabel;
+		ChatQoLBlock.HSplitTop(LineSize, &LayoutRow, &ChatQoLBlock);
+		LayoutRow.VSplitLeft(LayoutRow.w * 0.34f, &LayoutLabel, &LayoutRow);
+		Ui()->DoLabel(&LayoutLabel, Localize("Cyrillic layout"), 13.0f, TEXTALIGN_ML);
+		static CButtonContainer s_aLayoutLangButtons[3];
+		const char *apLayoutNames[3] = {Localize("Auto"), "Українська", "Русская"};
+		const float ButtonW = LayoutRow.w / 3.0f;
+		for(int i = 0; i < 3; i++)
+		{
+			CUIRect LangButton;
+			LayoutRow.VSplitLeft(ButtonW, &LangButton, &LayoutRow);
+			LangButton.VMargin(1.0f, &LangButton);
+			LangButton.HMargin(1.0f, &LangButton);
+			const int Corners = i == 0 ? IGraphics::CORNER_L : (i == 2 ? IGraphics::CORNER_R : IGraphics::CORNER_NONE);
+			if(DoButton_Menu(&s_aLayoutLangButtons[i], apLayoutNames[i], g_Config.m_CcChatLayoutLang == i, &LangButton, BUTTONFLAG_LEFT, nullptr, Corners))
+				g_Config.m_CcChatLayoutLang = i;
+		}
+	}
+	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcChatLinks, Localize("Clickable links in the chat"), &g_Config.m_CcChatLinks, &ChatQoLBlock, LineSize);
+	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcChatEmojiTint, Localize("Emoji in the colour of the client"), &g_Config.m_CcChatEmojiTint, &ChatQoLBlock, LineSize);
+	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcChatPickers, Localize("Emoji and sticker buttons next to the input"), &g_Config.m_CcChatPickers, &ChatQoLBlock, LineSize);
+	if(DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcChatStickers, Localize("Show stickers as pictures"), &g_Config.m_CcChatStickers, &ChatQoLBlock, LineSize))
+		GameClient()->m_Chat.RebuildChat();
+	{
+		CUIRect StickerSizeRow;
+		ChatQoLBlock.HSplitTop(LineSize, &StickerSizeRow, &ChatQoLBlock);
+		const int OldStickerSize = g_Config.m_CcChatStickerSize;
+		Ui()->DoScrollbarOption(&g_Config.m_CcChatStickerSize, &g_Config.m_CcChatStickerSize, &StickerSizeRow, Localize("Sticker size"), 50, 200, &CUi::ms_LinearScrollbarScale, 0u, "%");
+		if(OldStickerSize != g_Config.m_CcChatStickerSize)
+			GameClient()->m_Chat.RebuildChat();
 	}
 
 	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);

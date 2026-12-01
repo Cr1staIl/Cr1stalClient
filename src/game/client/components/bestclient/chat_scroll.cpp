@@ -289,6 +289,8 @@ void CChatScroll::MeasureHeights(CChat &Chat, float TextBegin, float FontSize, f
 		}
 
 		std::string VisibleTextStorage = pClient->m_ChatMedia.BuildVisibleMessageText(Line.m_Media, pText, false);
+		if(Line.m_CcSticker >= 0 && g_Config.m_CcChatStickers) // Cr1stal Client
+			VisibleTextStorage = CCChatPlus::StripSticker(VisibleTextStorage.c_str());
 		pText = VisibleTextStorage.c_str();
 		const CColoredParts ColoredParts(pText, Line.m_ClientId == CChat::CLIENT_MSG);
 		pText = ColoredParts.Text();
@@ -351,6 +353,9 @@ void CChatScroll::MeasureHeights(CChat &Chat, float TextBegin, float FontSize, f
 		float TotalHeight = TextHeight + RealMsgPaddingY;
 		const float MaxPreviewHeight = (IsScoreBoardOpen ? 56.0f : 70.0f) * 0.9f;
 		pClient->m_ChatMedia.PrepareLineLayout(Line.m_Media, OffsetType, LineWidth, MaxPreviewHeight, FontSize, TextHeight, TotalHeight);
+		// Cr1stal Client: room for the sticker under the message
+		if(Line.m_CcSticker >= 0 && g_Config.m_CcChatStickers)
+			TotalHeight += pClient->m_CChatPlus.StickerHeight(Line.m_CcSticker, FontSize) + FontSize * 0.4f;
 		Line.m_aYOffset[OffsetType] = TotalHeight;
 	}
 }

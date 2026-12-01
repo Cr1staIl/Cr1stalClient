@@ -11,6 +11,7 @@
 #include <engine/textrender.h>
 
 #include <game/client/components/binds.h>
+#include <game/client/components/cclient_neon.h> // Cr1stal Client
 #include <game/client/components/key_binder.h>
 #include <game/client/components/menus.h>
 // bestclient
@@ -21,7 +22,10 @@
 #include <game/client/ui_scrollregion.h>
 #include <game/localization.h>
 
+#include <base/time.h>
+
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <string>
 #include <vector>
@@ -247,6 +251,8 @@ void CMenusSettingsControls::Render(CUIRect MainView)
 		return;
 	}
 	// bestclient
+	RenderOverrideBanner(&MainView); // Cr1stal Client
+	UpdateBindIssues(); // Cr1stal Client
 	CScrollRegionParams ScrollParams;
 	ScrollParams.m_ScrollUnit = 6.0f * BUTTON_HEIGHT;
 	ScrollParams.m_ForceShowScrollbar = true;
@@ -258,6 +264,8 @@ void CMenusSettingsControls::Render(CUIRect MainView)
 	// Left column
 	RenderSettingsBlock(MeasureSettingsMouseHeight(), &LeftColumn,
 		Localize("Mouse"), nullptr, nullptr, std::bind_front(&CMenusSettingsControls::RenderSettingsMouse, this));
+	RenderSettingsBlock(MeasureSettingsSensHeight(), &LeftColumn,
+		Localize("Sensitivity converter"), nullptr, nullptr, std::bind_front(&CMenusSettingsControls::RenderSettingsSens, this)); // Cr1stal Client
 	RenderSettingsBlock(MeasureSettingsCursorHeight(), &LeftColumn,
 		Localize("Cursor"), nullptr, nullptr, std::bind_front(&CMenusSettingsControls::RenderSettingsCursor, this)); // Cr1stal Client
 	RenderSettingsBlock(MeasureSettingsJoystickHeight(), &LeftColumn,
@@ -266,6 +274,9 @@ void CMenusSettingsControls::Render(CUIRect MainView)
 	RenderSettingsBindsBlock(EBindOptionGroup::WEAPON, &LeftColumn, Localize("Weapon"));
 
 	// Right column
+	if(g_Config.m_CcBindConflicts) // Cr1stal Client
+		RenderSettingsBlock(MeasureSettingsBindCheckHeight(), &RightColumn, Localize("Bind check"), &m_BindCheckExpanded, &m_BindCheckExpandButton,
+			std::bind_front(&CMenusSettingsControls::RenderSettingsBindCheck, this));
 	RenderSettingsBindsBlock(EBindOptionGroup::VOTING, &RightColumn, Localize("Voting"));
 	RenderSettingsBindsBlock(EBindOptionGroup::CHAT, &RightColumn, Localize("Chat"));
 	RenderSettingsBindsBlock(EBindOptionGroup::DUMMY, &RightColumn, Localize("Dummy"));
@@ -304,8 +315,10 @@ void CMenusSettingsControls::UpdateBindOptions()
 				continue;
 			}
 
-			auto ExistingOption = std::find_if(m_vBindOptions.begin(), m_vBindOptions.end(), [pBind](const CBindOption &Option) {
-				return str_comp(pBind, Option.m_Command.c_str()) == 0;
+			// Cr1stal Client: "cc_toggle +hook" belongs to the option of +hook
+			const char *pToggleInner = CCBindTools::ToggleInner(pBind);
+			auto ExistingOption = std::find_if(m_vBindOptions.begin(), m_vBindOptions.end(), [pBind, pToggleInner](const CBindOption &Option) {
+				return str_comp(pBind, Option.m_Command.c_str()) == 0 || (pToggleInner && Option.m_Group != EBindOptionGroup::CUSTOM && str_comp(pToggleInner, Option.m_Command.c_str()) == 0);
 			});
 			if(ExistingOption == m_vBindOptions.end())
 			{
@@ -357,6 +370,10 @@ void CMenusSettingsControls::UpdateBindOptions()
 			{
 				ExistingBindSlot->m_ToBeDeleted = false;
 			}
+			// Cr1stal Client
+			auto UpdatedBindSlot = ExistingOption->GetBindSlotElement(BindSlot);
+			if(UpdatedBindSlot != ExistingOption->m_vCurrentBinds.end())
+				UpdatedBindSlot->m_Toggle = pToggleInner != nullptr && str_comp(pToggleInner, ExistingOption->m_Command.c_str()) == 0;
 		}
 	}
 
@@ -593,11 +610,34 @@ void CMenusSettingsControls::RenderSettingsBinds(EBindOptionGroup Group, CUIRect
 			GameClient()->m_Tooltips.DoToolTip(&BindOption.m_TooltipButtonId, &Label, BindOption.m_Command.c_str());
 		}
 
+		// Cr1stal Client: actions that are held can also be toggled
+		const bool CanToggle = BindOption.m_Group != EBindOptionGroup::CUSTOM && CCBindTools::CanToggle(BindOption.m_Command.c_str());
+		const char *pOptionLabel = BindOption.m_Group == EBindOptionGroup::CUSTOM || BindOption.m_pLabel == nullptr ? BindOption.m_Command.c_str() : Localize(BindOption.m_pLabel);
 		for(CBindSlotUiElement &CurrentBind : BindOption.m_vCurrentBinds)
 		{
 			CUIRect KeyReader;
 			KeyReaders.HSplitTop(BUTTON_HEIGHT, &KeyReader, &KeyReaders);
 			KeyReaders.HSplitTop(BUTTON_SPACING, nullptr, &KeyReaders);
+			if(CanToggle)
+			{
+				CUIRect ToggleButton;
+				KeyReader.VSplitRight(BUTTON_HEIGHT, &KeyReader, &ToggleButton);
+				KeyReader.VSplitRight(BUTTON_SPACING, &KeyReader, nullptr);
+				const bool HasKey = CurrentBind.m_Bind != EMPTY_BIND_SLOT;
+				const char *pIcon = CurrentBind.m_Toggle ? FontIcon::LOCK : "\xEF\x89\x96"; // lock or hand
+				if(Ui()->DoButton_FontIcon(&CurrentBind.m_ToggleButton, pIcon, CurrentBind.m_Toggle ? 1 : 0, &ToggleButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, HasKey))
+				{
+					if(HasKey)
+					{
+						std::string NewCommand = CurrentBind.m_Toggle ? BindOption.m_Command : std::string(CCBindTools::TOGGLE_PREFIX) + BindOption.m_Command;
+						GameClient()->m_CBindTools.ReleaseToggles();
+						GameClient()->m_Binds.Bind(CurrentBind.m_Bind.m_Key, NewCommand.c_str(), false, CurrentBind.m_Bind.m_ModifierMask);
+					}
+				}
+				GameClient()->m_Tooltips.DoToolTip(&CurrentBind.m_ToggleButton, &ToggleButton,
+					CurrentBind.m_Toggle ? Localize("Toggle: the first press holds the action, the next press lets it go. Click for hold") :
+							       Localize("Hold: the action works while the key is held. Click for toggle"));
+			}
 			const bool ActivateKeyReader = BindOption.m_AddNewBindActivate && CurrentBind.m_Bind == EMPTY_BIND_SLOT;
 			const CKeyBinder::CKeyReaderResult KeyReaderResult = GameClient()->m_KeyBinder.DoKeyReader(
 				&CurrentBind.m_KeyReaderButton, &CurrentBind.m_KeyResetButton,
@@ -627,7 +667,12 @@ void CMenusSettingsControls::RenderSettingsBinds(EBindOptionGroup Group, CUIRect
 				}
 				if(KeyReaderResult.m_Bind.m_Key != KEY_UNKNOWN)
 				{
-					GameClient()->m_Binds.Bind(KeyReaderResult.m_Bind.m_Key, BindOption.m_Command.c_str(), false, KeyReaderResult.m_Bind.m_ModifierMask);
+					// Cr1stal Client: keep the toggle mode and warn when the key did something else before
+					const std::string NewCommand = CurrentBind.m_Toggle ? std::string(CCBindTools::TOGGLE_PREFIX) + BindOption.m_Command : BindOption.m_Command;
+					const std::string OldCommand = GameClient()->m_Binds.Get(KeyReaderResult.m_Bind);
+					if(!OldCommand.empty() && OldCommand != NewCommand && OldCommand != BindOption.m_Command)
+						GameClient()->m_CBindTools.NoteOverride(KeyReaderResult.m_Bind, OldCommand.c_str(), pOptionLabel);
+					GameClient()->m_Binds.Bind(KeyReaderResult.m_Bind.m_Key, NewCommand.c_str(), false, KeyReaderResult.m_Bind.m_ModifierMask);
 				}
 			}
 		}
@@ -691,6 +736,194 @@ void CMenusSettingsControls::RenderSettingsCursor(CUIRect View)
 		View.HSplitTop(BUTTON_HEIGHT, &Button, &View);
 		Ui()->DoScrollbarOption(&g_Config.m_BcCursorTrailNumberOfFrames, &g_Config.m_BcCursorTrailNumberOfFrames, &Button, Localize("Trail length"), 1, 10);
 	}
+}
+
+// ----- Cr1stal Client -----
+
+float CMenusSettingsControls::MeasureSettingsSensHeight() const
+{
+	return 4.0f * BUTTON_HEIGHT + 3.0f * BUTTON_SPACING + FONT_SIZE;
+}
+
+void CMenusSettingsControls::RenderSettingsSens(CUIRect View)
+{
+	CCBindTools &Tools = GameClient()->m_CBindTools;
+	if(!m_SensInputsLoaded)
+	{
+		m_SensInputsLoaded = true;
+		m_SensValueInput.Set(g_Config.m_CcSensValue);
+		m_SensDpiInput.SetInteger(g_Config.m_CcSensDpi);
+	}
+
+	// the other game
+	CUIRect Row, Button;
+	View.HSplitTop(BUTTON_HEIGHT, &Row, &View);
+	const char *apGames[4] = {"CS2", "Valorant", "osu!", "cm/360"};
+	const float GameW = Row.w / 4.0f;
+	for(int i = 0; i < 4; i++)
+	{
+		Row.VSplitLeft(GameW, &Button, &Row);
+		const int Corners = i == 0 ? IGraphics::CORNER_L : (i == 3 ? IGraphics::CORNER_R : IGraphics::CORNER_NONE);
+		if(GameClient()->m_Menus.DoButton_Menu(&m_aSensGameButtons[i], apGames[i], g_Config.m_CcSensGame == i, &Button, BUTTONFLAG_LEFT, nullptr, Corners))
+			g_Config.m_CcSensGame = i;
+	}
+
+	// the sensitivity there and the DPI of the mouse
+	View.HSplitTop(BUTTON_SPACING, nullptr, &View);
+	View.HSplitTop(BUTTON_HEIGHT, &Row, &View);
+	CUIRect ValueLabel, ValueBox, DpiLabel, DpiBox;
+	Row.VSplitMid(&ValueBox, &DpiBox, MARGIN);
+	ValueBox.VSplitLeft(ValueBox.w * 0.5f, &ValueLabel, &ValueBox);
+	DpiBox.VSplitLeft(DpiBox.w * 0.4f, &DpiLabel, &DpiBox);
+	Ui()->DoLabel(&ValueLabel, g_Config.m_CcSensGame == 3 ? "cm/360" : Localize("Sensitivity"), FONT_SIZE, TEXTALIGN_ML);
+	if(Ui()->DoEditBox(&m_SensValueInput, &ValueBox, FONT_SIZE))
+		str_copy(g_Config.m_CcSensValue, m_SensValueInput.GetString());
+	Ui()->DoLabel(&DpiLabel, "DPI", FONT_SIZE, TEXTALIGN_ML);
+	if(Ui()->DoEditBox(&m_SensDpiInput, &DpiBox, FONT_SIZE))
+		g_Config.m_CcSensDpi = std::clamp(m_SensDpiInput.GetInteger(), 50, 32000);
+
+	// the result
+	char aValue[32];
+	str_copy(aValue, g_Config.m_CcSensValue);
+	for(char *p = aValue; *p; p++)
+		if(*p == ',')
+			*p = '.';
+	const double Value = str_tofloat(aValue);
+	const double ScreenW = Graphics()->ScreenWidth();
+	const double Target = Tools.DDNetSensFor(g_Config.m_CcSensGame, Value, g_Config.m_CcSensDpi, ScreenW);
+	const int TargetSens = (int)std::lround(Target);
+	View.HSplitTop(BUTTON_SPACING, nullptr, &View);
+	View.HSplitTop(BUTTON_HEIGHT, &Row, &View);
+	char aResult[256];
+	if(TargetSens > 0)
+	{
+		const double Cm = CCBindTools::OtherGameCm(g_Config.m_CcSensGame, Value, g_Config.m_CcSensDpi, ScreenW);
+		if(g_Config.m_CcSensGame == 2)
+			str_format(aResult, sizeof(aResult), Localize("In DDNet: %d (now %d), %.1f cm across the screen"), TargetSens, Tools.CurrentSens(), Cm);
+		else
+			str_format(aResult, sizeof(aResult), Localize("In DDNet: %d (now %d), %.1f cm/360"), TargetSens, Tools.CurrentSens(), Cm);
+	}
+	else
+		str_copy(aResult, Localize("Type your sensitivity and the DPI of your mouse"));
+	SLabelProperties ResultProps;
+	ResultProps.SetColor(TargetSens > 0 ? CCNeon::ACCENT_TEXT : CCNeon::TEXT_DIM);
+	ResultProps.m_MaxWidth = Row.w;
+	Ui()->DoLabel(&Row, aResult, FONT_SIZE, TEXTALIGN_ML, ResultProps);
+
+	// apply
+	View.HSplitTop(BUTTON_SPACING, nullptr, &View);
+	View.HSplitTop(BUTTON_HEIGHT, &Row, &View);
+	CUIRect Note;
+	Row.VSplitRight(120.0f, &Note, &Button);
+	if(GameClient()->m_Menus.DoButton_Menu(&m_SensApplyButton, Localize("Apply"), 0, &Button) && TargetSens > 0)
+		Tools.ApplySens(TargetSens);
+	char aNote[128];
+	str_format(aNote, sizeof(aNote), Localize("Your circle of aim: %d (cursor length), now %.1f cm/360"), (int)Tools.AimRadius(), Tools.DDNetCm360(Tools.CurrentSens(), g_Config.m_CcSensDpi));
+	SLabelProperties NoteProps;
+	NoteProps.SetColor(CCNeon::TEXT_DIM);
+	NoteProps.m_MaxWidth = Note.w - MARGIN;
+	Ui()->DoLabel(&Note, aNote, FONT_SIZE * 0.8f, TEXTALIGN_ML, NoteProps);
+
+	View.HSplitTop(FONT_SIZE, &Row, &View);
+	SLabelProperties HintProps;
+	HintProps.SetColor(CCNeon::TEXT_DIM);
+	HintProps.m_MaxWidth = Row.w;
+	Ui()->DoLabel(&Row, Localize("DDNet aims with a cursor, not with a turn: this is the start, fine-tune it in the game"), FONT_SIZE * 0.75f, TEXTALIGN_ML, HintProps);
+}
+
+void CMenusSettingsControls::UpdateBindIssues()
+{
+	if(!g_Config.m_CcBindConflicts)
+	{
+		m_vBindIssues.clear();
+		return;
+	}
+	const int64_t Now = time_get();
+	if(m_LastBindIssueScan != 0 && Now - m_LastBindIssueScan < time_freq() / 2)
+		return;
+	m_LastBindIssueScan = Now;
+	const std::vector<std::pair<std::string, std::string>> vEssential = {
+		{Localize("Move left"), "+left"},
+		{Localize("Move right"), "+right"},
+		{Localize("Jump"), "+jump"},
+		{Localize("Fire"), "+fire"},
+		{Localize("Hook"), "+hook"},
+	};
+	GameClient()->m_CBindTools.FindIssues(m_vBindIssues, vEssential);
+}
+
+float CMenusSettingsControls::MeasureSettingsBindCheckHeight() const
+{
+	const int Shown = std::clamp((int)m_vBindIssues.size(), 1, 6) + ((int)m_vBindIssues.size() > 6 ? 1 : 0);
+	return Shown * BUTTON_HEIGHT + (Shown - 1) * BUTTON_SPACING;
+}
+
+void CMenusSettingsControls::RenderSettingsBindCheck(CUIRect View)
+{
+	auto IssueRow = [&](const char *pIcon, ColorRGBA IconColor, const char *pText, ColorRGBA TextColor) {
+		CUIRect Row, Icon;
+		View.HSplitTop(BUTTON_HEIGHT, &Row, &View);
+		View.HSplitTop(BUTTON_SPACING, nullptr, &View);
+		Row.VSplitLeft(BUTTON_HEIGHT, &Icon, &Row);
+		Row.VSplitLeft(BUTTON_SPACING * 2.0f, nullptr, &Row);
+		SLabelProperties IconProps;
+		IconProps.SetColor(IconColor);
+		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+		Ui()->DoLabel(&Icon, pIcon, FONT_SIZE, TEXTALIGN_MC, IconProps);
+		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+		SLabelProperties Props;
+		Props.SetColor(TextColor);
+		Props.m_MaxWidth = Row.w;
+		Props.m_EllipsisAtEnd = true;
+		Ui()->DoLabel(&Row, pText, FONT_SIZE, TEXTALIGN_ML, Props);
+	};
+	if(m_vBindIssues.empty())
+	{
+		IssueRow("\xEF\x81\x98" /* circle-check */, ColorRGBA(0.45f, 0.9f, 0.55f, 1.0f), Localize("No conflicts, every main action has a key"), CCNeon::TEXT);
+		return;
+	}
+	for(size_t i = 0; i < m_vBindIssues.size() && i < 6; i++)
+	{
+		const CCBindTools::SIssue &Issue = m_vBindIssues[i];
+		IssueRow(FontIcon::TRIANGLE_EXCLAMATION, Issue.m_Serious ? CCNeon::ACCENT_HI : CCNeon::TEXT_DIM, Issue.m_Text.c_str(), Issue.m_Serious ? CCNeon::TEXT : CCNeon::TEXT_SUB);
+	}
+	if(m_vBindIssues.size() > 6)
+	{
+		char aMore[64];
+		str_format(aMore, sizeof(aMore), Localize("and %d more"), (int)m_vBindIssues.size() - 6);
+		IssueRow("\xE2\x80\xA6", CCNeon::TEXT_DIM, aMore, CCNeon::TEXT_DIM);
+	}
+}
+
+void CMenusSettingsControls::RenderOverrideBanner(CUIRect *pMainView)
+{
+	CCBindTools &Tools = GameClient()->m_CBindTools;
+	if(!Tools.HasOverride())
+		return;
+	CUIRect Banner;
+	pMainView->HSplitTop(BUTTON_HEIGHT + 2.0f * BUTTON_SPACING + 4.0f, &Banner, pMainView);
+	pMainView->HSplitTop(MARGIN, nullptr, pMainView);
+	Banner.Draw(CCNeon::ACCENT_LO.WithAlpha(0.55f), IGraphics::CORNER_ALL, 6.0f);
+	Banner.Margin(BUTTON_SPACING + 2.0f, &Banner);
+	CUIRect Icon, Label, Undo, Close;
+	Banner.VSplitLeft(BUTTON_HEIGHT, &Icon, &Banner);
+	Banner.VSplitRight(BUTTON_HEIGHT, &Banner, &Close);
+	Banner.VSplitRight(BUTTON_SPACING * 2.0f, &Banner, nullptr);
+	Banner.VSplitRight(110.0f, &Label, &Undo);
+	SLabelProperties IconProps;
+	IconProps.SetColor(CCNeon::TEXT);
+	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+	Ui()->DoLabel(&Icon, FontIcon::TRIANGLE_EXCLAMATION, FONT_SIZE, TEXTALIGN_MC, IconProps);
+	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+	Label.VSplitLeft(BUTTON_SPACING * 2.0f, nullptr, &Label);
+	SLabelProperties Props;
+	Props.m_MaxWidth = Label.w - MARGIN;
+	Props.m_EllipsisAtEnd = true;
+	Ui()->DoLabel(&Label, Tools.OverrideText(), FONT_SIZE, TEXTALIGN_ML, Props);
+	if(GameClient()->m_Menus.DoButton_Menu(&m_UndoOverrideButton, Localize("Undo"), 0, &Undo))
+		Tools.UndoOverride();
+	if(Ui()->DoButton_FontIcon(&m_CloseOverrideButton, FontIcon::XMARK, 0, &Close, BUTTONFLAG_LEFT))
+		Tools.ClearOverride();
 }
 
 float CMenusSettingsControls::MeasureSettingsJoystickHeight() const

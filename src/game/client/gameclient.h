@@ -29,6 +29,8 @@
 
 // components
 #include "components/background.h"
+#include "components/cclient_bindtools.h" // Cr1stal Client
+#include "components/cclient_chatplus.h" // Cr1stal Client
 #include "components/cclient_deathmap.h" // Cr1stal Client
 #include "components/cclient_emotewheel.h" // Cr1stal Client
 #include "components/cclient_runstats.h" // Cr1stal Client
@@ -271,6 +273,8 @@ public:
 	CCRunStats m_CRunStats; // Cr1stal Client
 	CCMarkers m_CMarkers; // Cr1stal Client
 	CCUpdate m_CUpdate; // Cr1stal Client
+	CCChatPlus m_CChatPlus; // Cr1stal Client
+	CCBindTools m_CBindTools; // Cr1stal Client
 	CVoiceChat m_VoiceChat; // bestclient
 	CAdminPanel m_AdminPanel; // bestclient
 	CAspectRatio m_AspectRatio; // bestclient

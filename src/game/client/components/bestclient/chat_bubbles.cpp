@@ -126,6 +126,15 @@ void CChatBubbles::AddBubble(int ClientId, int Team, const char *pText)
 		return;
 	if(*pText == 0)
 		return;
+	// Cr1stal Client: a sticker is a picture in the chat, the bubble only shows the rest of the message
+	std::string WithoutSticker;
+	if(g_Config.m_CcChatStickers && CCChatPlus::FindSticker(pText) >= 0)
+	{
+		WithoutSticker = CCChatPlus::StripSticker(pText);
+		if(WithoutSticker.empty())
+			return;
+		pText = WithoutSticker.c_str();
+	}
 	if(GameClient()->m_aClients[ClientId].m_aName[0] == '\0')
 		return;
 	if(GameClient()->m_aClients[ClientId].m_ChatIgnore)
