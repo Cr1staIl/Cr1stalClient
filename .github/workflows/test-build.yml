@@ -78,6 +78,8 @@ jobs:
         MINOR=$(grep -oP '#define CCLIENT_VERSION_MINOR \K[0-9]+' src/game/client/cclient_version.h)
         printf '{"build": %d, "version": "%d.%02d.%d"}\n' ${{ github.run_number }} $MAJOR $MINOR ${{ github.run_number }} > installer-out/version.json
         cat installer-out/version.json
+        # the same build as a ZIP for the site, no setup needed
+        cp "$(ls release/*-win64.zip | head -n 1)" installer-out/Cr1stalClient-portable.zip
 
     # rolling pre-release used by the in-game update button (not shown as the latest release)
     - name: Publish test update
@@ -88,7 +90,7 @@ jobs:
         set +e
         NOTES="Test build ${{ github.run_number }} from ${{ github.sha }}. Used by the in-game update button."
         TITLE="Cr♱stal Client test build (not for everyone yet)"
-        FILES="installer-out/Cr1stalClient-Setup.exe installer-out/version.json"
+        FILES="installer-out/Cr1stalClient-Setup.exe installer-out/version.json installer-out/Cr1stalClient-portable.zip"
         ensure_release() {
           gh release view test-latest >/dev/null 2>&1 || gh release create test-latest --prerelease --latest=false --title "$TITLE" --notes "$NOTES"
         }
