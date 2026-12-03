@@ -691,13 +691,37 @@ void CCLobby::PublishLobby()
 	str_format(aPath, sizeof(aPath), "lb/%s/m/%s", m_aLobby, m_aOwnKey);
 	const CCSeason &Season = GameClient()->m_CSeason;
 	char aEmote[48], aPad[48], aPlate[48], aTitle[48], aHat[48], aFace[48], aAcc[48];
-	str_format(aBody, sizeof(aBody), "{\"n\":\"%s\",\"sk\":\"%s\",\"b\":%d,\"f\":%d,\"c\":%d,\"em\":\"%s\",\"pd\":\"%s\",\"pl\":\"%s\",\"ti\":\"%s\",\"ha\":\"%s\",\"fc\":\"%s\",\"ac\":\"%s\",\"t\":{\".sv\":\"timestamp\"}}",
-		EscapeJson(aEscapedA, sizeof(aEscapedA), m_aOwnName), EscapeJson(aEscapedB, sizeof(aEscapedB), g_Config.m_ClPlayerSkin),
-		g_Config.m_ClPlayerColorBody, g_Config.m_ClPlayerColorFeet, g_Config.m_ClPlayerUseCustomColor ? 1 : 0,
-		EscapeJson(aEmote, sizeof(aEmote), Season.Equipped(CCSeason::CAT_EMOTE)), EscapeJson(aPad, sizeof(aPad), Season.Equipped(CCSeason::CAT_PAD)),
-		EscapeJson(aPlate, sizeof(aPlate), Season.Equipped(CCSeason::CAT_PLATE)), EscapeJson(aTitle, sizeof(aTitle), Season.Equipped(CCSeason::CAT_TITLE)),
-		EscapeJson(aHat, sizeof(aHat), Season.Equipped(CCSeason::CAT_HAT)), EscapeJson(aFace, sizeof(aFace), Season.Equipped(CCSeason::CAT_FACE)),
-		EscapeJson(aAcc, sizeof(aAcc), Season.Equipped(CCSeason::CAT_ACC)));
+	// The database refuses a whole note when it has a field its rules do not know. When the rules of the site are
+	// older than this client the note is sent without hat, face and accessory, so the lobby still works.
+	const CCPresence &Presence = GameClient()->m_CPresence;
+	if(!m_MemberShort && m_MemberFullAt != 0 && Presence.RejectedAt("/m/") >= m_MemberFullAt)
+		m_MemberShort = true;
+	if(m_MemberShort && m_MemberShortAt != 0 && Presence.RejectedAt("/m/") >= m_MemberShortAt && !m_RefusedNotified)
+	{
+		// even the short note was refused: the rules of the site do not know the lobby at all
+		m_RefusedNotified = true;
+		Notify(Localize("The database refused the lobby data. The rules of the site need an update."));
+	}
+	if(m_MemberShort)
+	{
+		m_MemberShortAt = time_get();
+		str_format(aBody, sizeof(aBody), "{\"n\":\"%s\",\"sk\":\"%s\",\"b\":%d,\"f\":%d,\"c\":%d,\"em\":\"%s\",\"pd\":\"%s\",\"pl\":\"%s\",\"ti\":\"%s\",\"t\":{\".sv\":\"timestamp\"}}",
+			EscapeJson(aEscapedA, sizeof(aEscapedA), m_aOwnName), EscapeJson(aEscapedB, sizeof(aEscapedB), g_Config.m_ClPlayerSkin),
+			g_Config.m_ClPlayerColorBody, g_Config.m_ClPlayerColorFeet, g_Config.m_ClPlayerUseCustomColor ? 1 : 0,
+			EscapeJson(aEmote, sizeof(aEmote), Season.Equipped(CCSeason::CAT_EMOTE)), EscapeJson(aPad, sizeof(aPad), Season.Equipped(CCSeason::CAT_PAD)),
+			EscapeJson(aPlate, sizeof(aPlate), Season.Equipped(CCSeason::CAT_PLATE)), EscapeJson(aTitle, sizeof(aTitle), Season.Equipped(CCSeason::CAT_TITLE)));
+	}
+	else
+	{
+		m_MemberFullAt = time_get();
+		str_format(aBody, sizeof(aBody), "{\"n\":\"%s\",\"sk\":\"%s\",\"b\":%d,\"f\":%d,\"c\":%d,\"em\":\"%s\",\"pd\":\"%s\",\"pl\":\"%s\",\"ti\":\"%s\",\"ha\":\"%s\",\"fc\":\"%s\",\"ac\":\"%s\",\"t\":{\".sv\":\"timestamp\"}}",
+			EscapeJson(aEscapedA, sizeof(aEscapedA), m_aOwnName), EscapeJson(aEscapedB, sizeof(aEscapedB), g_Config.m_ClPlayerSkin),
+			g_Config.m_ClPlayerColorBody, g_Config.m_ClPlayerColorFeet, g_Config.m_ClPlayerUseCustomColor ? 1 : 0,
+			EscapeJson(aEmote, sizeof(aEmote), Season.Equipped(CCSeason::CAT_EMOTE)), EscapeJson(aPad, sizeof(aPad), Season.Equipped(CCSeason::CAT_PAD)),
+			EscapeJson(aPlate, sizeof(aPlate), Season.Equipped(CCSeason::CAT_PLATE)), EscapeJson(aTitle, sizeof(aTitle), Season.Equipped(CCSeason::CAT_TITLE)),
+			EscapeJson(aHat, sizeof(aHat), Season.Equipped(CCSeason::CAT_HAT)), EscapeJson(aFace, sizeof(aFace), Season.Equipped(CCSeason::CAT_FACE)),
+			EscapeJson(aAcc, sizeof(aAcc), Season.Equipped(CCSeason::CAT_ACC)));
+	}
 	Put(aPath, aBody);
 }
 

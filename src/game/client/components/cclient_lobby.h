@@ -182,6 +182,11 @@ private:
 	int64_t m_NextLobbyPoll = 0;
 	int64_t m_NextPublish = 0;
 	bool m_PublishNow = false;
+	// the database refused the note with the hat, face and accessory (its rules are older): the note goes without them
+	bool m_MemberShort = false;
+	int64_t m_MemberFullAt = 0;
+	int64_t m_MemberShortAt = 0;
+	bool m_RefusedNotified = false;
 
 	std::shared_ptr<IHttpRequest> m_pHeartbeat;
 	std::shared_ptr<IHttpRequest> m_pOnline;

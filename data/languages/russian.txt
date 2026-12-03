@@ -5059,3 +5059,12 @@ You are in the top 100, place
 points to the top 100
 == очков до топ-100
 
+Show my dances to other Cr1stal Client players
+== Показывать мои танцы другим игрокам Cr1stal Client
+
+Show the dances of other Cr1stal Client players
+== Показывать танцы других игроков Cr1stal Client
+
+The database refused the lobby data. The rules of the site need an update.
+== База отклонила данные лобби. Нужно обновить правила базы сайта.
+

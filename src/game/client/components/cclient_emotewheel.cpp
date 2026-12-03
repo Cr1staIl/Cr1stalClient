@@ -3,6 +3,7 @@
 
 #include "binds.h"
 #include "cclient_cosmetics.h"
+#include "cclient_presence.h"
 #include "cclient_season.h"
 
 #include <base/str.h>
@@ -46,6 +47,8 @@ void CCEmoteWheel::Play(const char *pId)
 			return;
 		str_copy(m_aPlaying, Item.m_pId);
 		m_PlayStart = Now();
+		m_Sent = true;
+		GameClient()->m_CPresence.SendEmote(Item.m_pId);
 		return;
 	}
 }
@@ -53,6 +56,11 @@ void CCEmoteWheel::Play(const char *pId)
 void CCEmoteWheel::Stop()
 {
 	m_aPlaying[0] = '\0';
+	if(m_Sent)
+	{
+		m_Sent = false;
+		GameClient()->m_CPresence.SendEmote(nullptr);
+	}
 }
 
 bool CCEmoteWheel::Playing(const char **ppId, float *pSeconds)
@@ -72,6 +80,14 @@ bool CCEmoteWheel::Playing(const char **ppId, float *pSeconds)
 
 void CCEmoteWheel::OnUpdate()
 {
+	// a dance that ran to its end takes its note away
+	if(m_Sent)
+	{
+		const char *pId;
+		float Seconds;
+		if(!Playing(&pId, &Seconds))
+			Stop();
+	}
 	// The key E switches the emote wheel to the dances. It is given once, and only when it is free (or when the
 	// first version of the client gave it to the old dance wheel). Not before the first update: the config with
 	// the binds of the player is read after the components start.

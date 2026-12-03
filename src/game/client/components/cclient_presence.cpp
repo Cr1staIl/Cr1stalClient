@@ -16,6 +16,7 @@
 #include <engine/storage.h>
 
 #include <game/client/gameclient.h>
+#include <game/client/components/cclient_cosmetics.h>
 #include <game/client/components/cclient_playtime.h>
 
 #include <algorithm>
@@ -73,7 +74,118 @@ void CCPresence::Send(const char *pPath, const char *pMethod, const char *pBody)
 	pRequest->MaxResponseSize(4096);
 	pRequest->LogProgress(HTTPLOG::NONE);
 	Http()->Run(pRequest);
-	m_vpSent.push_back(pRequest);
+	m_vSent.push_back({pRequest, pPath});
+}
+
+int64_t CCPresence::RejectedAt(const char *pContains) const
+{
+	int64_t Last = 0;
+	for(const auto &Entry : m_vRejected)
+		if(str_find(Entry.first.c_str(), pContains))
+			Last = std::max(Last, Entry.second);
+	return Last;
+}
+
+void CCPresence::SendEmote(const char *pId)
+{
+	if(m_aServer[0] == '\0' || Client()->State() != IClient::STATE_ONLINE)
+		return;
+	const int LocalId = GameClient()->m_aLocalIds[g_Config.m_ClDummy];
+	if(LocalId < 0 || LocalId >= MAX_CLIENTS || !GameClient()->m_aClients[LocalId].m_aName[0])
+		return;
+	char aKey[17];
+	ShortHash(aKey, GameClient()->m_aClients[LocalId].m_aName);
+	char aPath[64];
+	str_format(aPath, sizeof(aPath), "e/%s/%s", m_aServer, aKey);
+	if(!pId || !pId[0] || !g_Config.m_CcSharePresence || !g_Config.m_CcShareDances)
+	{
+		// the note of a dance that ended goes away
+		if(m_aOwnDanceKey[0])
+		{
+			Send(aPath, "DELETE", "null");
+			m_aOwnDanceKey[0] = '\0';
+		}
+		return;
+	}
+	char aBody[96];
+	str_format(aBody, sizeof(aBody), "{\"i\":\"%s\",\"t\":{\".sv\":\"timestamp\"}}", pId);
+	Send(aPath, "PUT", aBody);
+	str_copy(m_aOwnDanceKey, aKey);
+}
+
+bool CCPresence::EmoteOf(int ClientId, const char **ppId, float *pSeconds) const
+{
+	if(!g_Config.m_CcSeeDances || ClientId < 0 || ClientId >= MAX_CLIENTS || m_aDance[ClientId].m_aId[0] == '\0')
+		return false;
+	const SDance &Dance = m_aDance[ClientId];
+	const float T = (float)((double)time_get() / (double)time_freq() - Dance.m_Start);
+	if(T < 0.0f || T >= CCCosmetics::EmoteLength(Dance.m_aId))
+		return false;
+	*ppId = Dance.m_aId;
+	*pSeconds = T;
+	return true;
+}
+
+void CCPresence::PollDances()
+{
+	char aUrl[256];
+	str_format(aUrl, sizeof(aUrl), "%s/e/%s.json", DATABASE_URL, m_aServer);
+	m_pDancePoll = HttpGet(aUrl);
+	m_pDancePoll->Timeout(CTimeout{4000, 10000, 500, 10});
+	m_pDancePoll->MaxResponseSize(64 * 1024);
+	m_pDancePoll->LogProgress(HTTPLOG::NONE);
+	Http()->Run(m_pDancePoll);
+}
+
+void CCPresence::ReadDances()
+{
+	if(!m_pDancePoll || !m_pDancePoll->Done())
+		return;
+	std::shared_ptr<IHttpRequest> pPoll = m_pDancePoll;
+	m_pDancePoll = nullptr;
+	if(pPoll->State() != EHttpState::DONE)
+		return;
+	json_value *pJson = pPoll->ResultJson();
+	std::set<std::string> Current;
+	if(pJson && pJson->type == json_object)
+	{
+		const double Now = (double)time_get() / (double)time_freq();
+		for(unsigned i = 0; i < pJson->u.object.length; i++)
+		{
+			const char *pKey = pJson->u.object.values[i].name;
+			const json_value *pEntry = pJson->u.object.values[i].value;
+			const json_value *pId = json_object_get(pEntry, "i");
+			const json_value *pTime = json_object_get(pEntry, "t");
+			if(!IsHash(pKey) || pId == &json_value_none || pId->type != json_string || pTime == &json_value_none || pTime->type != json_integer)
+				continue;
+			char aSeen[64];
+			str_format(aSeen, sizeof(aSeen), "%s:%lld", pKey, (long long)pTime->u.integer);
+			Current.insert(aSeen);
+			// the notes that were there when we came are old news; only what shows up after that plays
+			if(!m_DanceBaseline || m_SeenDances.find(aSeen) != m_SeenDances.end())
+				continue;
+			if(CCCosmetics::EmoteLength(pId->u.string.ptr) <= 0.0f)
+				continue;
+			for(int Client = 0; Client < MAX_CLIENTS; Client++)
+			{
+				const auto &ClientData = GameClient()->m_aClients[Client];
+				if(!ClientData.m_Active || Client == GameClient()->m_aLocalIds[0] || (this->Client()->DummyConnected() && Client == GameClient()->m_aLocalIds[1]))
+					continue;
+				char aKey[17];
+				ShortHash(aKey, ClientData.m_aName);
+				if(str_comp(aKey, pKey) != 0)
+					continue;
+				str_copy(m_aDance[Client].m_aId, pId->u.string.ptr);
+				m_aDance[Client].m_Start = Now;
+				break;
+			}
+		}
+	}
+	if(pJson)
+		json_value_free(pJson);
+	// what is gone from the database cannot come back, so only the notes that are still there are kept
+	m_SeenDances = Current;
+	m_DanceBaseline = true;
 }
 
 void CCPresence::OnStateChange(int NewState, int OldState)
@@ -83,6 +195,14 @@ void CCPresence::OnStateChange(int NewState, int OldState)
 		Unpublish();
 		m_aServer[0] = '\0';
 		m_vEntries.clear();
+		m_aOwnDanceKey[0] = '\0';
+		m_SeenDances.clear();
+		m_DanceBaseline = false;
+		for(SDance &Dance : m_aDance)
+			Dance = SDance();
+		if(m_pDancePoll)
+			m_pDancePoll->Abort();
+		m_pDancePoll = nullptr;
 		if(m_pPoll)
 			m_pPoll->Abort();
 		m_pPoll = nullptr;
@@ -428,10 +548,21 @@ void CCPresence::OnUpdate()
 		}
 	}
 
-	m_vpSent.erase(std::remove_if(m_vpSent.begin(), m_vpSent.end(), [](const std::shared_ptr<IHttpRequest> &pRequest) { return pRequest->Done(); }), m_vpSent.end());
+	for(const SSent &Sent : m_vSent)
+	{
+		// 400 and 401: the rules of the database said no
+		if(Sent.m_pRequest->Done() && Sent.m_pRequest->State() == EHttpState::ERROR && (Sent.m_pRequest->StatusCode() == 400 || Sent.m_pRequest->StatusCode() == 401 || Sent.m_pRequest->StatusCode() == 403))
+		{
+			m_vRejected.emplace_back(Sent.m_Path, time_get());
+			if(m_vRejected.size() > 24)
+				m_vRejected.erase(m_vRejected.begin());
+		}
+	}
+	m_vSent.erase(std::remove_if(m_vSent.begin(), m_vSent.end(), [](const SSent &Sent) { return Sent.m_pRequest->Done(); }), m_vSent.end());
 
 	UpdateOwnPack();
 	ReadPoll();
+	ReadDances();
 	UpdateDownload();
 
 	const int64_t Now = time_get();
@@ -454,6 +585,11 @@ void CCPresence::OnUpdate()
 		Unpublish();
 		str_copy(m_aServer, aServer);
 		m_vEntries.clear();
+		m_aOwnDanceKey[0] = '\0';
+		m_SeenDances.clear();
+		m_DanceBaseline = false;
+		for(SDance &Dance : m_aDance)
+			Dance = SDance();
 		m_NextPublish = Now + time_freq() * 2; // after the names arrive
 		m_NextPoll = Now + time_freq() * 3;
 	}
@@ -469,6 +605,21 @@ void CCPresence::OnUpdate()
 	{
 		Poll();
 		m_NextPoll = Now + time_freq() * 10;
+	}
+	// dances: only worth asking when another Cr1stal Client player is here. With nobody here the next ones that
+	// show up are taken as old news again.
+	{
+		bool Others = false;
+		for(int i = 0; i < MAX_CLIENTS; i++)
+			if(m_aCrystal[i] && i != GameClient()->m_aLocalIds[0] && !(Client()->DummyConnected() && i == GameClient()->m_aLocalIds[1]))
+				Others = true;
+		if(!Others || !g_Config.m_CcSeeDances)
+			m_DanceBaseline = false;
+		else if(Now > m_NextDancePoll && !m_pDancePoll)
+		{
+			PollDances();
+			m_NextDancePoll = Now + time_freq() * 6 / 5;
+		}
 	}
 	// names change and players join between the polls
 	if(Now > m_NextMatch)

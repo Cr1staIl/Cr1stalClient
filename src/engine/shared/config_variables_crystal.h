@@ -49,6 +49,8 @@ MACRO_CONFIG_INT(CcMenuMusicVolume, cc_menu_music_volume, 85, 0, 100, CFGFLAG_CL
 MACRO_CONFIG_INT(CcEmoteKeySet, cc_emote_key_set, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: old flag of the first version of the dance wheel (not used any more)")
 MACRO_CONFIG_INT(CcDanceKeySet, cc_dance_key_set, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the key E was given to the dance page of the emote wheel once (set by the client)")
 MACRO_CONFIG_INT(CcDanceWheel, cc_dance_wheel, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: a second page with the dances of the season in the emote wheel")
+MACRO_CONFIG_INT(CcShareDances, cc_share_dances, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: other Cr1stal Client players on the server see your dances")
+MACRO_CONFIG_INT(CcSeeDances, cc_see_dances, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show the dances of other Cr1stal Client players on the server")
 MACRO_CONFIG_INT(CcInGameDress, cc_in_game_dress, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: show the hat, face and accessory of the locker and the season emotes on your own tee in the game (only you see them)")
 MACRO_CONFIG_INT(CcLobbySmartPlay, cc_lobby_smart_play, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the play button of the lobby opens the server list while you are alone and starts the game when friends are with you")
 MACRO_CONFIG_INT(CcLobbyBackdrop, cc_lobby_backdrop, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: the animated background of the lobby stage")

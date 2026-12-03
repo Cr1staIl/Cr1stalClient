@@ -1198,6 +1198,19 @@ void CPlayers::RenderPlayer(
 			}
 		}
 	}
+	else if(!Local && !RenderGhost && ClientId >= 0 && Client()->State() == IClient::STATE_ONLINE && GameClient()->m_CPresence.EmoteOf(ClientId, &pCcEmoteId, &CcEmoteT))
+	{
+		// the dance of another Cr1stal Client player (it comes through our database). He stands still while it plays,
+		// the same rule as for your own tee. The dress stays empty, only the pose, the hands and the sparks are drawn.
+		if(!(length(Vel) > 1.0f || Player.m_Direction != 0 || Player.m_HookState != HOOK_IDLE))
+		{
+			CcDressed = true;
+			CcPlaying = true;
+			CcPose = CCCosmetics::EmotePose(pCcEmoteId, CcEmoteT, RenderInfo.m_Size);
+			CcTeePos = Position + CcPose.m_Offset;
+			CcEmote = CcPose.m_Eye;
+		}
+	}
 	const vec2 CcBodyScale = JellyDeform.m_BodyScale * CcPose.m_BodyScale;
 	const vec2 CcFeetScale = JellyDeform.m_FeetScale * CcPose.m_FeetScale;
 	const float CcBodyAngle = JellyDeform.m_BodyAngle + CcPose.m_BodyAngle;

@@ -40,11 +40,20 @@ public:
 	const char *ServerHash() const { return m_aServer; }
 	// writes to the database (fire and forget), pPath without the ".json"
 	void Send(const char *pPath, const char *pMethod, const char *pBody);
+	// the last time (time_get) the database refused a write to a path that has pContains in it, 0 = never. It refuses
+	// a note that has a field its rules do not know, so this tells when the rules of the site are older than the client.
+	int64_t RejectedAt(const char *pContains) const;
 
 	// this player uses Cr1stal Client (you always do)
 	bool IsCrystal(int ClientId) const;
 	// hash of the other player's game pack when it is downloaded, else nullptr
 	const char *PackOf(int ClientId) const;
+
+	// the dance you play (an id of the season, "e_wave"), the other Cr1stal Client players see it on your tee.
+	// nullptr: it ended.
+	void SendEmote(const char *pId);
+	// the dance that plays now on the tee of another player and how many seconds it runs, false when none
+	bool EmoteOf(int ClientId, const char **ppId, float *pSeconds) const;
 
 	// the client icon as a small avatar, the badge of Cr1stal Client players
 	void RenderBadge(vec2 Center, float Size, float Alpha) const;
@@ -80,9 +89,30 @@ private:
 	std::string m_DownloadingPack;
 
 	std::shared_ptr<IHttpRequest> m_pPoll;
+
+	// dances of the others: every player has one note with the dance he plays, a new note is played once
+	struct SDance
+	{
+		char m_aId[24] = "";
+		double m_Start = 0.0; // seconds of time_get when this client saw it
+	};
+	SDance m_aDance[MAX_CLIENTS];
+	std::set<std::string> m_SeenDances;
+	bool m_DanceBaseline = false;
+	char m_aOwnDanceKey[17] = "";
+	int64_t m_NextDancePoll = 0;
+	std::shared_ptr<IHttpRequest> m_pDancePoll;
+	void PollDances();
+	void ReadDances();
 	std::shared_ptr<IHttpRequest> m_pPackCheck;
 	std::shared_ptr<IHttpRequest> m_pPackDownload;
-	std::vector<std::shared_ptr<IHttpRequest>> m_vpSent; // fire and forget
+	struct SSent
+	{
+		std::shared_ptr<IHttpRequest> m_pRequest;
+		std::string m_Path;
+	};
+	std::vector<SSent> m_vSent; // fire and forget
+	std::vector<std::pair<std::string, int64_t>> m_vRejected; // path and time_get of the writes the database refused
 
 	IGraphics::CTextureHandle m_Badge;
 	void UploadStats();
