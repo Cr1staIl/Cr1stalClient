@@ -816,47 +816,51 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 
 		// online menus
-		Box.VSplitLeft(90.0f, &Button, &Box);
+		// Cr1stal Client: with the Invite and Leaderboard tabs there are more tabs than a narrow window has room for,
+		// they shrink together so none of them reaches the buttons on the right (settings, quit).
+		const float TabsWanted = 90.0f + 90.0f + 130.0f + 90.0f + (GameClient()->m_GameInfo.m_Race ? 90.0f : 0.0f) + 90.0f + 100.0f + 100.0f + 4.0f;
+		const float TabScale = std::clamp((Box.w - (10.0f + 33.0f + 10.0f)) / TabsWanted, 0.55f, 1.0f);
+		Box.VSplitLeft(90.0f * TabScale, &Button, &Box);
 		static CButtonContainer s_GameButton;
 		if(DoButton_MenuTab(&s_GameButton, Localize("Game"), ActivePage == PAGE_GAME, &Button, IGraphics::CORNER_TL))
 			NewPage = PAGE_GAME;
 
-		Box.VSplitLeft(90.0f, &Button, &Box);
+		Box.VSplitLeft(90.0f * TabScale, &Button, &Box);
 		static CButtonContainer s_PlayersButton;
 		if(DoButton_MenuTab(&s_PlayersButton, Localize("Players"), ActivePage == PAGE_PLAYERS, &Button, IGraphics::CORNER_NONE))
 			NewPage = PAGE_PLAYERS;
 
-		Box.VSplitLeft(130.0f, &Button, &Box);
+		Box.VSplitLeft(130.0f * TabScale, &Button, &Box);
 		static CButtonContainer s_ServerInfoButton;
 		if(DoButton_MenuTab(&s_ServerInfoButton, Localize("Server info"), ActivePage == PAGE_SERVER_INFO, &Button, IGraphics::CORNER_NONE))
 			NewPage = PAGE_SERVER_INFO;
 
-		Box.VSplitLeft(90.0f, &Button, &Box);
+		Box.VSplitLeft(90.0f * TabScale, &Button, &Box);
 		static CButtonContainer s_NetworkButton;
 		if(DoButton_MenuTab(&s_NetworkButton, Localize("Browser"), ActivePage == PAGE_NETWORK, &Button, IGraphics::CORNER_NONE))
 			NewPage = PAGE_NETWORK;
 
 		if(GameClient()->m_GameInfo.m_Race)
 		{
-			Box.VSplitLeft(90.0f, &Button, &Box);
+			Box.VSplitLeft(90.0f * TabScale, &Button, &Box);
 			static CButtonContainer s_GhostButton;
 			if(DoButton_MenuTab(&s_GhostButton, Localize("Ghost"), ActivePage == PAGE_GHOST, &Button, IGraphics::CORNER_NONE))
 				NewPage = PAGE_GHOST;
 		}
 
 		// Cr1stal Client: friends and invites
-		Box.VSplitLeft(90.0f, &Button, &Box);
+		Box.VSplitLeft(90.0f * TabScale, &Button, &Box);
 		static CButtonContainer s_FriendsButton;
 		if(DoButton_MenuTab(&s_FriendsButton, Localize("Invite"), ActivePage == PAGE_CC_FRIENDS, &Button, IGraphics::CORNER_NONE))
 			NewPage = PAGE_CC_FRIENDS;
 
 		// Cr1stal Client: the leaderboard
-		Box.VSplitLeft(100.0f, &Button, &Box);
+		Box.VSplitLeft(100.0f * TabScale, &Button, &Box);
 		static CButtonContainer s_RankingButton;
 		if(DoButton_MenuTab(&s_RankingButton, Localize("Leaderboard"), ActivePage == PAGE_CC_RANKING, &Button, IGraphics::CORNER_NONE))
 			NewPage = PAGE_CC_RANKING;
 
-		Box.VSplitLeft(100.0f, &Button, &Box);
+		Box.VSplitLeft(100.0f * TabScale, &Button, &Box);
 		Box.VSplitLeft(4.0f, nullptr, &Box);
 		static CButtonContainer s_CallVoteButton;
 		if(DoButton_MenuTab(&s_CallVoteButton, Localize("Call vote"), ActivePage == PAGE_CALLVOTE, &Button, IGraphics::CORNER_TR))
