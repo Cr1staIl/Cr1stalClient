@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+// The main menu has no server, so the numbers are collected while you play: some seconds after you joined a KoG
+// server (and then now and then, if it is not switched off), and when the page is opened inside a game.
 // The page of the leaderboard asks a KoG server, with the chat commands you could type yourself, for
 //   /points            your points: total and the other kinds
 //   /top5points 1, 6   the first ten of the ladder
@@ -65,6 +67,8 @@ public:
 	bool InTop() const { return Rank() > 0 && Rank() <= TOP_LIMIT; }
 
 	int64_t UpdatedAt() const { return m_UpdatedAt; }
+	// the last time a server answered (the ladder is only as new as this), 0 = never
+	int64_t ServerAt() const { return m_ServerAt; }
 	const char *LastReply() const { return m_aLastReply; }
 	// the server did not answer to the last question
 	bool NoAnswer() const { return m_NoAnswer; }
@@ -88,6 +92,8 @@ private:
 	char m_aName[16 * 4] = "";
 	int64_t m_UpdatedAt = 0;
 	int64_t m_RoundAt = 0;
+	int64_t m_ServerAt = 0;
+	int64_t m_OnlineSince = 0; // time_get, 0 while not on a KoG server
 	int64_t m_PageOpenAt = 0;
 	std::vector<SQuestion> m_vQueue;
 	int m_WindowType = WINDOW_NONE;

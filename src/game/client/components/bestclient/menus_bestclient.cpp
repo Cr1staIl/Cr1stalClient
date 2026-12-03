@@ -4317,7 +4317,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 
 	// Cr1stal Client: friends and modes
 	{
-		const float ModesBlockHeight = LineSize + MarginSmall + 6.0f * LineSize;
+		const float ModesBlockHeight = LineSize + MarginSmall + 7.0f * LineSize;
 		CUIRect ModesBlock;
 		Column.HSplitTop(ModesBlockHeight, &ModesBlock, &Column);
 		CUIRect ModesBlockBg = ModesBlock;
@@ -4345,6 +4345,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 		}
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcKogPerformance, Localize("KoG performance mode (switches off the effects that cost FPS)"), &g_Config.m_CcKogPerformance, &ModesBlock, LineSize);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcStreamerMode, Localize("Streamer mode (hides the server, whispers and alerts)"), &g_Config.m_CcStreamerMode, &ModesBlock, LineSize);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_CcRankingAuto, Localize("Collect the KoG points and ladder in the background while I play (for the leaderboard)"), &g_Config.m_CcRankingAuto, &ModesBlock, LineSize);
 		Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
 	}
 

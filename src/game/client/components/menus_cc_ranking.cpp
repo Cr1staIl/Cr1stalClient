@@ -216,7 +216,8 @@ void CMenus::RenderCcRanking(CUIRect View)
 				AgoText(Ranking.UpdatedAt(), aAgo, sizeof(aAgo));
 			H.Label(State, aAgo, 6.8f, TEXTALIGN_ML, CCNeon::TEXT_DIM);
 			static CButtonContainer s_Refresh;
-			const bool Can = CanAsk && !Ranking.Busy();
+			// away from a server only the numbers of the site can be asked, the ladder is collected while you play
+			const bool Can = !Ranking.Busy() && !Kog.Loading();
 			if(H.Button(&s_Refresh, Button, true, Can))
 			{
 				Ranking.Refresh(true);
@@ -224,7 +225,7 @@ void CMenus::RenderCcRanking(CUIRect View)
 			}
 			H.Label(Button, Localize("Refresh"), 8.4f, TEXTALIGN_MC, Can ? CCNeon::TEXT : CCNeon::TEXT_DIM);
 			if(!CanAsk)
-				GameClient()->m_Tooltips.DoToolTip(&s_Refresh, &Button, Localize("Join a KoG server to ask for the ladder"));
+				GameClient()->m_Tooltips.DoToolTip(&s_Refresh, &Button, Localize("Updates your points from the KoG site. The ladder is collected while you play on a KoG server."));
 		}
 		// what the server said, when its answer could not be read
 		if(Ranking.LastReply()[0] != '\0' && !Ranking.KnownKind(CCRankParse::KIND_FIXED) && !Ranking.KnownKind(CCRankParse::KIND_SEASON) && Body.h > 30.0f)
@@ -250,6 +251,23 @@ void CMenus::RenderCcRanking(CUIRect View)
 			CUIRect Strip;
 			Body.HSplitTop(18.0f, &Strip, &Body);
 			Body.HSplitTop(6.0f, nullptr, &Body);
+			// how old the ladder is, at the right end of the row
+			if(Ranking.ServerAt() > 0)
+			{
+				char aAgo[64];
+				const int64_t Seconds = std::max<int64_t>(0, time_timestamp() - Ranking.ServerAt());
+				if(Seconds < 60)
+					str_copy(aAgo, Localize("Ladder: just now"));
+				else if(Seconds < 3600)
+					str_format(aAgo, sizeof(aAgo), Localize("Ladder: %d min ago"), (int)(Seconds / 60));
+				else if(Seconds < 86400)
+					str_format(aAgo, sizeof(aAgo), Localize("Ladder: %d h ago"), (int)(Seconds / 3600));
+				else
+					str_format(aAgo, sizeof(aAgo), Localize("Ladder: %d d ago"), (int)(Seconds / 86400));
+				CUIRect AgoRect;
+				Strip.VSplitRight(TextRender()->TextWidth(6.8f, aAgo) + 4.0f, &Strip, &AgoRect);
+				H.Label(AgoRect, aAgo, 6.8f, TEXTALIGN_MR, CCNeon::TEXT_DIM);
+			}
 			for(int i = 0; i < 3; i++)
 			{
 				const float W = TextRender()->TextWidth(8.0f, apTabs[i]) + 20.0f;
@@ -344,7 +362,7 @@ void CMenus::RenderCcRanking(CUIRect View)
 		{
 			CUIRect Empty = Body;
 			Empty.HSplitTop(Empty.h * 0.4f, nullptr, &Empty);
-			const char *pText = Localize("No ladder yet. Join a KoG server and press Refresh.");
+			const char *pText = Localize("The ladder is collected while you play on a KoG server. Play a minute and it shows up here.");
 			if(Ranking.Busy())
 				pText = Localize("Asking the server...");
 			else if(CanAsk && Ranking.NoAnswer())

@@ -21,6 +21,9 @@
 static const char *const s_pRankingFile = "cclient_ranking.txt";
 // the ask again time of a page that stays open
 static const int64_t s_RefreshSeconds = 5 * 60;
+// in the background, while playing: first when you have been on the server a short time, then rarely
+static const int64_t s_BackgroundSeconds = 10 * 60;
+static const double s_JoinDelaySeconds = 25.0;
 // time to wait for the lines of one answer, and the gap to the next question (the server may be strict with chat)
 static const double s_WindowSeconds = 2.0;
 static const double s_GapSeconds = 2.4;
@@ -83,6 +86,7 @@ void CCRanking::KeepOwnName()
 		for(SKind &Slot : m_aKinds)
 			Slot = SKind();
 		m_UpdatedAt = 0;
+		m_ServerAt = 0;
 		m_SiteAt = 0;
 		m_Dirty = true;
 	}
@@ -174,9 +178,17 @@ void CCRanking::OnUpdate()
 	}
 
 	if(!CanAsk())
+	{
 		m_vQueue.clear();
+		m_OnlineSince = 0;
+	}
 	else
 	{
+		if(m_OnlineSince == 0)
+			m_OnlineSince = Now;
+		// in the background: a while after joining, when what the server told is old
+		if(g_Config.m_CcRankingAuto && !Busy() && Now - m_OnlineSince > (int64_t)(time_freq() * s_JoinDelaySeconds) && time_timestamp() - m_ServerAt >= s_BackgroundSeconds && time_timestamp() - m_RoundAt >= s_BackgroundSeconds)
+			StartRound();
 		// the page is open: ask when the numbers are old
 		const bool PageOpen = m_PageOpenAt != 0 && Now - m_PageOpenAt < time_freq();
 		if(PageOpen && !Busy() && time_timestamp() - m_UpdatedAt >= s_RefreshSeconds && time_timestamp() - m_RoundAt >= 60 && (m_UpdatedAt != 0 || !m_NoAnswer))
@@ -212,6 +224,7 @@ bool CCRanking::OnServerLine(const char *pLine)
 		{
 			SetKind(CCRankParse::KIND_TOTAL, Entry.m_Points, Entry.m_Rank, Stamp);
 			m_GotAnswer = true;
+			m_ServerAt = Stamp;
 			return true;
 		}
 		const std::vector<CCRankParse::SValue> vValues = CCRankParse::ParsePointsLine(Line);
@@ -220,6 +233,7 @@ bool CCRanking::OnServerLine(const char *pLine)
 		for(const CCRankParse::SValue &Value : vValues)
 			SetKind(Value.m_Kind, Value.m_Value, Value.m_Rank, Stamp);
 		m_GotAnswer = true;
+		m_ServerAt = Stamp;
 		return true;
 	}
 
@@ -231,6 +245,7 @@ bool CCRanking::OnServerLine(const char *pLine)
 		return false;
 	m_Ladder[Entry.m_Rank] = Entry;
 	m_UpdatedAt = std::max(m_UpdatedAt, Stamp);
+	m_ServerAt = Stamp;
 	m_GotAnswer = true;
 	m_Dirty = true;
 	// your own line in the ladder tells your place and points too
@@ -275,7 +290,7 @@ void CCRanking::Save()
 		return;
 	std::string Out;
 	char aLine[256];
-	str_format(aLine, sizeof(aLine), "N\t%s\nU\t%lld\n", m_aName, (long long)m_UpdatedAt);
+	str_format(aLine, sizeof(aLine), "N\t%s\nU\t%lld\nS\t%lld\n", m_aName, (long long)m_UpdatedAt, (long long)m_ServerAt);
 	Out += aLine;
 	for(int Kind = 0; Kind < CCRankParse::NUM_KINDS; Kind++)
 	{
@@ -343,6 +358,9 @@ void CCRanking::Load()
 			break;
 		case 'U':
 			m_UpdatedAt = Number(1);
+			break;
+		case 'S':
+			m_ServerAt = Number(1);
 			break;
 		case 'K':
 			// K kind value place time

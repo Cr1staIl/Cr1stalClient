@@ -4936,17 +4936,11 @@ Fixed points place
 From you
 == От тебя
 
-Join a KoG server to ask for the ladder
-== Зайди на сервер KoG, чтобы запросить топ
-
 Leaderboard
 == Лидерборд
 
 My points
 == Мои очки
-
-No ladder yet. Join a KoG server and press Refresh.
-== Топа пока нет. Зайди на сервер KoG и нажми «Обновить».
 
 Not updated yet
 == Ещё не обновлялось
@@ -5004,4 +4998,25 @@ You are in the top 200, place
 
 points to the top 200
 == очков до топ-200
+
+Collect the KoG points and ladder in the background while I play (for the leaderboard)
+== Собирать очки KoG и топ в фоне, пока я играю (для лидерборда)
+
+Ladder: %d d ago
+== Топ: %d дн. назад
+
+Ladder: %d h ago
+== Топ: %d ч назад
+
+Ladder: %d min ago
+== Топ: %d мин назад
+
+Ladder: just now
+== Топ: только что
+
+The ladder is collected while you play on a KoG server. Play a minute and it shows up here.
+== Топ собирается, пока ты играешь на сервере KoG. Поиграй минуту, и он появится здесь.
+
+Updates your points from the KoG site. The ladder is collected while you play on a KoG server.
+== Обновляет твои очки с сайта KoG. Топ собирается, пока ты играешь на сервере KoG.
 

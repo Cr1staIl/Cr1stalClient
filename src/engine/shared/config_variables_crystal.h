@@ -102,3 +102,6 @@ MACRO_CONFIG_INT(CcWhatsNewSeen, cc_whats_new_seen, 0, 0, 1000000, CFGFLAG_CLIEN
 
 // Cr1stal Client: player card
 MACRO_CONFIG_INT(CcPlayerCard, cc_player_card, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: a card with the banner, frame, level and KoG points of a player when you click him")
+
+// Cr1stal Client: leaderboard
+MACRO_CONFIG_INT(CcRankingAuto, cc_ranking_auto, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cr1stal Client: ask a KoG server for the points and the ladder in the background while playing, for the leaderboard page of the main menu")
