@@ -850,6 +850,12 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 		if(DoButton_MenuTab(&s_FriendsButton, Localize("Invite"), ActivePage == PAGE_CC_FRIENDS, &Button, IGraphics::CORNER_NONE))
 			NewPage = PAGE_CC_FRIENDS;
 
+		// Cr1stal Client: the leaderboard
+		Box.VSplitLeft(100.0f, &Button, &Box);
+		static CButtonContainer s_RankingButton;
+		if(DoButton_MenuTab(&s_RankingButton, Localize("Leaderboard"), ActivePage == PAGE_CC_RANKING, &Button, IGraphics::CORNER_NONE))
+			NewPage = PAGE_CC_RANKING;
+
 		Box.VSplitLeft(100.0f, &Button, &Box);
 		Box.VSplitLeft(4.0f, nullptr, &Box);
 		static CButtonContainer s_CallVoteButton;
@@ -1429,6 +1435,10 @@ void CMenus::Render()
 			else if(m_GamePage == PAGE_CC_FRIENDS)
 			{
 				RenderCcFriendsPage(MainView);
+			}
+			else if(m_GamePage == PAGE_CC_RANKING)
+			{
+				RenderCcRankingPage(MainView);
 			}
 			else
 			{

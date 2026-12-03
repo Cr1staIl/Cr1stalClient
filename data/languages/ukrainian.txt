@@ -4767,3 +4767,42 @@ The ladder is collected while you play on a KoG server. Play a minute and it sho
 Updates your points from the KoG site. The ladder is collected while you play on a KoG server.
 == Оновлює твої очки з сайту KoG. Топ збирається, поки ти граєш на сервері KoG.
 
+Distance to the top 100 is not known yet
+== До топ-100 поки невідомо скільки очок
+
+Join a KoG server to load the top 100
+== Зайди на сервер KoG, щоб завантажити топ-100
+
+Ladder commands: %s
+== Команди топів: %s
+
+Load top 100
+== Завантажити топ-100
+
+Loading the top 100: %d of 100
+== Завантажую топ-100: %d зі 100
+
+Place 100
+== 100-те місце
+
+The server said: %s
+== Сервер відповів: %s
+
+This server has no ladder for these points
+== На цьому сервері немає топу для цих очок
+
+To the top 100
+== До топ-100
+
+Top 100
+== Топ 100
+
+Top 100 loaded: %d of 100
+== Топ-100 завантажено: %d зі 100
+
+You are in the top 100, place
+== Ти в топ-100, місце
+
+points to the top 100
+== очок до топ-100
+

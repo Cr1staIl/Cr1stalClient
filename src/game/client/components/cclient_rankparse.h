@@ -18,8 +18,13 @@ enum EKind
 	KIND_SEASON,
 	KIND_PVP,
 	KIND_TEAM,
+	// the ladders that only the server knows by name (like "mvp"); they have no words in the answers of /points
+	KIND_EXTRA0,
+	KIND_EXTRA1,
+	KIND_EXTRA2,
 	NUM_KINDS
 };
+inline constexpr int NUM_PARSED_KINDS = KIND_EXTRA0;
 
 struct SValue
 {
@@ -111,15 +116,39 @@ inline bool ParseLadderLine(const std::string &Line, SLadderEntry *pOut)
 	const std::string Low = Lower(Rest);
 	// the last "points" word is the border between the name and the number
 	size_t Word = Low.rfind("points");
-	if(Word == std::string::npos)
-		return false;
-	size_t Num = Word + 6;
-	while(Num < Rest.size() && (Rest[Num] == ':' || Rest[Num] == ' ' || Rest[Num] == '='))
-		Num++;
+	size_t Num = Word == std::string::npos ? 0 : Word + 6;
 	long long Points = 0;
-	if(!ReadNumber(Rest, Num, &Points))
-		return false;
-	const std::string Name = Trim(Rest.substr(0, Word));
+	std::string Name;
+	if(Word != std::string::npos)
+	{
+		while(Num < Rest.size() && (Rest[Num] == ':' || Rest[Num] == ' ' || Rest[Num] == '='))
+			Num++;
+		if(!ReadNumber(Rest, Num, &Points))
+			return false;
+		Name = Trim(Rest.substr(0, Word));
+	}
+	else
+	{
+		// "3. name: 1,234" or "3. name 1234": the last number is the points, the rest the name
+		std::string Cut = Rest;
+		const size_t Req = Low.find(", requested by");
+		if(Req != std::string::npos)
+			Cut = Rest.substr(0, Req);
+		size_t End = Cut.size();
+		while(End > 0 && !IsDigit(Cut[End - 1]))
+			End--;
+		if(End == 0)
+			return false;
+		size_t Begin = End;
+		while(Begin > 0 && (IsDigit(Cut[Begin - 1]) || (Cut[Begin - 1] == ',' && Begin >= 2 && IsDigit(Cut[Begin - 2]))))
+			Begin--;
+		if(!ReadNumber(Cut, Begin, &Points))
+			return false;
+		Name = Cut.substr(0, Begin);
+		while(!Name.empty() && (Name.back() == ':' || Name.back() == '=' || Name.back() == '-' || Name.back() == ' '))
+			Name.pop_back();
+		Name = Trim(Name);
+	}
 	if(Name.empty())
 		return false;
 	pOut->m_Rank = (int)Rank;
@@ -300,6 +329,67 @@ inline std::vector<SValue> ParsePointsLine(const std::string &Line)
 		if(V.m_Value >= 0 || V.m_Rank > 0)
 			vClean.push_back(V);
 	return vClean;
+}
+
+// what a chat command of the server is, from its name. Only the commands that give the ladder of points count:
+// /top5 and /top5team are the ranks of the maps and are not of interest here.
+struct SCommandKind
+{
+	int m_Kind = -1; // KIND_*, -1 = not of interest
+	bool m_Extra = false; // a ladder with a name of its own (the label is in m_Label)
+	std::string m_Label;
+};
+inline bool OptionalParams(const std::string &Params)
+{
+	return Params.empty() || Params[0] == '?';
+}
+inline SCommandKind ClassifyTopCommand(const std::string &Name)
+{
+	SCommandKind Out;
+	const std::string Low = Lower(Name);
+	if(Low.compare(0, 3, "top") != 0)
+		return Out;
+	const bool Point = Contains(Low, "point");
+	if(Contains(Low, "fixed"))
+		Out.m_Kind = KIND_FIXED;
+	else if(Contains(Low, "season"))
+		Out.m_Kind = KIND_SEASON;
+	else if(Contains(Low, "pvp"))
+		Out.m_Kind = KIND_PVP;
+	else if(Contains(Low, "team") && Point)
+		Out.m_Kind = KIND_TEAM;
+	else if(Contains(Low, "mvp") || Contains(Low, "score"))
+	{
+		Out.m_Kind = KIND_EXTRA0;
+		Out.m_Extra = true;
+		Out.m_Label = Contains(Low, "mvp") ? "MVP" : "Score";
+	}
+	else if(Point)
+		Out.m_Kind = KIND_TOTAL;
+	return Out;
+}
+// the commands that answer with your own points: /points and its relatives
+inline SCommandKind ClassifyPointsCommand(const std::string &Name)
+{
+	SCommandKind Out;
+	const std::string Low = Lower(Name);
+	if(Low.compare(0, 3, "top") == 0 || Contains(Low, "set") || Contains(Low, "reset") || Contains(Low, "give"))
+		return Out;
+	if(Contains(Low, "fixed") && Contains(Low, "point"))
+		Out.m_Kind = KIND_FIXED;
+	else if(Contains(Low, "season") && Contains(Low, "point"))
+		Out.m_Kind = KIND_SEASON;
+	else if(Contains(Low, "pvp") && Contains(Low, "point"))
+		Out.m_Kind = KIND_PVP;
+	else if(Contains(Low, "mvp"))
+	{
+		Out.m_Kind = KIND_EXTRA0;
+		Out.m_Extra = true;
+		Out.m_Label = "MVP";
+	}
+	else if(Low == "points" || Low == "point" || Low == "mypoints")
+		Out.m_Kind = KIND_TOTAL;
+	return Out;
 }
 
 // "Fixed points" of a page of the site with its tags removed: "...Total points16,797Fixed points0Season points..."

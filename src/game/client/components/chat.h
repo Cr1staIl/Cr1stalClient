@@ -244,6 +244,14 @@ public:
 
 	bool IsActive() const { return m_Mode != MODE_NONE; }
 	void AddLine(int ClientId, int Team, const char *pLine);
+	// Cr1stal Client: the chat commands of the server, name and parameters ("?i[number]"), for the leaderboard page
+	bool ServerCommands(std::vector<std::pair<std::string, std::string>> &vOut) const
+	{
+		vOut.clear();
+		for(const CCommand &Command : m_vServerCommands)
+			vOut.emplace_back(Command.m_aName, Command.m_aParams);
+		return m_ServerSupportsCommandInfo;
+	}
 	void EnableMode(int Team);
 	void DisableMode();
 	void RegisterCommand(const char *pName, const char *pParams, const char *pHelpText);

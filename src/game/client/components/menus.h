@@ -829,6 +829,7 @@ public:
 		PAGE_CC_STATS, // Cr1stal Client: statistics of all Cr1stal Client players
 		PAGE_CC_LOBBY, // Cr1stal Client: lobby, play with friends in one team
 		PAGE_CC_FRIENDS, // Cr1stal Client: friends and invites in the Escape menu
+		PAGE_CC_RANKING, // Cr1stal Client: the leaderboard in the Escape menu
 
 		PAGE_LENGTH,
 	};
@@ -836,6 +837,7 @@ public:
 	// Cr1stal Client: lobby page
 	void RenderCcLobby(CUIRect MainView);
 	void RenderCcFriendsPage(CUIRect MainView);
+	void RenderCcRankingPage(CUIRect MainView);
 	void RenderCcClans(CUIRect View);
 	void RenderCcTeam(CUIRect View);
 	void RenderCcRanking(CUIRect View);
