@@ -77,6 +77,39 @@ CFastPractice &FinishPredictionFastPractice(CGameClient *pGameClient)
 }
 } // namespace
 
+void CFinishPrediction::OnConsoleInit()
+{
+	Console()->Register("cc_finish_debug", "", CFGFLAG_CLIENT, ConDebug, this, "Cr1stal Client: tells why the finish prediction shows what it shows (map, start and finish tiles, distances)");
+}
+
+void CFinishPrediction::ConDebug(IConsole::IResult *pResult, void *pUserData)
+{
+	static_cast<CFinishPrediction *>(pUserData)->Debug();
+}
+
+void CFinishPrediction::Debug()
+{
+	char aBuf[256];
+	const bool Ready = Client()->State() == IClient::STATE_ONLINE && EnsurePathData();
+	int NumReachable = 0;
+	for(const int Dist : m_vDistances)
+		NumReachable += Dist >= 0 ? 1 : 0;
+	str_format(aBuf, sizeof(aBuf), "Finish prediction: on %d, percentage %d, map %dx%d, path %s, start tiles %d, finish tiles %d, reachable tiles %d",
+		g_Config.m_BcFinishPrediction, g_Config.m_BcFinishPredictionShowPercentage, m_MapWidth, m_MapHeight, Ready ? "ready" : "NOT built (no finish tile that can be reached)",
+		(int)m_vStartTiles.size(), (int)m_vFinishTiles.size(), NumReachable);
+	GameClient()->Echo(aBuf);
+	if(!GameClient()->m_Snap.m_pLocalCharacter)
+	{
+		GameClient()->Echo("Finish prediction: your tee is not in the game now");
+		return;
+	}
+	const vec2 Pos(GameClient()->m_Snap.m_pLocalCharacter->m_X, GameClient()->m_Snap.m_pLocalCharacter->m_Y);
+	const float Distance = GetDistanceAtPos(Pos);
+	str_format(aBuf, sizeof(aBuf), "Finish prediction: tile %d,%d, distance to the finish %.1f tiles, distance of the start %.1f tiles, race start tick %d, race server %d, progress now %.1f%%",
+		(int)(Pos.x / 32.0f), (int)(Pos.y / 32.0f), Distance, GetStartDistance(), GameClient()->LastRaceTick(), GameClient()->m_GameInfo.m_Race ? 1 : 0, m_LastProgress * 100.0f);
+	GameClient()->Echo(aBuf);
+}
+
 void CFinishPrediction::OnReset()
 {
 	m_vDistances.clear();
@@ -784,7 +817,8 @@ bool CFinishPrediction::GetState(SFinishPredictionState &State, bool ForcePrevie
 		State.m_RemainingTimeMs = 0;
 		State.m_HasPredictedTime = false;
 		State.m_Progress = 0.0f;
-		if(EnsurePathData())
+		State.m_PathMissing = !EnsurePathData();
+		if(!State.m_PathMissing)
 		{
 			const float CurrentDistance = GetDistanceAtPos(LocalPos);
 			const float StartDistance = std::max(GetStartDistance(), CurrentDistance);
@@ -815,6 +849,7 @@ bool CFinishPrediction::GetState(SFinishPredictionState &State, bool ForcePrevie
 		if(g_Config.m_BcFinishPredictionShowAlways == 0)
 			return CacheState(false);
 		State.m_HasPredictedTime = false;
+		State.m_PathMissing = true;
 		State.m_Progress = 0.0f;
 		State.m_CurrentTimeMs = std::max<int64_t>(0, (int64_t)(CurrentTick - RaceStartTick) * 1000 / std::max(1, Client()->GameTickSpeed()));
 		State.m_PredictedFinishTimeMs = 0;
@@ -1030,7 +1065,10 @@ void CFinishPrediction::Render(bool ForcePreview)
 	char aProgress[32];
 	FormatPredictionTime(ShowRemaining ? State.m_RemainingTimeMs : State.m_PredictedFinishTimeMs, ShowMillis, aTime, sizeof(aTime));
 	str_copy(aLabel, ShowRemaining ? Localize("Left") : Localize("Finish"), sizeof(aLabel));
-	str_format(aProgress, sizeof(aProgress), "%.1f%%", State.m_Progress * 100.0f);
+	if(State.m_PathMissing)
+		str_copy(aProgress, "-", sizeof(aProgress));
+	else
+		str_format(aProgress, sizeof(aProgress), "%.1f%%", State.m_Progress * 100.0f);
 
 	float TextY = Rect.y + PaddingY;
 	if(ShowName)

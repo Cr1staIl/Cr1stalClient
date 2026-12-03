@@ -4,6 +4,7 @@
 
 #include <base/vmath.h>
 
+#include <engine/console.h>
 #include <engine/shared/protocol.h>
 
 #include <game/client/component.h>
@@ -19,6 +20,7 @@ public:
 		bool m_Valid = false;
 		bool m_HasPredictedTime = false;
 		bool m_ShowPlayerName = false;
+		bool m_PathMissing = false; // the map has no finish that can be reached: no percentage to show
 		float m_Progress = 0.0f;
 		int64_t m_CurrentTimeMs = 0;
 		int64_t m_PredictedFinishTimeMs = 0;
@@ -31,6 +33,7 @@ public:
 	CUIRect GetHudEditorRect() const { return GetRect(true); }
 	void RenderPreview() { Render(true); }
 
+	void OnConsoleInit() override;
 	void OnReset() override;
 	void OnRender() override;
 	void OnNewSnapshot() override;
@@ -38,6 +41,8 @@ public:
 	void RequestPathRebuild();
 
 private:
+	static void ConDebug(IConsole::IResult *pResult, void *pUserData);
+	void Debug();
 	CUIRect GetRect(bool ForcePreview) const;
 	void Render(bool ForcePreview);
 
