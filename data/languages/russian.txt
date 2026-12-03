@@ -4917,3 +4917,91 @@ Golden dust
 
 Hellfire
 == Адское пламя
+
+Around me
+== Рядом со мной
+
+Asking the server...
+== Спрашиваю сервер...
+
+Distance to the top 200 is not known yet
+== Расстояние до топ-200 пока неизвестно
+
+Fixed points
+== Фиксированные очки
+
+Fixed points place
+== Место по фикс. очкам
+
+From you
+== От тебя
+
+Join a KoG server to ask for the ladder
+== Зайди на сервер KoG, чтобы запросить топ
+
+Leaderboard
+== Лидерборд
+
+My points
+== Мои очки
+
+No ladder yet. Join a KoG server and press Refresh.
+== Топа пока нет. Зайди на сервер KoG и нажми «Обновить».
+
+Not updated yet
+== Ещё не обновлялось
+
+Place
+== Место
+
+Place 200
+== 200 место
+
+PvP points
+== PvP-очки
+
+Refresh
+== Обновить
+
+Season points
+== Очки сезона
+
+Team points
+== Командные очки
+
+The ladder shows up in a few seconds
+== Топ появится через несколько секунд
+
+The server did not answer
+== Сервер не ответил
+
+To the top 200
+== До топ-200
+
+Top 200
+== Топ-200
+
+Top players
+== Топ игроков
+
+Total points
+== Всего очков
+
+Updated %d d ago
+== Обновлено %d дн. назад
+
+Updated %d h ago
+== Обновлено %d ч назад
+
+Updated %d min ago
+== Обновлено %d мин назад
+
+Updated just now
+== Обновлено только что
+
+You are in the top 200, place
+== Ты в топ-200, место
+
+points to the top 200
+== очков до топ-200
+

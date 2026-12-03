@@ -41,6 +41,7 @@
 #include "components/cclient_kogstats.h" // Cr1stal Client
 #include "components/cclient_lobby.h" // Cr1stal Client
 #include "components/cclient_friends.h" // Cr1stal Client
+#include "components/cclient_ranking.h" // Cr1stal Client
 #include "components/cclient_team.h" // Cr1stal Client
 #include "components/cclient_clan.h" // Cr1stal Client
 #include "components/cclient_markers.h" // Cr1stal Client
@@ -265,6 +266,7 @@ public:
 	CCLobby m_CLobby; // Cr1stal Client
 	CCFriends m_CFriends; // Cr1stal Client
 	CCTeam m_CTeam; // Cr1stal Client
+	CCRanking m_CRanking; // Cr1stal Client
 	CCClan m_CClan; // Cr1stal Client
 	CCSeason m_CSeason; // Cr1stal Client
 	CCMenuMusic m_CMenuMusic; // Cr1stal Client

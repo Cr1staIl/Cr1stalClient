@@ -838,6 +838,7 @@ public:
 	void RenderCcFriendsPage(CUIRect MainView);
 	void RenderCcClans(CUIRect View);
 	void RenderCcTeam(CUIRect View);
+	void RenderCcRanking(CUIRect View);
 	bool m_CcLobbyPicking = false;
 	bool m_CcLobbyPickAsked = false;
 	char m_aCcLobbyInvite[MAX_NAME_LENGTH] = "";
@@ -852,6 +853,7 @@ public:
 		HUB_TAB_QUESTS,
 		HUB_TAB_CLAN,
 		HUB_TAB_TEAM,
+		HUB_TAB_RANKING,
 		NUM_HUB_TABS,
 	};
 	int m_CcHubTab = HUB_TAB_PLAY;

@@ -3,12 +3,14 @@
 #define GAME_CLIENT_COMPONENTS_CCLIENT_KOGSTATS_H
 
 #include "cclient_kogparse.h"
+#include "cclient_rankparse.h"
 
 #include <game/client/component.h>
 
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 class IHttpRequest;
 
@@ -43,6 +45,11 @@ public:
 	bool AskServer();
 	const char *LastReply() const { return m_aReply; }
 
+	// the kinds of points (total, fixed, season...) that the page of the site showed, with the time of the answer.
+	// Empty while the site did not tell or showed only the total.
+	const std::vector<CCRankParse::SValue> &SiteKinds() const { return m_vSiteKinds; }
+	int64_t SiteKindsAt() const { return m_SiteKindsAt; }
+
 	// teammates, favourite and best maps of the last answer (empty while there is none)
 	const CCKogParse::SDetails &Details() const { return m_Details; }
 
@@ -64,6 +71,8 @@ private:
 	int64_t m_LastTryAt = 0;
 	bool m_Dirty = false;
 	CCKogParse::SDetails m_Details;
+	std::vector<CCRankParse::SValue> m_vSiteKinds;
+	int64_t m_SiteKindsAt = 0;
 
 	void StartAttempt(int Attempt);
 	void Load();

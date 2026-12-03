@@ -3101,6 +3101,9 @@ if(CLIENT)
     components/cclient_lobby.h
     components/cclient_friends.cpp
     components/cclient_friends.h
+    components/cclient_ranking.cpp
+    components/cclient_ranking.h
+    components/cclient_rankparse.h
     components/cclient_team.cpp
     components/cclient_team.h
     components/cclient_clan.cpp
@@ -3128,6 +3131,7 @@ if(CLIENT)
     components/cclient_style.h
     components/menus_cc_friends.cpp
     components/menus_cc_hub.cpp
+    components/menus_cc_ranking.cpp
     components/menus_cc_team.cpp
     components/menus_cc_clans.cpp
     components/menus_cc_locker.cpp

@@ -301,6 +301,33 @@ void CCKogStats::OnUpdate()
 					// teammates and maps come from the same page
 					m_Details = CCKogParse::Parse(Page);
 					SaveDetails();
+					// the other kinds of points of the same page
+					{
+						const std::string Text = CCKogParse::DecodeHtml(Page);
+						static const struct
+						{
+							const char *m_pLabel;
+							int m_Kind;
+						} s_aLabels[] = {{"Fixed points", CCRankParse::KIND_FIXED}, {"Season points", CCRankParse::KIND_SEASON}, {"PvP points", CCRankParse::KIND_PVP}, {"Team points", CCRankParse::KIND_TEAM}};
+						m_vSiteKinds.clear();
+						CCRankParse::SValue Total;
+						Total.m_Kind = CCRankParse::KIND_TOTAL;
+						Total.m_Value = Points;
+						Total.m_Rank = Rank;
+						m_vSiteKinds.push_back(Total);
+						for(const auto &Label : s_aLabels)
+						{
+							long long Value = 0;
+							if(CCRankParse::FindLabelledNumber(Text, Label.m_pLabel, &Value))
+							{
+								CCRankParse::SValue Kind;
+								Kind.m_Kind = Label.m_Kind;
+								Kind.m_Value = Value;
+								m_vSiteKinds.push_back(Kind);
+							}
+						}
+						m_SiteKindsAt = time_timestamp();
+					}
 				}
 			}
 		}
